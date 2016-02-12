@@ -1,3 +1,6 @@
+ET_Redux
+========
+
 ET_Redux is CIRDLES' open source flagship cyber infrastructure product. ET_Redux was previously named U-Pb_Redux, but in January of 2015 was renamed to reflect its expanding functionality and its sponsor, [EARTHTIME](http://earth-time.org/).
 
 ET_Redux currently serves the [ID-TIMS](http://cirdles.org/community/u-pb-idtims/) and [LAICP-MS](http://cirdles.org/community/u-pb-laicpms/) U-Pb geochronology communities as described.  We are currently funded by NSF to extend ET_Redux's architecture to [U-series](http://earthcube.org/group/cyberinfrastructure-u-series-geochronologic-data) analyses.
