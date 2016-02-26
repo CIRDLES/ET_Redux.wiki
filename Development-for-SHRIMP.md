@@ -22,3 +22,19 @@ _[The following is intended as a commentary illuminating the data-reduction work
 The first stage of data reduction visible to SQUID users is the transformation of the XML file into analysis-specific arrays of "total-counts" values. For each analysis in a SQUID-book, this array has Nscans rows, and comprises 5 columns per species: (i) time_stamp_sec at mass-station (harvested directly from XML), (ii) total ion counts at mass-station, (iii) +/-1sigma value for total ion counts at mass-station, (iv) total SBM counts at mass-station, and (v) trim_mass at mass-station (harvested directly from XML). In a SQUID-book, these arrays are presented in a worksheet with a name very similar to that of the source XML file, and at the right-hand end of each array are analysis-specific parameters harvested from the XML file, some of which (e.g. deadtime, sbm_zero) are used in early-stage calculations. 
 
 In brief, moving from the parsed XML file to this worksheet involves determining (on a mass-station by mass-station basis) for each set of 10 constituent integrations: (i) a robust mean and +/- 1sigma value for SBM counts, and (ii) a mean (either robust or arithmetic, depending principally on count-rate) and +/- 1sigma value for species-specific counts, incorporating correction of the species-specific counts for deadtime in the ion counter (i.e. electron multiplier).
+
+**For SBM data**, the treatment is invariant: "total counts SBM" (as reported in SQUID-book) = 10 * BV[SBM]
+
+where BV[SBM] is the Tukey's biweight mean value of the 10 integrations, calculated with tuning factor = 6.
+
+**For species-specific data**, calculate the median of the 10 integrations.
+
+**If median > 100.0**, calculate a biweight value (BV) and biweight sigma (BS), with tuning factor = 9. Convert the BV to counts/second (i.e. BVcps = BV * 10 / count_time_sec). Correct the measured BVcps for ion counter deadtime (i.e. BVcpsDT) via the classical equation:
+ 
+BVcpsDT = BVcps / (1 – [BVcpsmeasured * Deadtime]) where Deadtime is in **seconds**.
+ 
+Then "total counts at mass-station" (as reported in SQUID-book) = BVcpsDT * count_time_sec.
+
+There are two candidates for the "+/-1sigma" associated with this value: either BS calculated in the biweight with tuning = 9, or sqrt(BV). The larger of the two (max[BS,sqrt(BV)]) is chosen.
+
+Then "+/-1sigma at mass-station" (as reported in SQUID-book) = Max[BS,sqrt(BV)] / sqrt(10) * BVcps * count_time_sec / BV
