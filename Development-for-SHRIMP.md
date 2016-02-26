@@ -42,7 +42,19 @@ where Deadtime is in **seconds**. Then "total counts at mass-station" (as report
 
 = BVcpsDT * count_time_sec.
 
-There are two candidates for the "+/-1sigma" associated with this value: either BS calculated in the biweight with tuning = 9, or sqrt(BV). The larger of the two (i.e. max[BS,sqrt(BV)] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
+There are two candidates for the "+/-1sigma" associated with this value: BS and sqrt(BV). The larger of the two (i.e. max[BS,sqrt(BV)] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
 
 = Max[BS,sqrt(BV)] / sqrt(10) * BVcps * count_time_sec / BV
+
+**If median <= 100.0**, the 10 integrations are examined, and the possibility of rejecting a single outlier (that with the largest residual relative to the median) is considered. First establish LowerLim and UpperLim values, inside of which no integration can be considered an outlier, and no rejection will be attempted.
+
+For LowerLim: If median = 0, LowerLim = 0, else LowerLim = i-th element of the following 100-element vector:
+
+
+where i = median. 
+
+For UpperLim: If median = 0, UpperLim = 6, else UpperLim = i-th element of the following 100-element vector:
+
+
+where i = median. 
 ***
