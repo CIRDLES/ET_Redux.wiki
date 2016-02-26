@@ -34,7 +34,11 @@ where BV[SBM] is the Tukey's biweight mean value of the 10 integrations, calcula
 ***
 **For species-specific data**, calculate the median of the 10 integrations.
 
-**If median > 100.0**, calculate a biweight value (BV) and biweight sigma (BS), with tuning factor = 9. Convert the BV to counts/second (i.e. BVcps = BV * 10 / count_time_sec). Correct the measured BVcps for ion counter deadtime (i.e. BVcpsDT) via the classical equation:
+**If median > 100.0**, calculate a biweight value (BV) and biweight sigma (BS), with tuning factor = 9. Convert the BV to counts/second:
+
+`BVcps = BV * 10 / count_time_sec`
+
+Correct the measured BVcps for ion counter deadtime (i.e. BVcpsDT) via the classical equation:
  
 ``BVcpsDT = BVcps / (1 – [BVcps * Deadtime])``
 
@@ -42,39 +46,51 @@ where Deadtime is in **seconds**. Then "total counts at mass-station" (as report
 
 ``= BVcpsDT * count_time_sec``
 
-There are two candidates for the "+/-1sigma" associated with this value: BS and sqrt(BV). The larger of the two (i.e. max[BS,sqrt(BV)] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
+There are two candidates for the "+/-1sigma" associated with this value: BS and sqrt(BV). The larger of the two (i.e. max[ BS,sqrt(BV )] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
 
-``= Max[BS,sqrt(BV)] / sqrt(10) * BVcpsDT * count_time_sec / BV``
+``= Max[ BS,sqrt(BV) ] / sqrt(10) * BVcpsDT * count_time_sec / BV``
 
-**If median <= 100.0**, set NumInt = 10, and calculate sumX = sum of the 10 integrations, and sumX2 = sum of the squares of the 10 integrations.  
+**If median <= 100.0**, set NumInt = 10, and calculate:
+
+`sumX = sum of the 10 integrations`  
+`sumX2 = sum of the squares of the 10 integrations`
+
 Now examine the integrations, and consider the possibility of rejecting the single largest outlier (that with the largest residual relative to the median). Start by establishing LowerLim and UpperLim values, inside of which no integration can be considered an outlier, and no rejection will be attempted.
 
-* For LowerLim: If median = 0, LowerLim = 0, else LowerLim = i-th element of the following 100-element vector ArrL:  
+* For LowerLim: If median = 0, LowerLim = 0, else LowerLim = i-th element of the vector ArrL:  
 `ArrL = Array(0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 9, 9, 10, 11, 12, 13, 13, 14, 15, 16, 17, 17, 18, 19, 20, 21, 21, 22, 23, 24, 25, 26, 26, 27, 28, 29, 30, 31, 31, 32, 33, 34, 35, 36, 37, 38, 38, 39, 40, 41, 42, 43, 44, 44, 45, 46, 47, 48, 49, 50, 51, 51, 52, 53, 54, 55, 56, 57, 58, 59, 59, 60, 61, 62, 63, 64, 65, 66, 67, 67, 68, 69, 70, 71, 72, 73, 74, 75, 75, 76, 77, 78, 79, 80, 81)`  
 where i = median. 
 
-* For UpperLim: If median = 0, UpperLim = 6, else UpperLim = i-th element of the following 100-element vector ArrU:  
+* For UpperLim: If median = 0, UpperLim = 6, else UpperLim = i-th element of the vector ArrU:  
 `ArrU = Array(2, 4, 6, 7, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 91, 93, 94, 95, 96, 97, 98, 99, 100, 101, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 114, 115, 116, 117, 118, 119)`  
 where i = median. 
 
-Check each of the 10 integrations to see whether any value is either less than LowerLim or greater than UpperLim.   **If so**, calculate each of the residuals from the median, find **one** value with the largest residual and remove it from further consideration by subtracting its value from sumX, subtracting its square from sumX2, and setting NumInt to 9.  
+Check each of the 10 integrations to see whether any value is either less than LowerLim or greater than UpperLim.  
+**If so**, calculate each of the residuals from the median, find **one** value with the largest residual and **remove it from further consideration** by subtracting its value from sumX, subtracting its square from sumX2, and setting NumInt to 9.  
 **If not**, retain sumX, sumX2 and NumInt as originally calculated.
 
-Then PkMeanCts is simply the arithmetic mean of the surviving integrations (i.e. = sumX / NumInt). Convert PeakMeanCts to counts/second (i.e. PeakMeancps = PkMeanCts * 10 / count_time_sec). Correct the measured PeakMeancps for ion counter deadtime (i.e. PeakMeancpsDT) via the classical equation:
+Then PkMeanCts is simply the arithmetic mean of the surviving integrations:
+
+`PkMeanCts = sumX / NumInt`
+
+Convert PeakMeanCts to counts/second:
+
+`PeakMeancps = PkMeanCts * 10 / count_time_sec`
+
+Correct the measured PeakMeancps for ion counter deadtime (i.e. PeakMeancpsDT) via the classical equation:
  
-PeakMeancpsDT = PeakMeancps / (1 – [PeakMeancps * Deadtime])
+`PeakMeancpsDT = PeakMeancps / (1 – [PeakMeancps * Deadtime])`
 
 where Deadtime is in **seconds**. Then "total counts at mass-station" (as reported in SQUID-book)
 
-= PeakMeancpsDT * count_time_sec.
+`= PeakMeancpsDT * count_time_sec`
 
 There are two candidates for the "+/-1sigma" associated with this value: SigmaPkCts and PoissonSig, defined respectively as:
 
-SigmaPkCts = sqrt { [sumX2 – (sumX ^ 2 / NumInt)] / [NumInt – 1] }
+`SigmaPkCts = sqrt { [sumX2 – (sumX ^ 2 / NumInt)] / [NumInt – 1] }`
+`PoissonSig = sqrt (PkMeanCts)`
 
-PoissonSig = sqrt (PkMeanCts)
+The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
 
-The larger of the two (i.e. max[SigmaPkCts,PoissonSig] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
-
-= Max[SigmaPkCts,PoissonSig] / sqrt(NumInt) * PeakMeancpsDT * count_time_sec / PkMeanCts
+= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancpsDT * count_time_sec / PkMeanCts
 ***
