@@ -44,9 +44,10 @@ where Deadtime is in **seconds**. Then "total counts at mass-station" (as report
 
 There are two candidates for the "+/-1sigma" associated with this value: BS and sqrt(BV). The larger of the two (i.e. max[BS,sqrt(BV)] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
 
-= Max[BS,sqrt(BV)] / sqrt(10) * BVcps * count_time_sec / BV
+= Max[BS,sqrt(BV)] / sqrt(10) * BVcpsDT * count_time_sec / BV
 
-**If median <= 100.0**, the 10 integrations are examined, and the possibility of rejecting a single outlier (that with the largest residual relative to the median) is considered. First establish LowerLim and UpperLim values, inside of which no integration can be considered an outlier, and no rejection will be attempted.
+**If median <= 100.0**, set NumInt = 10, and calculate sumX = sum of the 10 integrations, and sumX2 = sum of the squares of the 10 integrations.  
+Now examine the integrations, and consider the possibility of rejecting the single largest outlier (that with the largest residual relative to the median). Start by establishing LowerLim and UpperLim values, inside of which no integration can be considered an outlier, and no rejection will be attempted.
 
 * For LowerLim: If median = 0, LowerLim = 0, else LowerLim = i-th element of the following 100-element vector:
 
@@ -57,4 +58,24 @@ where i = median.
 
 
 where i = median. 
+
+Check each of the 10 integrations to see whether any of the values are either less than LowerLim or greater than UpperLim. **If so**, calculate each of the residuals from the median, find **one** value with the largest residual and remove it from further consideration by subtracting its value from sumX, subtracting its square from sumX2, and setting NumInt to 9. **If not**, retain sumX, sumX2 and NumInt as originally calculated.
+
+Then PkMeanCts is simply the arithmetic mean of the surviving integrations (i.e. = sumX/NumInt). Convert PeakMeanCts to counts/second (i.e. PeakMeancps = PkMeanCts * 10 / count_time_sec). Correct the measured PeakMeancps for ion counter deadtime (i.e. PeakMeancpsDT) via the classical equation:
+ 
+PeakMeancpsDT = PeakMeancps / (1 – [PeakMeancps * Deadtime])
+
+where Deadtime is in **seconds**. Then "total counts at mass-station" (as reported in SQUID-book)
+
+= PeakMeancpsDT * count_time_sec.
+
+There are two candidates for the "+/-1sigma" associated with this value: SigmaPkCts and PoissonSig, defined respectively as:
+
+SigmaPkCts = sqrt { [sumX2 – (sumX ^ 2 / NumInt)] / [NumInt – 1] }
+
+PoissonSig = sqrt (PkMeanCts)
+
+The larger of the two (i.e. max[SigmaPkCts,PoissonSig] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
+
+= Max[SigmaPkCts,PoissonSig] / sqrt(NumInt) * PeakMeancpsDT * count_time_sec / PkMeanCts
 ***
