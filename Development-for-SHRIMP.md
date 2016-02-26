@@ -48,12 +48,12 @@ There are two candidates for the "+/-1sigma" associated with this value: BS and 
 
 **If median <= 100.0**, the 10 integrations are examined, and the possibility of rejecting a single outlier (that with the largest residual relative to the median) is considered. First establish LowerLim and UpperLim values, inside of which no integration can be considered an outlier, and no rejection will be attempted.
 
-For LowerLim: If median = 0, LowerLim = 0, else LowerLim = i-th element of the following 100-element vector:
+* For LowerLim: If median = 0, LowerLim = 0, else LowerLim = i-th element of the following 100-element vector:
 
 
 where i = median. 
 
-For UpperLim: If median = 0, UpperLim = 6, else UpperLim = i-th element of the following 100-element vector:
+* For UpperLim: If median = 0, UpperLim = 6, else UpperLim = i-th element of the following 100-element vector:
 
 
 where i = median. 
