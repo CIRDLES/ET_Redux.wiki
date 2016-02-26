@@ -48,7 +48,7 @@ where Deadtime is in **seconds**. Then "total counts at mass-station" (as report
 
 There are two candidates for the "+/-1sigma" associated with this value: BS and sqrt(BV). The larger of the two (i.e. max[ BS,sqrt(BV )] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
 
-``= Max[ BS,sqrt(BV) ] / sqrt(10) * BVcpsDT * count_time_sec / BV``
+``= Max[ BS,sqrt(BV) ] / sqrt(10) * BVcps * count_time_sec / BV``
 
 **If median <= 100.0**, set NumInt = 10, and calculate:
 
@@ -64,6 +64,8 @@ where i = median.
 * For UpperLim: If median = 0, UpperLim = 6, else UpperLim = i-th element of the vector ArrU:  
 `ArrU = Array(2, 4, 6, 7, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 91, 93, 94, 95, 96, 97, 98, 99, 100, 101, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 114, 115, 116, 117, 118, 119)`  
 where i = median. 
+
+_[Vectors ArrL and ArrU represent the 95% confidence limits for the range of integers <= 100, based on a Monte Carlo simulation.]_
 
 Check each of the 10 integrations to see whether any value is either less than LowerLim or greater than UpperLim.
   
@@ -93,5 +95,5 @@ There are two candidates for the "+/-1sigma" associated with this value: SigmaPk
 
 The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
 
-`= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancpsDT * count_time_sec / PkMeanCts`
+`= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancps * count_time_sec / PkMeanCts`
 ***
