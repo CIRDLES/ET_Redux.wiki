@@ -65,9 +65,10 @@ where i = median.
 `ArrU = Array(2, 4, 6, 7, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 91, 93, 94, 95, 96, 97, 98, 99, 100, 101, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 114, 115, 116, 117, 118, 119)`  
 where i = median. 
 
-Check each of the 10 integrations to see whether any value is either less than LowerLim or greater than UpperLim.  
-**If so**, calculate each of the residuals from the median, find **one** value with the largest residual and **remove it from further consideration** by subtracting its value from sumX, subtracting its square from sumX2, and setting NumInt to 9.  
-**If not**, retain sumX, sumX2 and NumInt as originally calculated.
+Check each of the 10 integrations to see whether any value is either less than LowerLim or greater than UpperLim.
+  
+* If so, calculate each of the residuals from the median, find **one** value with the largest residual and **remove it from further consideration** by subtracting its value from sumX, subtracting its square from sumX2, and setting NumInt to 9.  
+* If not, retain sumX, sumX2 and NumInt as originally calculated.
 
 Then PkMeanCts is simply the arithmetic mean of the surviving integrations:
 
@@ -87,10 +88,10 @@ where Deadtime is in **seconds**. Then "total counts at mass-station" (as report
 
 There are two candidates for the "+/-1sigma" associated with this value: SigmaPkCts and PoissonSig, defined respectively as:
 
-`SigmaPkCts = sqrt { [sumX2 – (sumX ^ 2 / NumInt)] / [NumInt – 1] }`
+`SigmaPkCts = sqrt { [sumX2 – (sumX ^ 2 / NumInt)] / [NumInt – 1] }`  
 `PoissonSig = sqrt (PkMeanCts)`
 
 The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
 
-= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancpsDT * count_time_sec / PkMeanCts
+`= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancpsDT * count_time_sec / PkMeanCts`
 ***
