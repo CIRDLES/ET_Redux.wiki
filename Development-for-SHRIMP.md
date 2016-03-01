@@ -1,8 +1,5 @@
 SHRIMP
 ======
-
-This page will chronicle our efforts to assist Geoscience Australia in adapting ET_Redux to manage SHRIMP-related workflows and data reduction.
-
 **2016.02.21** : A new release v3.4.3 demonstrates the possibilities for SHRIMP data.  See this [video](https://www.youtube.com/watch?v=hsNmix_qRps).
 
 **2016.02.25** 
