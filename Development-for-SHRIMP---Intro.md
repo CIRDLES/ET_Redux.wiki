@@ -113,10 +113,10 @@ The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1
 For each analysis/fraction, we have a matrix of data comprising Nscans (= 6 in demo XML) measurements at each of Nspecies (= 10 in demo XML) nuclides, for a total of 60 "peak" measurements. For each of these peaks, the previously calculated values of interest (from Step 1) can be defined as:
 
     For j = 1 to Nspecies [in mass order from lowest to highest]  
-    For k = 1 to Nscans [in time order from  first to last]  
+      For k = 1 to Nscans [in time order from  first to last]  
         PkCounts[j, k] = 'total counts at mass'[j, k]  
         SBMCounts[j, k] = 'total SBM counts'[j, k]`  
-    Next k  
+      Next k  
     Next j  
 
 **For each peak, start by calculating the PkCps and SBMCps values, correcting the latter for the measured SBM_zero_cps.**  
@@ -126,56 +126,57 @@ _[SBM_zero_cps is a measure of the reading on the secondary beam monitor when th
 In implementing the below, note that a means of identifying the background peak is needed, including determination of whether a background peak even exists in the XML file being processed. (This is because there is no formal analytical requirement to measure background, and obviously background-correction should not happen if background has not been measured.) In the demo XML, background corresponds to j = 3.
 
     For k = 1 to Nscans    
-         For j = 1 to Nspecies  
-            PkCps[j, k] = PkCounts[j, k] / count_time_sec[j]  
-            SBMCps[j, k] = ( SBMCounts[j, k] / count_time_sec[j] ) - SBM_zero_cps  
+      For j = 1 to Nspecies  
+        PkCps[j, k] = PkCounts[j, k] / count_time_sec[j]  
+          SBMCps[j, k] = ( SBMCounts[j, k] / count_time_sec[j] ) - SBM_zero_cps  
             
-            If species j = background --isolate its PkCps vector of length Nscans, and maintain its sum:  
-                BkrdCps[k] = PkCps[j, k]  
-                SumBkrdCps = SumBkrdCps + BkrdCps[k]  
-            End If  
-        Next j  
+          If species j = background --isolate its PkCps vector of length Nscans,  
+                                    --and maintain its sum:  
+            BkrdCps[k] = PkCps[j, k]  
+            SumBkrdCps = SumBkrdCps + BkrdCps[k]  
+          End If  
+      Next j  
     Next k  
       
     If [background exists within collection of species]  
-        CalcBkrdCps = SumBkrdCps / Nscans  
+      CalcBkrdCps = SumBkrdCps / Nscans  
           
-        If CalcBkrdCps < 10  
-            BackgroundCps = CalcBkrdCps  
-        Else  
-            BackgroundCps = biweight value of the Nscans elements of BkrdCps, with tuning = 9  
-        End If  
+      If CalcBkrdCps < 10  
+        BackgroundCps = CalcBkrdCps  
+      Else  
+        BackgroundCps = biweight value of BkrdCps, with tuning = 9  
+      End If  
     Else  
-        BackgroundCps = 0  
+      BackgroundCps = 0  
     End If  
 
 **Now use this value to perform the background correction for each peak, and calculate the associated fractional error:**  
 
     For j = 1 to Nspecies  
-        If j is NOT background  
-            For k = 1 to Nscans  
-                NetPkCps[j, k] = PkCps[j, k] – BackgroundCps  
-                AbsNetPkCps[j, k] = abs( NetPkCps[j, k] )  
+      If j is NOT background  
+        For k = 1 to Nscans  
+          NetPkCps[j, k] = PkCps[j, k] – BackgroundCps  
+          AbsNetPkCps[j, k] = abs( NetPkCps[j, k] )  
                   
-                If AbsNetPkCps[j, k] > 1e-6  
-                    CalcVariance = AbsNetPkCps[j, k] +  
-                                   abs( BackgroundCps ) * ( count_time_sec[j] / count_time_sec[background] ) ^2  
-                    PkFerr[j, k] = sqrt( CalcVariance ) / ( AbsNetPkCps[j, k] * count_time_sec[j] )  
-                Else  
-                    PkFerr[j, k] = 1 --this is to control the magnitudes of errors associated with ~0 cps  
-                End If  
-            Next k  
-        End If  
+          If AbsNetPkCps[j, k] > 1e-6  
+            CalcVariance = AbsNetPkCps[j, k] +  
+                           abs( BackgroundCps ) * ( count_time_sec[j] / count_time_sec[background] ) ^2  
+            PkFerr[j, k] = sqrt( CalcVariance ) / ( AbsNetPkCps[j, k] * count_time_sec[j] )  
+          Else  
+            PkFerr[j, k] = 1 --this is to control the magnitudes of errors associated with ~0 cps  
+          End If  
+        Next k  
+      End If  
     Next j  
 
 
 **Now calculate ‘total cps’ values for placement as columns on StandardData and SampleData sheets:**
 
     For j = 1 to Nspecies  
-        For k = 1 to Nscans  
-            NetCps[k] = NetPkCps[j, k]  
-        Next k  
+      For k = 1 to Nscans  
+        NetCps[k] = NetPkCps[j, k]  
+      Next k  
          
-        MeanNetCps = average( NetCps )  
-        TotCps[j] = MeanNetCps + BackgroundCps  
+      MeanNetCps = average( NetCps )  
+      TotCps[j] = MeanNetCps + BackgroundCps  
     Next j
