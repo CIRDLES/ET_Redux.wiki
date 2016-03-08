@@ -1,4 +1,6 @@
-### Step 1: Transform XML into "total counts at peak" sheet ###
+**2016.02.25** (separated to new 'Step 1' page **2016.03.08**)
+
+### Step 1: Transform XML into 'total counts at peak' sheet ###
 _[The following is intended as a commentary illuminating the data-reduction workflow, rather than a forensic description of the calculations: the latter detail is incorporated in the documented code.]_
 
 The first stage of data reduction visible to SQUID users is the transformation of the XML file into analysis-specific arrays of "total counts at peak" values. For each analysis in a SQUID-book, this array has Nscans rows, and comprises 5 columns per species: 
