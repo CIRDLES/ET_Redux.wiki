@@ -117,14 +117,15 @@ For each analysis/fraction, we have a matrix of data comprising Nscans (= 6 in d
 
 _For each peak, start by calculating the PkCps and SBMCps values, correcting the latter for the measured SBM_zero_cps. [SBM_zero_cps is a measure of the reading on the secondary beam monitor when the beam is off, and its numeric value depends on the range to which the SBM monitor has been set, using the SHRIMP control software. There is only one sbm_zero_cps value per analysis.]_
 
-`    For k = 1 to Nscans    
-         For j = 1 to Nspecies  `  
-            `PkCps[j, k] = PkCounts[j, k] / count_time_sec[j]`
-            `SBMCps[j, k] = ( SBMCounts[j, k] / count_time_sec[j] ) - SBM_zero_cps`
-            `If species j = background, create and fill a vector of length Nscans, and keep a tally of its sum:`
-                `BkrdCps(k) = PkCps[j, k]`
-                `SumBkrdCps = SumBkrdCps + BkrdCps(k)`
-            `End If`
-        `Next j`
-    `Next k`
+    For k = 1 to Nscans    
+         For j = 1 to Nspecies  
+            PkCps[j, k] = PkCounts[j, k] / count_time_sec[j]  
+            SBMCps[j, k] = ( SBMCounts[j, k] / count_time_sec[j] ) - SBM_zero_cps  
+            
+            If species j = background, create and fill a vector of length Nscans, and keep a tally of its sum:  
+                BkrdCps(k) = PkCps[j, k]  
+                SumBkrdCps = SumBkrdCps + BkrdCps(k)  
+            End If  
+        Next j  
+    Next k  
 
