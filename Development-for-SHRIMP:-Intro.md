@@ -18,5 +18,6 @@ Each analysis in the demo XML therefore comprises 60 species/scan combinations (
 
 _[SBM counts reflect overall secondary beam intensity, which in turn often reflects incident primary beam intensity, and "SBM normalisation" (whereby species-specific counts are normalised to the concurrent SBM counts, as a method of mitigating variation in species-specific count rates arising simply from varying beam intensity) is a user option commonly utilised.]_
 
+**[Step 1: Transform XML into 'total counts at peak' sheet](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-1)**
 
-[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-2)
+**[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-2)**
