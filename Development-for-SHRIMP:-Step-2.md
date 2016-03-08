@@ -74,4 +74,4 @@ In implementing the below, note that a means of identifying the background peak 
       TotCps[j] = MeanNetCps + BackgroundCps  
     Next j  
 
-**Sanity check:** At this point, you should be able to generate an array with one row per analysis, and one column per species. Filling this array with the relevant TotCps value for each analysis-species combination _should_ yield output that matches the content of columns J to S of the StandardData and SampleData sheets (depending on whether the individual analyses are 'standards' (i.e. TEMORA2: prefix 'T' in demo XML) or not (all other prefixes in demo XML)
+**Sanity check:** At this point, you should be able to generate an array with one row per analysis, and one column per species. Filling this array with the relevant TotCps value for each analysis-species combination _should_ yield output that matches the content of columns J to S of the StandardData and SampleData sheets (depending on whether the individual analyses are 'standards' (i.e. TEMORA2: prefix 'T' in demo XML) or not (all other prefixes in demo XML).
