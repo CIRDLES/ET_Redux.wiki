@@ -1,5 +1,7 @@
-### Step 2: Background- and SBMzero-corrections, and "total CPS" columns ###
-For each analysis/fraction, we have a matrix of data comprising Nscans (= 6 in demo XML) measurements at each of Nspecies (= 10 in demo XML) nuclides, for a total of 60 "peak" measurements. For each of these peaks, the previously calculated values of interest (from Step 1) can be defined as:
+**2016.03.08**
+
+### Step 2: Background- and SBMzero-corrections, and 'total CPS' columns ###
+For each analysis/fraction, we have thus far generated a matrix of data comprising Nscans (= 6 in demo XML) measurements at each of Nspecies (= 10 in demo XML) nuclides, for a total of 60 "peak" measurements. For each of these peaks, the previously calculated values of interest (from Step 1) can be defined as:
 
     For j = 1 to Nspecies [in mass order from lowest to highest]  
       For k = 1 to Nscans [in time order from  first to last]  
@@ -48,11 +50,13 @@ In implementing the below, note that a means of identifying the background peak 
           AbsNetPkCps[j, k] = abs( NetPkCps[j, k] )  
                   
           If AbsNetPkCps[j, k] > 1e-6  
-            CalcVariance = AbsNetPkCps[j, k] +  
-                           abs( BackgroundCps ) * ( count_time_sec[j] / count_time_sec[background] ) ^2  
-            PkFerr[j, k] = sqrt( CalcVariance ) / ( AbsNetPkCps[j, k] * count_time_sec[j] )  
+            CalcVariance = AbsNetPkCps[j, k] + ( abs( BackgroundCps ) *  
+                           ( count_time_sec[j] / count_time_sec[background] ) ^2 )  
+            PkFerr[j, k] = sqrt( CalcVariance ) /  
+                           ( AbsNetPkCps[j, k] * count_time_sec[j] )  
           Else  
-            PkFerr[j, k] = 1 --this is to control the magnitudes of errors associated with ~0 cps  
+            PkFerr[j, k] = 1 --this is to control the magnitudes of  
+                             --errors associated with ~0 cps  
           End If  
         Next k  
       End If  
