@@ -17,3 +17,6 @@ Each analysis in the demo XML therefore comprises 60 species/scan combinations (
 2. secondary beam monitor (SBM) data (XML: "data name = SBM"), acquired over the same 10 integrations. 
 
 _[SBM counts reflect overall secondary beam intensity, which in turn often reflects incident primary beam intensity, and "SBM normalisation" (whereby species-specific counts are normalised to the concurrent SBM counts, as a method of mitigating variation in species-specific count rates arising simply from varying beam intensity) is a user option commonly utilised.]_
+
+
+[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-2)
