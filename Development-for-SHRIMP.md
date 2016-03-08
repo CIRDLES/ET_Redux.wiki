@@ -109,3 +109,22 @@ The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1
 
 `= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancps * count_time_sec / PkMeanCts`
 ***
+### Step 2: Background- and SBMzero-corrections, and "total CPS" columns ###
+For each analysis/fraction, we have a matrix of data comprising Nscans (= 6 in demo XML) measurements at each of Nspecies (= 10 in demo XML) nuclides, for a total of 60 "peak" measurements. For each of these peaks, the previously calculated values of interest can be defined (for j = 1 to Nspecies, and k = 1 to Nscans) as:
+
+PkCounts[j, k] = 'total counts at mass'[j, k]
+SBMCounts[j, k] = 'total SBM counts'[j, k]
+
+_For each peak, start by calculating the PkCps and SBMCps values, correcting the latter for the measured SBM_zero_cps. [SBM_zero_cps is a measure of the reading on the secondary beam monitor when the beam is off, and its numeric value depends on the range to which the SBM monitor has been set, using the SHRIMP control software. There is only one sbm_zero_cps value per analysis.]_
+
+    `For k = 1 to Nscans`
+    `For j = 1 to Nspecies `
+    `PkCps[j, k] = PkCounts[j, k] / count_time_sec[j]`
+    `SBMCps[j, k] = ( SBMCounts[j, k] / count_time_sec[j] ) - SBM_zero_cps`
+    `If species j = background, create and fill a vector of length Nscans, and keep a tally of its sum:`
+    `BkrdCps(k) = PkCps[j, k]`
+    `SumBkrdCps = SumBkrdCps + BkrdCps(k)`
+    `End If`
+    `Next j`
+    `Next k`
+
