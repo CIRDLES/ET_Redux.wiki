@@ -63,7 +63,7 @@ _[Vectors ArrL and ArrU represent the 95% confidence limits for the range of int
 
 Check each of the 10 integrations to see whether any value is either less than LowerLim or greater than UpperLim.
   
-* If so, calculate each of the residuals from the median, find **one** value with the largest residual and **remove it from further consideration** by subtracting its value from sumX, subtracting its square from sumX2, and setting NumInt to 9. If the value of the largest residual is **shared by multiple integrations**, select as the **single** outlier the integration acquired **first** in the sequence.  
+* If so, calculate each of the residuals from the median, find the (single) integration with the **largest** residual. (If the value of the largest residual is **shared by multiple integrations**, select as the **single** outlier the integration acquired **first** in the sequence.) Once the outlier is defined, **remove it from further consideration** by subtracting its value from sumX, subtracting its square from sumX2, and setting NumInt to 9.   
 * If not, retain sumX, sumX2 and NumInt as originally calculated.
 
 Then PkMeanCts is simply the arithmetic mean of the surviving integrations:
