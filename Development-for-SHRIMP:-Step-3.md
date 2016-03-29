@@ -42,7 +42,7 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	If (TotNumerCts < 32 Or TotDenomCts < 32 Or Ndod = 0)  
 	  
 	  If TotNumerCts = 0  
-		RatioVal = Tiny  
+		RatioVal = 1E-32 --declared as SQUID's constant "tiny" value  
 		RatioFractErr = 1  
 	  Elseif TotDenomCts = 0  
 		RatioVal = 1E+16  
