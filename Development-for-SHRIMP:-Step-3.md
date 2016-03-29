@@ -60,7 +60,7 @@ In these situations, interpolated times, values and fractional errors of ratios 
 		RatioFractErr = sqrt( 1 / Abs(TotNumerCts) + 1 / Abs(TotDenomCts) )
 	  End If
 	
-	--Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
+	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
 		  
 	  RatioInterpTime(1) = ( time_stamp_sec[LM, 1] + time_stamp_sec[HM, Nscans] ) / 2
 	  InterpRatVal(1) = RatioVal  
