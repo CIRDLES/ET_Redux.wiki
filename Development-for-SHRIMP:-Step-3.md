@@ -10,9 +10,12 @@ For each analysis/fraction, we have thus far generated a matrix of data comprisi
       Next k  
     Next j  
 
-The next step is to calculate "isotopic ratios" which in this context refers strictly to ratios in which both the numerator and the denominator correspond to measured species. No additional arithmetic of any kind is performed at this step.  
-Species are measured in mass order, and as in previous step, are indexed accordingly (i.e. in the demo XML, species 196Zr2O = index 1, species 204Pb = index 2, species background = index 3, …, species 270UO2 = index 10). This routine uses the index of the species constituting the low-mass peak (LM), the index of the species constituting the high-mass peak (HM), and a Boolean indicating whether the low-mass peak is the numerator.  
-At the start, background-corrected total counts are computed for the numerator and denominator using NetPkCps[Nspecies, Nscans] values calculated in Step 2), to determine whether the default calculation method (Dodson interpolation) is applicable.  
+The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to species which have been directly measured. No additional arithmetic of any kind is performed at this step. Values brought forward from Step 2 are NetPkCps[Nspecies, Nscans] and time_stamp_sec[Nspecies, Nscans]
+   
+Species are measured in mass order, and as in previous step, are indexed accordingly (i.e. in the demo XML, species 196Zr2O = index 1, species 204Pb = index 2, species background = index 3, …, species 270UO2 = index 10). This routine uses the index of the species constituting the low-mass peak (denoted LM), the index of the species constituting the high-mass peak (denoted HM), and a Boolean indicating whether the low-mass peak is the numerator.  
+  
+At the start, background-corrected total counts are computed for the numerator and denominator using NetPkCps[Nspecies, Nscans], to determine whether the default calculation method (Dodson interpolation) is applicable.  
+  
 	TotNumerCts = 0  
 	TotDenomCts = 0  
 	  
@@ -29,7 +32,9 @@ At the start, background-corrected total counts are computed for the numerator a
 	End If  
   
 	Ndod = Nscans - 1  
+  
 There are two situations in which Dodson interpolation will not be attempted: (1) single-scan data (i.e. Ndod = 0); and (2) cases where one of the numerator or the denominator is characterised by very low counts (an arbitrary cut-off of 32 is used for *total counts*). In these cases, values and fractional errors of the ratios are either assumed or calculated arithmetically as follows:  
+  
 	If (TotNumerCts < 32 Or TotDenomCts < 32 Or Ndod = 0)  
 	  
 	  If TotNumerCts = 0  
@@ -61,4 +66,5 @@ There are two situations in which Dodson interpolation will not be attempted: (1
 	  --(Write these three values in consecutive columns in 'row 1' for the  
 	  --analysis/run, and exit this routine: bypass the rest of Step 3)  
 	End If  
+  
 In most 'normal' geochronology datasets, the only ratio routinely calculated in this way is 204Pb/206Pb, and even then, some analyses will contain sufficient 204Pb (TotNumerCts > 32) to skip this section of the code, and proceed to Dodson interpolation. But in the demo XML, most (possibly all) 204/206 values should be computable using the above code.
