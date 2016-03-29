@@ -32,7 +32,12 @@ At the start, background-corrected total counts are computed for the numerator a
   
 	Ndod = Nscans - 1  
   
-There are two situations in which Dodson interpolation will not be attempted: (1) single-scan data (i.e. Ndod = 0); and (2) cases where one of the numerator or the denominator is characterised by very low counts (an arbitrary cut-off of 32 is used for **total counts**). In these cases, values and fractional errors of the ratios are either assumed or calculated arithmetically as follows:  
+There are two situations in which Dodson interpolation will not be attempted:  
+  
+1. Single-scan data (i.e. Ndod = 0)  
+2. Cases where one of the numerator or the denominator is characterised by very low counts (an arbitrary cut-off of 32 is used for **total counts**).  
+  
+In these situations, interpolated times, values and fractional errors of ratios are either assumed or calculated arithmetically as follows:  
   
 	If (TotNumerCts < 32 Or TotDenomCts < 32 Or Ndod = 0)  
 	  
@@ -65,4 +70,4 @@ There are two situations in which Dodson interpolation will not be attempted: (1
 	  --analysis/run, and exit this routine: bypass the rest of Step 3)  
 	End If  
   
-In most 'normal' geochronology datasets, the only ratio routinely calculated in this way is 204Pb/206Pb, and even then, some analyses will contain sufficient 204Pb (TotNumerCts > 32) to skip this section of the code, and proceed to Dodson interpolation. But in the demo XML, most (possibly all) 204/206 values should be computable using the above code.
+In most 'normal' geochronology datasets, the only ratio routinely calculated in this way is 204Pb/206Pb, and even then, some analyses will contain sufficient 204Pb (TotNumerCts > 32) to skip this section of the code, and proceed to Dodson interpolation. But in the demo XML, most (and possibly all) 204/206 values should be computable using the above code.
