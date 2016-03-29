@@ -1,9 +1,8 @@
 **2016.03.29**
 
 ### Step 3: Calculation of simple ratios of measured species ###
-For each analysis/fraction, we have thus far generated a matrix of data comprising Nscans (= 6 in demo XML) measurements at each of Nspecies (= 10 in demo XML) nuclides, for a total of 60 "peak" measurements. For each of these peaks, the previously calculated values of interest (from Step 2) can be defined as:
-
-The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to species which have been directly measured. No additional arithmetic of any kind is performed at this step. Values brought forward from Step 2 can be defined as:  
+  
+The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to **species which have been directly measured**. No additional arithmetic of any kind is performed at this step. Values brought forward from Step 2 can be defined as:  
 
     For j = 1 to Nspecies [in mass order from lowest to highest]  
       For k = 1 to Nscans [in time order from  first to last]  
@@ -33,7 +32,7 @@ At the start, background-corrected total counts are computed for the numerator a
   
 	Ndod = Nscans - 1  
   
-There are two situations in which Dodson interpolation will not be attempted: (1) single-scan data (i.e. Ndod = 0); and (2) cases where one of the numerator or the denominator is characterised by very low counts (an arbitrary cut-off of 32 is used for *total counts*). In these cases, values and fractional errors of the ratios are either assumed or calculated arithmetically as follows:  
+There are two situations in which Dodson interpolation will not be attempted: (1) single-scan data (i.e. Ndod = 0); and (2) cases where one of the numerator or the denominator is characterised by very low counts (an arbitrary cut-off of 32 is used for **total counts**). In these cases, values and fractional errors of the ratios are either assumed or calculated arithmetically as follows:  
   
 	If (TotNumerCts < 32 Or TotDenomCts < 32 Or Ndod = 0)  
 	  
@@ -47,18 +46,17 @@ There are two situations in which Dodson interpolation will not be attempted: (1
 		  
 		If (species LM is numerator)
 		  RatioVal = ( TotNumerCts / count_time_sec[LM] ) /  
-					 ( TotDenomCts / count_time_sec[HM] )  
+			     ( TotDenomCts / count_time_sec[HM] )  
 		Else  
 		  RatioVal = ( TotNumerCts / count_time_sec[HM] ) /  
-					 ( TotDenomCts / count_time_sec[LM] )  
+			     ( TotDenomCts / count_time_sec[LM] )  
 		End If  
 		  
 		RatioFractErr = sqrt( 1 / Abs(TotNumerCts) + 1 / Abs(TotDenomCts) )
 	  End If
 	
 	--Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
-	--Assuming time_stamp_sec is addressable as (Nspecies, Nscans):
-	  
+		  
 	  RatioInterpTime(1) = ( time_stamp_sec[LM, 1] + time_stamp_sec[HM, Nscans] ) / 2
 	  InterpRatVal(1) = RatioVal  
 	  RatValFerr(1) = RatioFractErr  
