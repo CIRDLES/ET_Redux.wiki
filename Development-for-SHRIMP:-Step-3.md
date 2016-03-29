@@ -3,18 +3,18 @@
 ### Step 3: Calculation of simple ratios of measured species ###
 For each analysis/fraction, we have thus far generated a matrix of data comprising Nscans (= 6 in demo XML) measurements at each of Nspecies (= 10 in demo XML) nuclides, for a total of 60 "peak" measurements. For each of these peaks, the previously calculated values of interest (from Step 2) can be defined as:
 
+The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to species which have been directly measured. No additional arithmetic of any kind is performed at this step. Values brought forward from Step 2 can be defined as:  
+
     For j = 1 to Nspecies [in mass order from lowest to highest]  
       For k = 1 to Nscans [in time order from  first to last]  
-        NetPkCps[j, k] = 'total counts at mass'[j, k]  
-        time_stamp_sec[j, k] = 'total SBM counts'[j, k]  
+        NetPkCps[j, k]  
+        time_stamp_sec[j, k]  
       Next k  
     Next j  
-
-The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to species which have been directly measured. No additional arithmetic of any kind is performed at this step. Values brought forward from Step 2 are NetPkCps[Nspecies, Nscans] and time_stamp_sec[Nspecies, Nscans]
    
-Species are measured in mass order, and as in previous step, are indexed accordingly (i.e. in the demo XML, species 196Zr2O = index 1, species 204Pb = index 2, species background = index 3, …, species 270UO2 = index 10). This routine uses the index of the species constituting the low-mass peak (denoted LM), the index of the species constituting the high-mass peak (denoted HM), and a Boolean indicating whether the low-mass peak is the numerator.  
+This routine uses the index of the species constituting the low-mass peak (denoted LM), the index of the species constituting the high-mass peak (denoted HM), and a Boolean indicating whether the low-mass peak is the numerator.  
   
-At the start, background-corrected total counts are computed for the numerator and denominator using NetPkCps[Nspecies, Nscans], to determine whether the default calculation method (Dodson interpolation) is applicable.  
+At the start, background-corrected total counts are computed for the numerator and denominator (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson interpolation) is applicable:  
   
 	TotNumerCts = 0  
 	TotDenomCts = 0  
