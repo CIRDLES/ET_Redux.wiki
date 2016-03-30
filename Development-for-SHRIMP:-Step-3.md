@@ -11,24 +11,17 @@ The next step is to calculate "isotopic ratios", which in this context refers st
       Next k  
     Next j  
    
-This routine uses the index of the species constituting the low-mass peak (denoted LM), the index of the species constituting the high-mass peak (denoted HM), and a Boolean indicating whether the low-mass peak is the numerator.  
+This routine uses the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN).  
   
-At the start, background-corrected total counts are computed for the numerator and denominator (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson interpolation) is applicable:  
+At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson interpolation) is applicable:  
   
 	TotNumerCts = 0  
 	TotDenomCts = 0  
 	  
-	If (species LM is numerator)  
-	  For j = 1 to Nscans  
-		TotNumerCts = TotNumerCts + ( NetPkCps[LM, j] * count_time_sec[LM] )  
-		TotDenomCts = TotDenomCts + ( NetPkCps[HM, j] * count_time_sec[HM] )  
-	  Next j  
-	Else  
-	  For j = 1 to Nscans  
-		TotNumerCts = TotNumerCts + ( NetPkCps[HM, j] * count_time_sec[HM] )  
-		TotDenomCts = TotDenomCts + ( NetPkCps[LM, j] * count_time_sec[LM] )  
-	  Next j  
-	End If  
+	For j = 1 to Nscans  
+	  TotNumerCts = TotNumerCts + ( NetPkCps[NUM, j] * count_time_sec[NUM] )  
+	  TotDenomCts = TotDenomCts + ( NetPkCps[DEN, j] * count_time_sec[DEN] )  
+	Next j  
   
 	Ndod = Nscans - 1  
   
@@ -42,27 +35,21 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	If (TotNumerCts < 32 Or TotDenomCts < 32 Or Ndod = 0)  
 	  
 	  If TotNumerCts = 0  
-		RatioVal = 1E-32 --declared as SQUID's constant "tiny" value  
-		RatioFractErr = 1  
+	    RatioVal = 1E-32 --declared as SQUID's constant "tiny" value  
+	    RatioFractErr = 1  
 	  Elseif TotDenomCts = 0  
-		RatioVal = 1E+16  
-		RatioFractErr = 1  
+	    RatioVal = 1E+16  
+	    RatioFractErr = 1  
 	  Else  
-		  
-		If (species LM is numerator)
-		  RatioVal = ( TotNumerCts / count_time_sec[LM] ) /  
-			     ( TotDenomCts / count_time_sec[HM] )  
-		Else  
-		  RatioVal = ( TotNumerCts / count_time_sec[HM] ) /  
-			     ( TotDenomCts / count_time_sec[LM] )  
-		End If  
-		  
-		RatioFractErr = sqrt( 1 / Abs(TotNumerCts) + 1 / Abs(TotDenomCts) )
+	    RatioVal = ( TotNumerCts / count_time_sec[NUM] ) /  
+		       ( TotDenomCts / count_time_sec[DEN] )  
+	    RatioFractErr = sqrt( 1 / Abs(TotNumerCts) + 1 / Abs(TotDenomCts) )
 	  End If
 	
-	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
+	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1
+          --Define time_stamp_subset as a 2 x k array corresponding to time_stamp_sec[j = (NUM Or DEN), k]
 		  
-	  RatioInterpTime(1) = ( time_stamp_sec[LM, 1] + time_stamp_sec[HM, Nscans] ) / 2
+	  RatioInterpTime(1) = ( min(time_stamp_subset) + max(time_stamp_subset) ) / 2
 	  InterpRatVal(1) = RatioVal  
 	  RatValFerr(1) = RatioFractErr  
   
