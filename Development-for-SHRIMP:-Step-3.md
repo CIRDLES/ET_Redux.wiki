@@ -26,10 +26,10 @@ At the start, background-corrected total counts are computed for each (using Net
 	TotCtsNUM = 0  
 	TotCtsDEN = 0  
 	  
-	For j = 1 to Nscans  
-	  TotCtsNUM = TotCtsNUM + ( NetPkCps[NUM, j] * count_time_sec[NUM] )  
-	  TotCtsDEN = TotCtsDEN + ( NetPkCps[DEN, j] * count_time_sec[DEN] )  
-	Next j  
+	For k = 1 to Nscans  
+	  TotCtsNUM = TotCtsNUM + ( NetPkCps[NUM, k] * count_time_sec[NUM] )  
+	  TotCtsDEN = TotCtsDEN + ( NetPkCps[DEN, k] * count_time_sec[DEN] )  
+	Next k  
   
 	Ndod = Nscans - 1  
   
@@ -50,14 +50,14 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	    RatioFractErr = 1  
 	  Else  
 	    RatioVal = ( TotCtsNUM / count_time_sec[NUM] ) /  
-		       ( TotCtsDEN / count_time_sec[DEN] )  
+	               ( TotCtsDEN / count_time_sec[DEN] )  
 	    RatioFractErr = sqrt( 1 / Abs(TotCtsNUM) + 1 / Abs(TotCtsDEN) )
 	  End If
 	
-          FirstNUM = min ( time_stamp_NUM )  
-          FirstDEN = min ( time_stamp_DEN )  
-          LastNUM = max ( time_stamp_NUM )  
-          LastDEN = max ( time_stamp_DEN )  
+      FirstNUM = min ( time_stamp_NUM )  
+      FirstDEN = min ( time_stamp_DEN )  
+      LastNUM = max ( time_stamp_NUM )  
+      LastDEN = max ( time_stamp_DEN )  
        
 	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
        
@@ -71,4 +71,4 @@ In these situations, interpolated times, values and fractional errors of ratios 
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, only only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to Dodson interpolation. 
 
-**EDIT** having just checked the CPS columns in the demo XML, it looks as though 204/206 should be calculated using the above code for **all** analyses/fractions (no exceptions identified), but I could not find any analysis/fraction where any other species had low enough count-rates that this code would be used for 'non-204Pb' ratios anywhere. It would be good to get the Java implementation to confirm this.
+**EDIT:** having just checked the CPS columns in the demo XML, it looks as though 204/206 should be calculated using the above code for **all** analyses/fractions (no exceptions identified), but I could not find any analysis/fraction where any other species had low enough count-rates that this code would be used for 'non-204Pb' ratios anywhere. It would be good to get the Java implementation to confirm this.
