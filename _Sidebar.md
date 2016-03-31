@@ -1,10 +1,18 @@
 <style>
+	.gh-wiki-custom-sidebar {
+		font-weight: bold;
+		list-style-type: none;
+
+	}
+	.gh-wiki-custom-sidebar:first {
+		padding-left: 0px;
+	}
 </style>
 
-<ul id="gh-wiki-sidebar">
+<ul class="gh-wiki-custom-sidebar">
 	<li>
 		SHRIMP Development
-		<ul>
+		<ul lass="gh-wiki-custom-sidebar">
 			<li>
 				<a href="https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Intro">Intro</a>
 			</li>
@@ -21,7 +29,7 @@
 	</li>
 	<li>
 		U Series Development
-		<ul>
+		<ul lass="gh-wiki-custom-sidebar">
 			<li>
 				<a href="https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series">Intro</a>
 			</li>
