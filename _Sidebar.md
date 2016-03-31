@@ -9,7 +9,7 @@
 	}
 </style>
 
-<ul class="gh-wiki-custom-sidebar">
+<ul class="gh-wiki-custom-sidebar" style="font-weight: bold;">
 	<li>
 		SHRIMP Development
 		<ul lass="gh-wiki-custom-sidebar">
