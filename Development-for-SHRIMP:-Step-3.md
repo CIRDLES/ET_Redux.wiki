@@ -6,17 +6,17 @@ The next step is to calculate "isotopic ratios", which in this context refers st
   
 For each analysis/fraction, the data initially needed are:  
   
-1. NetPkCps (brought forward from Step 2), as an array of size [Nspecies, Nscans] i.e. 10 x 6 in the demo XML.  
-2. time_stamp_sec (harvested from XML), as an array of size [Nspecies, Nscans] i.e. 10 x 6 in the demo XML.  
+1. NetPkCps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+2. time_stamp_sec (harvested from XML), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
   
 This routine uses the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN). It is useful to subset the time_stamp_sec array into vectors (of length Nscans) corresponding to NUM and DEN:  
 
-    For j = 1 to Nspecies [in SHRIMP acquisition order, usually from lowest to highest]  
-      For k = 1 to Nscans [in time order, from  first to last]  
-        If j = NUM  
-          time_stamp_NUM[k] = time_stamp_sec[j, k]  
-        Elseif j = DEN  
-          time_stamp_DEN[k] = time_stamp_sec[j, k]  
+    For j = 1 to Nscans [in time order, from  first to last]  
+      For k = 1 to Nspecies [in SHRIMP acquisition order, usually ascending mass]   
+        If k = NUM  
+          time_stamp_NUM[j] = time_stamp_sec[j, k]  
+        Elseif k = DEN  
+          time_stamp_DEN[j] = time_stamp_sec[j, k]  
         End If  
       Next k  
     Next j  
@@ -26,10 +26,10 @@ At the start, background-corrected total counts are computed for each (using Net
 	TotCtsNUM = 0  
 	TotCtsDEN = 0  
 	  
-	For k = 1 to Nscans  
-	  TotCtsNUM = TotCtsNUM + ( NetPkCps[NUM, k] * count_time_sec[NUM] )  
-	  TotCtsDEN = TotCtsDEN + ( NetPkCps[DEN, k] * count_time_sec[DEN] )  
-	Next k  
+	For j = 1 to Nscans  
+	  TotCtsNUM = TotCtsNUM + ( NetPkCps[j, NUM] * count_time_sec[NUM] )  
+	  TotCtsDEN = TotCtsDEN + ( NetPkCps[j, DEN] * count_time_sec[DEN] )  
+	Next j  
   
 	Ndod = Nscans - 1  
   
