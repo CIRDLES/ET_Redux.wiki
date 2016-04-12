@@ -86,7 +86,7 @@ PkF is defined as a vector of length Ndod. It is populated with the time elapsed
   
     For j = 1 to Ndod    
         PkF[j] = ( time_stamp_sec[j, bOrd] - time_stamp_sec[j, aOrd] ) /  
-                 ( time_stamp_sec[j+1, aOrd] - time_stamp_sec[j, aOrd] )
+                 ( time_stamp_sec[j + 1, aOrd] - time_stamp_sec[j, aOrd] )
     Next j  
    
 Some mean values are calculated for later use:  
@@ -96,8 +96,10 @@ Some mean values are calculated for later use:
     f2 = ( 1 + AvPkF ) / 2  
     RhoIJ = ( 1 - AvPkF ^ 2 ) / ( 1 + AvPkF ^ 2 ) / 2  
   
-Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of length Ndod, and define row-count (Rct) = 0. Then:  
+Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of length Ndod. Then:  
   
+    Rct = 0  
+    
     For Snum = 1 to Ndod  
       Sn1 = Snum + 1  
       TotT = time_stamp_NUM[Snum] + time_stamp_DEN[Snum] +
@@ -116,8 +118,8 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
 
         If (aNetCPS = [error value] Or bNetCPS = [error value])  
           HasZerPk = True  
-          ZerPkCt(k) = True  
-          GoTo NextScanNum
+          ZerPkCt[k] = True  
+          GoTo NextScanNum --trivial error-trapping  
         End If  
    
         aPkCts[NumDenom] = aNetCPS * count_time_sec[aOrd]
@@ -128,10 +130,55 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
           If ( NetSBMcps[k, aOrd] <= 0 Or NetSBMcps[k, aOrd] = [error value] Or  
                NetSBMcps[k, bOrd] <= 0 Or NetSBMcps[k, aOrd] = [error value] )  
             ZerPkCt(k) = True  
-            GoTo NextScanNum  
+            GoTo NextScanNum --trivial error-trapping  
           End If
         
         End If
     
       Next NumDenom
   
+      For k = 1 to 2  
+        If k = 1  
+          NumDenom = 2  
+        Else  
+          NumDenom = 1  
+        End If  
+      
+        a = aPkCts[k]  
+        b = aPkCts[NumDenom]  
+        If ( a <= 0 And b > 16 )  
+          ZerPkCt[Snum + k - 1] = True  
+        End If  
+      
+        a = bPkCts[k]  
+        b = bPkCts[NumDenom]  
+        If ( a <= 0 And b > 16 )  
+          ZerPkCt[Snum + k - 1] = True  
+        End If  
+      
+      Next k  
+      
+      If ( ZerPkCt[Snum] = True Or ZerPkCt[Sn1] = True )  
+        GoTo NextScanNum --not sure if this error-trapping is trivial or not  
+      End If  
+      
+      aPk1 = NetPkCps[Snum, aOrd] --earlier scan, first-measured peak  
+      bPk1 = NetPkCps[Snum, bOrd] --earlier scan, last-measured peak  
+      aPk2 = NetPkCps[Sn1, aOrd]  --later scan, first-measured peak  
+      bPk2 = NetPkCps[Sn1, bOrd]  --later scan, last-measured peak  
+      
+      If UseSBM --implementation of SBM-normalisation after error-trapping  
+        aPk1 = aPk1 / NetSBMcps[Snum, aOrd]  
+        bPk1 = bPk1 / NetSBMcps[Snum, bOrd]  
+        aPk2 = aPk2 / NetSBMcps[Sn1, aOrd]  
+        bPk2 = bPk2 / NetSBMcps[Sn1, bOrd]  
+      End If  
+      
+      --Now revisit PkF  
+      ScanDeltaT = time_stamp_sec[Sn1, aOrd] - time_stamp_sec[Snum, aOrd]  
+      bTfract = time_stamp_sec[Snum, bOrd] - time_stamp_sec[Snum, aOrd]  
+      PkF[Snum] = bTfract / ScanDeltaT  
+      ff1 = ( 1 - PkF[Snum] ) / 2  
+      ff2 = ( 1 + PkF[Snum] ) / 2  
+      aInterp = ( ff1 * aPk1 ) + ( ff2 * aPk2 )  
+      bInterp = ( ff2 * bPk1 ) + ( ff1 * bPk2 )  
