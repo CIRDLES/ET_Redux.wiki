@@ -2,13 +2,20 @@
 
 ### Step 3: Calculation of simple ratios of measured species ###
   
-The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to **species which have been directly measured**.  
+The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to **species which have been directly measured** as part of the SHRIMP data acquisition process. The following routine expects the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN) to be defined. Indices from 1 to Nspecies are based on the order in which the species were acquired during analysis, which by convention (but not compulsorily) is in order of increasing mass within a scan. In the demo XML, species 196(Zr2O) has index 1 because it was acquired first, 204Pb = 2, background = 3, 206Pb = 4, 207Pb = 5, ..., 270(UO2) = 10.  
   
-For each analysis/fraction, the data initially needed are:  
+Examples of commonly calculated ratios are 204Pb/206Pb (corresponding to NUM = 2 and DEN = 4) and 207Pb/206Pb (NUM = 5, DEN = 4).
   
-1. NetPkCps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-2. NetSBMcps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-3. time_stamp_sec (harvested from XML), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+For each analysis/fraction, the data needed from Step 2 are:  
+  
+1. NetPkCps, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+2. SBMCps, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+3. PkFerr, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+  
+In addition, the time series data needed (harvested directly from the XML) are:  
+   
+4. time_stamp_sec, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+5. count_time_sec, as a vector of length [Nspecies] i.e. 10 in the demo XML.  
   
 This routine uses the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN). It is useful to subset the time_stamp_sec array into vectors (of length Nscans) corresponding to NUM and DEN, and establish which of NUM and DEN is measured first in the SHRIMP acquisition run-table:  
 
@@ -27,15 +34,15 @@ This routine uses the index of the species constituting the numerator (denoted N
     LastNUM = max ( time_stamp_NUM )  
     LastDEN = max ( time_stamp_DEN )  
       
-    If FirstDEN > First NUM  --re-express indices so that:   
-      aOrd = NUM         --aOrd always represents whichever of NUM/DEN was measured first  
-      bOrd = DEN         --bOrd always represents whichever of NUM/DEN was measured last    
+    If DEN > NUM  --re-express indices so that (within a scan):   
+      aOrd = NUM  --aOrd always represents whichever of NUM/DEN was measured first  
+      bOrd = DEN  --bOrd always represents whichever of NUM/DEN was measured last    
     Else  
       aOrd = DEN  
       bOrd = NUM  
     End If
    
-At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson interpolation) is applicable:  
+At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson double-interpolation) is applicable:  
   
 	TotCtsNUM = 0  
 	TotCtsDEN = 0  
@@ -47,7 +54,7 @@ At the start, background-corrected total counts are computed for each (using Net
   
 	Ndod = Nscans - 1  
   
-There are two situations in which Dodson interpolation will not be attempted:  
+There are two situations in which double-interpolation will not be attempted:  
   
 1. Single-scan data (i.e. Ndod = 0)  
 2. **At least one** of the numerator or the denominator is characterised by very low counts (an arbitrary cut-off of 32 is used for **total counts**).  
@@ -70,7 +77,8 @@ In these situations, interpolated times, values and fractional errors of ratios 
        
 	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
        
-	  RatioInterpTime(1) = ( min(FirstNUM, FirstDEN) + max(LastNUM, LastDEN) ) / 2  
+	  RatioInterpTime(1) = 0.5 * ( min( time_stamp_sec[1, NUM], time_stamp_sec[1, DEN] )  
+                             + max( time_stamp_sec[Nscans, NUM], time_stamp_sec[Nscans, DEN] ) )  
 	  InterpRatVal(1) = RatioVal  
 	  RatValFerr(1) = RatioFractErr  
   
@@ -102,8 +110,8 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
     
     For Snum = 1 to Ndod  
       Sn1 = Snum + 1  
-      TotT = time_stamp_NUM[Snum] + time_stamp_DEN[Snum] +
-             time_stamp_NUM[Sn1] + time_stamp_DEN[Sn1]
+      TotT = time_stamp_sec[Snum, aOrd] + time_stamp_sec[Snum, bOrd] +
+             time_stamp_sec[Sn1, aOrd] + time_stamp_sec[Sn1, bOrd]
       MeanT = TotT / 4
       RatioInterpTime[Snum] = MeanT --'time_stamps' for interpolations
       
@@ -182,3 +190,83 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
       ff2 = ( 1 + PkF[Snum] ) / 2  
       aInterp = ( ff1 * aPk1 ) + ( ff2 * aPk2 )  
       bInterp = ( ff2 * bPk1 ) + ( ff1 * bPk2 )  
+      
+      --Redefine numerator and denominator for ratio calculation:  
+      If NUM < DEN  
+        Rnum = aInterp  
+        Rden = bInterp  
+      Else  
+        Rnum = bInterp  
+        Rden = aInterp  
+      End If  
+      
+      If Rden <> 0
+        Rct = Rct + 1
+        InterpRatVal[Rct] = Rnum / Rden
+        --Now approximate internal ratio variance as sum of variances from the first peaks
+        a1Pk[Snum] = aPk1  
+        b1Pk[Snum] = bPk1  
+        a2Pk[Snum] = aPk2  
+        b2Pk[Snum] = bPk2  
+        a1PkSig = PkFerr[Snum, aOrd] * aPk1  
+        a2PkSig = PkFerr[Sn1, aOrd] * aPk2  
+        b1PkSig = PkFerr[Snum, bOrd] * bPk1  
+        b2PkSig = PkFerr[Sn1, bOrd] * bPk2  
+        
+        If UseSBM  
+          a1PkSig = sqrt( a1PkSig ^ 2 + ( aPk1 ^ 2 / SBMCps[Snum, aOrd] / count_time_sec[aOrd] ) )  
+          a2PkSig = sqrt( a2PkSig ^ 2 + ( aPk2 ^ 2 / SBMcps[Sn1, aOrd] / count_time_sec[aOrd] ) )  
+          b1PkSig = sqrt( b1PkSig ^ 2 + ( bPk1 ^ 2 / SBMcps[Snum, bOrd] / count_time_sec[bOrd] ) )  
+          b2PkSig = sqrt( b2PkSig ^ 2 + ( bPk2 ^ 2 / SBMcps[Sn1, bOrd] / count_time_sec[bOrd] ) )  
+        End If  
+        
+        If aInterp = 0 Or bInterp = 0  
+          RatValFerr[Rct] = 1  
+          RatValSig[Rct] = 1E-32 --"tiny"  
+          SigRho[Rct, Rct] = 1E-32 --"tiny"  
+        Else  
+          Term1 = ( ( f1 * a1PkSig ) ^ 2 + ( f2 * a2PkSig ) ^ 2 )  
+          Term2 = ( ( f2 * b1PkSig ) ^ 2 + ( f1 * b2PkSig ) ^ 2 )  
+          RatValFvar = ( Term1 / aInterp ^ 2 ) + ( Term2 / bInterp ^ 2 )  
+          RatValVar = RatValFvar * ( InterpRatVal[Rct] ^ 2 )  
+          RatValFerr[Rct] = sqrt( RatValFvar )  
+          RatValSig[Rct] =  max( 1E-10, sqrt( RatValVar ) )  
+          SigRho[Rct, Rct] = RatValSig[Rct]  
+      
+          If Rct > 1        
+            If ZerPkCt[Snum - 1] = True  
+              RhoIJ = 0  
+            Else  
+              RhoIJ = ( 1 - PkF[Snum] ^ 2 ) / ( 1 + PkF[Snum] ^ 2 ) / 2  
+            End If  
+        
+            SigRho[Rct, Rct - 1] = RhoIJ  
+            SigRho[Rct - 1, Rct] = RhoIJ  
+          End If  
+      
+        End If  
+        
+      End If  
+    
+    NextScanNum  
+    Next Snum
+
+    If Rct = 0  
+      RatioVal = [error value]  
+      RatioFractErr = [error value]  
+      Exit Sub
+    ElseIf Rct = 1  
+      RatioVal = InterpRatVal[1]
+  
+      If RatioVal = 0  
+        RatioVal = 1E-32  
+        RatioFractErr = 1  
+      Else  
+        RatioFractErr = RatValFerr[1]  
+      End If  
+    Else
+      [ReDim Preserve InterpRatVal(1 To Rct), RatValFerr(1 To Rct)  
+      ReDim Preserve RatioInterpTime(1 To Rct), RatValSig(1 To Rct)  
+      PlaceRats psSpotName, piSpotNum, 1, RatNum, RatioInterpTime,  
+              InterpRatVal, RatValFerr]  
+    End If
