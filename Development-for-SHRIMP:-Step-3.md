@@ -71,4 +71,25 @@ In these situations, interpolated times, values and fractional errors of ratios 
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, only only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to Dodson interpolation. 
 
-**EDIT:** having just checked the CPS columns in the demo XML, it looks as though 204/206 should be calculated using the above code for **all** analyses/fractions (no exceptions identified), but I could not find any analysis/fraction where any other species had low enough count-rates that this code would be used for 'non-204Pb' ratios anywhere. It would be good to get the Java implementation to confirm this.
+**The rest of Step 3 pertains only to data satisfying (TotCtsNUM >= 32 And TotCtsDEN >= 32 And Ndod > 0)**.  
+  
+PkF is defined as a vector of length Ndod. It is populated with the time elapsed between the first and second-measured peaks during scan j, as a proportion of the inter-scan time of the first measured peak (i.e. between scan j and scan j+1), as follows:    
+  
+    For j = 1 to Ndod    
+      If FirstNUM > FirstDEN  
+        PkF[j] = ( time_stamp_NUM[j] - time_stamp_DEN[j] ) /  
+                 ( time_stamp_DEN[j+1] - time_stamp_DEN[j] )
+      Else  
+        PkF[j] = ( time_stamp_DEN[j] - time_stamp_NUM[j] ) /  
+                 ( time_stamp_NUM[j+1] - time_stamp_NUM[j] )
+      End If  
+    Next j  
+   
+Some mean values are calculated for later use:  
+  
+    AvPkF = average(PkF)  
+    AvF1 = ( 1 - AvPkF ) / 2  
+    AvF2 = ( 1 + AvPkF ) / 2  
+    AvRhoIJ = ( 1 - AvPkF ^ 2 ) / ( 1 + AvPkF ^ 2 ) / 2  
+  
+
