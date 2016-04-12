@@ -7,7 +7,7 @@ The next step is to calculate "isotopic ratios", which in this context refers st
 For each analysis/fraction, the data initially needed are:  
   
 1. NetPkCps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-2. NetSBMCps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+2. NetSBMcps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
 3. time_stamp_sec (harvested from XML), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
   
 This routine uses the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN). It is useful to subset the time_stamp_sec array into vectors (of length Nscans) corresponding to NUM and DEN, and establish which of NUM and DEN is measured first in the SHRIMP acquisition run-table:  
@@ -28,8 +28,8 @@ This routine uses the index of the species constituting the numerator (denoted N
     LastDEN = max ( time_stamp_DEN )  
       
     If FirstDEN > First NUM  --re-express indices so that:   
-      aOrd = NUM             --aOrd always represents whichever of NUM/DEN was measured first  
-      bOrd = DEN             --bOrd always represents whichever of NUM/DEN was measured last    
+      aOrd = NUM         --aOrd always represents whichever of NUM/DEN was measured first  
+      bOrd = DEN         --bOrd always represents whichever of NUM/DEN was measured last    
     Else  
       aOrd = DEN  
       bOrd = NUM  
@@ -133,5 +133,5 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
         
         End If
     
-  Next NumDenom
+      Next NumDenom
   
