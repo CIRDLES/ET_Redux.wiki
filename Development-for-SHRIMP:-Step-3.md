@@ -7,9 +7,10 @@ The next step is to calculate "isotopic ratios", which in this context refers st
 For each analysis/fraction, the data initially needed are:  
   
 1. NetPkCps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-2. time_stamp_sec (harvested from XML), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+2. NetSBMCps (brought forward from Step 2), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+3. time_stamp_sec (harvested from XML), as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
   
-This routine uses the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN). It is useful to subset the time_stamp_sec array into vectors (of length Nscans) corresponding to NUM and DEN:  
+This routine uses the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN). It is useful to subset the time_stamp_sec array into vectors (of length Nscans) corresponding to NUM and DEN, and establish which of NUM and DEN is measured first in the SHRIMP acquisition run-table:  
 
     For j = 1 to Nscans [in time order, from  first to last]  
       For k = 1 to Nspecies [in SHRIMP acquisition order, usually ascending mass]   
@@ -20,6 +21,19 @@ This routine uses the index of the species constituting the numerator (denoted N
         End If  
       Next k  
     Next j  
+	
+    FirstNUM = min ( time_stamp_NUM )  
+    FirstDEN = min ( time_stamp_DEN )  
+    LastNUM = max ( time_stamp_NUM )  
+    LastDEN = max ( time_stamp_DEN )  
+      
+    If FirstDEN > First NUM  --re-express indices so that:   
+      aOrd = NUM             --aOrd always represents whichever of NUM/DEN was measured first  
+      bOrd = DEN             --bOrd always represents whichever of NUM/DEN was measured last    
+    Else  
+      aOrd = DEN  
+      bOrd = NUM  
+    End If
    
 At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson interpolation) is applicable:  
   
@@ -53,11 +67,6 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	               ( TotCtsDEN / count_time_sec[DEN] )  
 	    RatioFractErr = sqrt( 1 / Abs(TotCtsNUM) + 1 / Abs(TotCtsDEN) )
 	  End If
-	
-      FirstNUM = min ( time_stamp_NUM )  
-      FirstDEN = min ( time_stamp_DEN )  
-      LastNUM = max ( time_stamp_NUM )  
-      LastDEN = max ( time_stamp_DEN )  
        
 	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
        
@@ -71,25 +80,58 @@ In these situations, interpolated times, values and fractional errors of ratios 
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, only only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to Dodson interpolation. 
 
-**The rest of Step 3 pertains only to data satisfying (TotCtsNUM >= 32 And TotCtsDEN >= 32 And Ndod > 0)**.  
+**The rest of Step 3 pertains only to data satisfying (TotCtsNUM >= 32 And TotCtsDEN >= 32 And Ndod > 0).**  
   
-PkF is defined as a vector of length Ndod. It is populated with the time elapsed between the first and second-measured peaks during scan j, as a proportion of the inter-scan time of the first measured peak (i.e. between scan j and scan j+1), as follows:    
+PkF is defined as a vector of length Ndod. It is populated with the time elapsed (within scan j) between the first- and last-measured peaks, as a proportion of the inter-scan time of the first measured peak (i.e. from scan j to scan j+1), as follows:    
   
     For j = 1 to Ndod    
-      If FirstNUM > FirstDEN  
-        PkF[j] = ( time_stamp_NUM[j] - time_stamp_DEN[j] ) /  
-                 ( time_stamp_DEN[j+1] - time_stamp_DEN[j] )
-      Else  
-        PkF[j] = ( time_stamp_DEN[j] - time_stamp_NUM[j] ) /  
-                 ( time_stamp_NUM[j+1] - time_stamp_NUM[j] )
-      End If  
+        PkF[j] = ( time_stamp_sec[j, bOrd] - time_stamp_sec[j, aOrd] ) /  
+                 ( time_stamp_sec[j+1, aOrd] - time_stamp_sec[j, aOrd] )
     Next j  
    
 Some mean values are calculated for later use:  
   
     AvPkF = average(PkF)  
-    AvF1 = ( 1 - AvPkF ) / 2  
-    AvF2 = ( 1 + AvPkF ) / 2  
-    AvRhoIJ = ( 1 - AvPkF ^ 2 ) / ( 1 + AvPkF ^ 2 ) / 2  
+    f1 = ( 1 - AvPkF ) / 2  
+    f2 = ( 1 + AvPkF ) / 2  
+    RhoIJ = ( 1 - AvPkF ^ 2 ) / ( 1 + AvPkF ^ 2 ) / 2  
   
+Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of length Ndod, and define row-count (Rct) = 0. Then:  
+  
+    For Snum = 1 to Ndod  
+      Sn1 = Snum + 1  
+      TotT = time_stamp_NUM[Snum] + time_stamp_DEN[Snum] +
+             time_stamp_NUM[Sn1] + time_stamp_DEN[Sn1]
+      MeanT = TotT / 4
+      RatioInterpTime[Snum] = MeanT --'time_stamps' for interpolations
+      
+      ZerPkCt(Snum) = False --scan-by-scan error-trapping  
+      ZerPkCt(sn1) = False  --mostly aimed at picking up  
+      HasZerPk = False      --internal zeroes and error-values  
+  
+      For NumDenom = 1 To 2 --total counts for peaks
+        k = Snum + NumDenom - 1
+        aNetCPS = NetPkCps[k, aOrd]  
+        bNetCPS = NetPkCps[k, bOrd]  
 
+        If (aNetCPS = [error value] Or bNetCPS = [error value])  
+          HasZerPk = True  
+          ZerPkCt(k) = True  
+          GoTo NextScanNum
+        End If  
+   
+        aPkCts[NumDenom] = aNetCPS * count_time_sec[aOrd]
+        bPkCts[NumDenom] = bNetCPS * count_time_sec[bOrd]
+    
+        If UseSBM --user-defined Boolean indicating whether SBM-normalisation  
+                  --is employed or not.  
+          If ( NetSBMcps[k, aOrd] <= 0 Or NetSBMcps[k, aOrd] = [error value] Or  
+               NetSBMcps[k, bOrd] <= 0 Or NetSBMcps[k, aOrd] = [error value] )  
+            ZerPkCt(k) = True  
+            GoTo NextScanNum  
+          End If
+        
+        End If
+    
+  Next NumDenom
+  
