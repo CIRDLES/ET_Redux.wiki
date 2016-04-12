@@ -4,36 +4,18 @@
   
 The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to **species which have been directly measured** as part of the SHRIMP data acquisition process. The following routine expects the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN) to be defined. Indices from 1 to Nspecies are based on the order in which the species were acquired during analysis, which by convention (but not compulsorily) is in order of increasing mass within a scan. In the demo XML, species 196(Zr2O) has index 1 because it was acquired first, 204Pb = 2, background = 3, 206Pb = 4, 207Pb = 5, ..., 270(UO2) = 10.  
   
-Examples of commonly calculated ratios are 204Pb/206Pb (corresponding to NUM = 2 and DEN = 4) and 207Pb/206Pb (NUM = 5, DEN = 4).
+Examples of commonly calculated ratios are 204Pb/206Pb (corresponding to NUM = 2 and DEN = 4; note DEN > NUM) and 207Pb/206Pb (NUM = 5, DEN = 4; note NUM > DEN).
   
-For each analysis/fraction, the data needed from Step 2 are:  
+For each analysis/fraction, we need three sets of data calculated in Step 2, and a further two harvested directly from the XML:  
   
-1. NetPkCps, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-2. SBMCps, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-3. PkFerr, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+1. NetPkCps from Step 2, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+2. SBMCps from Step 2, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+3. PkFerr from Step 2, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+4. time_stamp_sec from XML, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+5. count_time_sec from XML, as a vector of length [Nspecies] i.e. 10 in the demo XML.  
   
-In addition, the time series data needed (harvested directly from the XML) are:  
-   
-4. time_stamp_sec, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-5. count_time_sec, as a vector of length [Nspecies] i.e. 10 in the demo XML.  
+This routine is most easily implemented by establishing at the outset which of NUM and DEN is measured first in the SHRIMP acquisition run-table, because this dictates the form of the arithmetic:  
   
-This routine uses the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN). It is useful to subset the time_stamp_sec array into vectors (of length Nscans) corresponding to NUM and DEN, and establish which of NUM and DEN is measured first in the SHRIMP acquisition run-table:  
-
-    For j = 1 to Nscans [in time order, from  first to last]  
-      For k = 1 to Nspecies [in SHRIMP acquisition order, usually ascending mass]   
-        If k = NUM  
-          time_stamp_NUM[j] = time_stamp_sec[j, k]  
-        Elseif k = DEN  
-          time_stamp_DEN[j] = time_stamp_sec[j, k]  
-        End If  
-      Next k  
-    Next j  
-	
-    FirstNUM = min ( time_stamp_NUM )  
-    FirstDEN = min ( time_stamp_DEN )  
-    LastNUM = max ( time_stamp_NUM )  
-    LastDEN = max ( time_stamp_DEN )  
-      
     If DEN > NUM  --re-express indices so that (within a scan):   
       aOrd = NUM  --aOrd always represents whichever of NUM/DEN was measured first  
       bOrd = DEN  --bOrd always represents whichever of NUM/DEN was measured last    
@@ -42,7 +24,7 @@ This routine uses the index of the species constituting the numerator (denoted N
       bOrd = NUM  
     End If
    
-At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson double-interpolation) is applicable:  
+At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson double-interpolation, following Dodson (1978): http://dx.doi.org/10.1088/0022-3735/11/4/004) is applicable:  
   
 	TotCtsNUM = 0  
 	TotCtsDEN = 0  
