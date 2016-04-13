@@ -73,12 +73,12 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
        
 	  RatioInterpTime(1) = 0.5 * ( min( time_stamp_sec[1, NUM], time_stamp_sec[1, DEN] )  
-                             + max( time_stamp_sec[Nscans, NUM], time_stamp_sec[Nscans, DEN] ) )  
+                         + max( time_stamp_sec[Nscans, NUM], time_stamp_sec[Nscans, DEN] ) )  
 	  InterpRatVal(1) = RatioVal  
 	  RatValFerr(1) = RatioFractErr  
   
-	  --[Write these three values in consecutive columns in 'row 1' for the  
-	  --analysis/run, and exit this routine: bypass the rest of Step 3]  
+	  --[go to 'sanity check' at base of wiki page,  
+          --and exit this routine: bypass the rest of Step 3]  
 	End If  
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, the only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to the main line of code implementing double-interpolation (below). 
@@ -198,7 +198,7 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
       If Rden <> 0
         Rct = Rct + 1
         InterpRatVal[Rct] = Rnum / Rden
-        --Now approximate internal ratio variance as sum of variances from the first peaks
+        --Approximate internal ratio variance as sum of variances from first peaks
         a1Pk[Snum] = aPk1  
         b1Pk[Snum] = bPk1  
         a2Pk[Snum] = aPk2  
@@ -249,7 +249,7 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
     If Rct = 0  
       RatioVal = [error value]  
       RatioFractErr = [error value]  
-      [exit this routine: bypass the rest of Step 3]
+      --[exit this routine: bypass the rest of Step 3]
     ElseIf Rct = 1  
       RatioVal = InterpRatVal[1]
   
@@ -279,4 +279,4 @@ Finally, we'll need some exotic sorting, to facilitate comparison with the SQUID
 2. 'date/time' ascending (so within the 'analysis type' subdivision, analyses appear in chronological order, as per Step 1 sanity-check)  
 3. 'scan (Ndod) number' ascending (so within each analysis, interpolation-rows appear in chronological order)  
   
-When sorted, the contents of the 30 columns (5–34) will be closely comparable to the 30 columns (B–AE) in worksheet 'Within-Spot Ratios' in SQUID-book 100142_G6147_original_frozen.xls.
+When sorted, the contents of the 30 columns (5–34) will be closely comparable to the 30 columns (B–AE) in worksheet 'Within-Spot Ratios' in SQUID-book 100142_G6147_original_frozen.xls.  
