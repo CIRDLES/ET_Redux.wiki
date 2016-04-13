@@ -209,10 +209,14 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
         b2PkSig = PkFerr[Sn1, bOrd] * bPk2  
         
         If UseSBM  
-          a1PkSig = sqrt( a1PkSig ^ 2 + ( aPk1 ^ 2 / SBMCps[Snum, aOrd] / count_time_sec[aOrd] ) )  
-          a2PkSig = sqrt( a2PkSig ^ 2 + ( aPk2 ^ 2 / SBMcps[Sn1, aOrd] / count_time_sec[aOrd] ) )  
-          b1PkSig = sqrt( b1PkSig ^ 2 + ( bPk1 ^ 2 / SBMcps[Snum, bOrd] / count_time_sec[bOrd] ) )  
-          b2PkSig = sqrt( b2PkSig ^ 2 + ( bPk2 ^ 2 / SBMcps[Sn1, bOrd] / count_time_sec[bOrd] ) )  
+          a1PkSig = sqrt( a1PkSig ^ 2 +  
+                    ( aPk1 ^ 2 / SBMCps[Snum, aOrd] / count_time_sec[aOrd] ) )  
+          a2PkSig = sqrt( a2PkSig ^ 2 +  
+                    ( aPk2 ^ 2 / SBMcps[Sn1, aOrd] / count_time_sec[aOrd] ) )  
+          b1PkSig = sqrt( b1PkSig ^ 2 +  
+                    ( bPk1 ^ 2 / SBMcps[Snum, bOrd] / count_time_sec[bOrd] ) )  
+          b2PkSig = sqrt( b2PkSig ^ 2 +  
+                    ( bPk2 ^ 2 / SBMcps[Sn1, bOrd] / count_time_sec[bOrd] ) )  
         End If  
         
         If aInterp = 0 Or bInterp = 0  
