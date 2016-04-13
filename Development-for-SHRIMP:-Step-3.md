@@ -24,7 +24,7 @@ This routine is most easily implemented by establishing at the outset which of N
       bOrd = NUM  
     End If
    
-At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (Dodson double-interpolation, following Dodson (1978): http://dx.doi.org/10.1088/0022-3735/11/4/004) is applicable:  
+At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (double-interpolation, following Dodson (1978): http://dx.doi.org/10.1088/0022-3735/11/4/004) is applicable:  
   
 	TotCtsNUM = 0  
 	TotCtsDEN = 0  
@@ -64,8 +64,8 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	  InterpRatVal(1) = RatioVal  
 	  RatValFerr(1) = RatioFractErr  
   
-	  --(Write these three values in consecutive columns in 'row 1' for the  
-	  --analysis/run, and exit this routine: bypass the rest of Step 3)  
+	  --[Write these three values in consecutive columns in 'row 1' for the  
+	  --analysis/run, and exit this routine: bypass the rest of Step 3]  
 	End If  
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, only only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to Dodson interpolation. 
@@ -247,8 +247,12 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
         RatioFractErr = RatValFerr[1]  
       End If  
     Else
-      [ReDim Preserve InterpRatVal(1 To Rct), RatValFerr(1 To Rct)  
+      	--[go to sanity check] 
+    End If
+  
+For each analysis/fraction, there will be Ndod rows, and for each ratioWrite these three values in consecutive columns in 'row 1' for the  
+	  --analysis/run, and exit this routine: bypass the rest of Step 3]  
+[ReDim Preserve InterpRatVal(1 To Rct), RatValFerr(1 To Rct)  
       ReDim Preserve RatioInterpTime(1 To Rct), RatValSig(1 To Rct)  
       PlaceRats psSpotName, piSpotNum, 1, RatNum, RatioInterpTime,  
-              InterpRatVal, RatValFerr]  
-    End If
+              InterpRatVal, RatValFerr] 
