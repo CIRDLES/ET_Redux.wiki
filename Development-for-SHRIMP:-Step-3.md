@@ -82,7 +82,7 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	End If  
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, the only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to the main line of code implementing double-interpolation (below). 
-
+***
 **The rest of Step 3 pertains only to data satisfying (TotCtsNUM >= 32 And TotCtsDEN >= 32 And Ndod > 0).**  
   
 PkF is defined as a vector of length Ndod. It is populated with the time elapsed (within scan j) between the first- and last-measured peaks, as a proportion of the inter-scan time of the first measured peak (i.e. from scan j to scan j+1), as follows:    
