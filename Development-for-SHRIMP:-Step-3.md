@@ -284,3 +284,27 @@ Finally, we'll need some exotic sorting, to facilitate comparison with the SQUID
 3. 'scan (Ndod) number' ascending (so within each analysis, interpolation-rows appear in chronological order)  
   
 When sorted, the contents of the 30 columns (5–34) will be closely comparable to the 30 columns (B–AE) in worksheet 'Within-Spot Ratios' in SQUID-book 100142_G6147_original_frozen.xls.  
+  
+**Note on 'Mean times' and assumed perfect periodicity of the Dodson double-interpolation as implemented by SQUID**  
+As documented above, the mean time of each interpolated is defined by the arithmetic mean of the four measurement times contributing to the ratio:  
+  
+    For Snum = 1 to Ndod  
+      Sn1 = Snum + 1  
+      TotT = time_stamp_sec[Snum, aOrd] + time_stamp_sec[Snum, bOrd] +
+             time_stamp_sec[Sn1, aOrd] + time_stamp_sec[Sn1, bOrd]
+      MeanT = TotT / 4
+      RatioInterpTime[Snum] = MeanT  
+    Next Snum  
+  
+where Snum is the scan number, aOrd is the index of whichever of the numerator and denominator is measured **first** within a scan, and bOrd is the index of whichever of the numerator and denominator is measured **last** within a scan.  
+  
+This calculation creates the impression that the target interpolated values of aOrd and bOrd can be obtained in a simple geometric way, by linear interpolation of the scan-by-scan values to the target 'mean time'. But this is not the case, because the double-interpolation procedure illustrated in Ludwig (2009: http://dx.doi.org/10.1016/j.chemgeo.2009.07.004) and implemented in SQUID 2.50 uses ScanDeltaT and bTfract, which are defined as:  
+
+      ScanDeltaT = time_stamp_sec[Sn1, aOrd] - time_stamp_sec[Snum, aOrd]  
+      bTfract = time_stamp_sec[Snum, bOrd] - time_stamp_sec[Snum, aOrd]  
+
+An important consequence of this is that the true time value of the peak not included in these two parameters (i.e time_stamp_sec[Sn1, bOrd]) is **not used** in the interpolation procedure. Instead, it is directly replaced with time_stamp_sec[Snum, bOrd] + ScanDeltaT (i.e. time_stamp_sec[Snum, bOrd] + time_stamp_sec[Sn1, aOrd] – time_stamp_sec[Snum, aOrd]) using the explicit assumption that the ScanDeltaT values for the low- and high-mass peaks are identical.  
+  
+This approach is probably convenient in terms of arithmetic implementation, but it is not a particularly accurate assumption for real SHRIMP data. The experience at Geoscience Australia is that 1-second offsets in ScanDeltaT values are common, presumably arising from delays in processing instructions between the SHRIMP and the control software. But in addition, the double-interpolation procedure implemented in SQUID 2.50 takes no account of non-trivial peak-time offsets, such as that potentially arising from an attempt to re-centre and re-measure a peak where the original measurement was a 'stuff-up'. Such peak measurements are labelled 'S' by the SHRIMP control software in the acquired total-count data (independent of SQUID 2.50), indicating the failure of an F-test and/or linear interpolation test applied to the 10 constituent integrations at the peak. In this situation, the SHRIMP control software will try at least once to re-centre and re-measure the peak, extending the inter-scan times and overall duration of the analysis.  
+    
+The impact of these inconsistencies is likely to be minor for isotopic ratios calculated (in Step 4) as 'spot averages', because the interpolated values will only be affected by the distance between the assumed and actual mean times for each interpolation. However, it will be greater for isotopic ratios calculated (in Step 4) via linear regression to analysis mid-time, as the assigned 'mean times' for the interpolated ratios (and their differences from the 'true times to which the ratio values and their uncertainties are actually interpolated) will affect the fit of the regression.  
