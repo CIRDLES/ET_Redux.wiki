@@ -284,7 +284,7 @@ Finally, we'll need some exotic sorting, to facilitate comparison with the SQUID
 3. 'scan (Ndod) number' ascending (so within each analysis, interpolation-rows appear in chronological order)  
   
 When the rows are sorted, the contents of the 30 columns (5–34) will be closely comparable to the 30 columns (B–AE) in worksheet 'Within-Spot Ratios' in SQUID-book 100142_G6147_original_frozen.xls.  
-  
+***  
 **Note on 'Mean times' and assumed perfect periodicity of the Dodson double-interpolation as implemented by SQUID**  
 As documented above, the mean time of each interpolated is defined by the arithmetic mean of the four measurement times contributing to the ratio:  
   
