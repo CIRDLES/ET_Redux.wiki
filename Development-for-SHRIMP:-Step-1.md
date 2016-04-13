@@ -90,4 +90,6 @@ There are two candidates for the "+/-1sigma" associated with this value: SigmaPk
 The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1sigma at peak" (as reported in SQUID-book) 
 
 `= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancps * count_time_sec / PkMeanCts`
-***
+***  
+  
+Next: **[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-2)**  
