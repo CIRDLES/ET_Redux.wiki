@@ -1,6 +1,6 @@
 **2016.04.13**
 
-### Step 3: Calculation of simple ratios of measured species ###
+### Step 3: Calculation of interpolated ratios of measured species ###
   
 The next step is to calculate 'isotopic ratios', which in this context refers strictly to ratios in which both the numerator and the denominator correspond to **species which have been directly measured** as part of the SHRIMP data acquisition process. The following routine expects the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN) to be defined. Indices from 1 to Nspecies are based on the order (within a scan) in which the species were acquired during analysis, which by convention (but not compulsorily) is in order of increasing mass within a scan. In the demo XML, species 196(Zr2O) has index 1 because it was acquired first, 204Pb = 2, background = 3, 206Pb = 4, 207Pb = 5, ..., 270(UO2) = 10.  
   
