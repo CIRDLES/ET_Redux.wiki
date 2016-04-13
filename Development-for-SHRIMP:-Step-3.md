@@ -2,9 +2,22 @@
 
 ### Step 3: Calculation of simple ratios of measured species ###
   
-The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to **species which have been directly measured** as part of the SHRIMP data acquisition process. The following routine expects the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN) to be defined. Indices from 1 to Nspecies are based on the order in which the species were acquired during analysis, which by convention (but not compulsorily) is in order of increasing mass within a scan. In the demo XML, species 196(Zr2O) has index 1 because it was acquired first, 204Pb = 2, background = 3, 206Pb = 4, 207Pb = 5, ..., 270(UO2) = 10.  
+The next step is to calculate "isotopic ratios", which in this context refers strictly to ratios in which both the numerator and the denominator correspond to **species which have been directly measured** as part of the SHRIMP data acquisition process. The following routine expects the index of the species constituting the numerator (denoted NUM) and the index of the species constituting the denominator (denoted DEN) to be defined. Indices from 1 to Nspecies are based on the order (within a scan) in which the species were acquired during analysis, which by convention (but not compulsorily) is in order of increasing mass within a scan. In the demo XML, species 196(Zr2O) has index 1 because it was acquired first, 204Pb = 2, background = 3, 206Pb = 4, 207Pb = 5, ..., 270(UO2) = 10.  
   
-Examples of commonly calculated ratios are 204Pb/206Pb (corresponding to NUM = 2 and DEN = 4; note DEN > NUM) and 207Pb/206Pb (NUM = 5, DEN = 4; note NUM > DEN).
+The list of isotopic 'ratios of interest' is user-specified in SQUID, but can be hard-wired here for prototyping purposes. The SQUID processing of the demo XML used a 'recipe' in which 10 'ratios of interest' were defined (this has nothing to do with the fact that Nspecies = 10 in the demo XML: just a coincidence), as follows (see columns T–AM on the worksheet 'StandardData' in the SQUID-book 100142_G6147_original_frozen.xls):  
+
+1. 204Pb/206Pb (i.e. NUM = 2, DEN = 4; an example where DEN > NUM: see below)  
+2. 207Pb/206Pb (i.e. NUM = 5, DEN = 4; an example where NUM > DEN: see below)  
+3. 208Pb/206Pb (i.e. NUM = 6, DEN = 4)  
+4. 238U/196(Zr2O) (i.e. NUM = 7, DEN = 1)  
+5. 206Pb/238U (i.e. NUM = 4, DEN = 7)  
+6. 254(UO)/238U (i.e. NUM = 9, DEN = 7)  
+7. 248(ThO)/254(UO) (i.e. NUM = 8, DEN = 9)  
+8. 206Pb/270(UO2) (i.e. NUM = 4, DEN = 10)  
+9. 270(UO2)/254(UO) (i.e. NUM = 10, DEN = 9)  
+10. 206Pb/254(UO) (i.e. NUM = 4, DEN = 9)  
+  
+Note that there is no significance in the sequence of the 'ratios of interest' specified above; it simply reflects a user-tendency to look at the lower-mass species at the top of the SHRIMP analytical run-table before looking at the higher-mass species at the base. Nor is it necessary to include all of the species measured in the set of 'ratios of interest': in fact, utilising background (index = 3 in the demo XML) as a numerator or denominator is not meaningful (though SQUID does not forbid it), as all the other species measured have already been background-corrected in Step 2.  
   
 For each analysis/fraction, we need three sets of data calculated in Step 2, and a further two harvested directly from the XML:  
   
@@ -24,7 +37,7 @@ This routine is most easily implemented by establishing at the outset which of N
       bOrd = NUM  
     End If
    
-At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (double-interpolation, following Dodson (1978): http://dx.doi.org/10.1088/0022-3735/11/4/004) is applicable:  
+At the start, background-corrected total counts are computed for each (using NetPkCps), and the number of scans counted, to determine whether the default calculation method (double-interpolation, following Dodson (1978): http://dx.doi.org/10.1088/0022-3735/11/4/004) is applicable to each specific combination of analysis/fraction NetPkCps data and desired 'ratio of interest':  
   
 	TotCtsNUM = 0  
 	TotCtsDEN = 0  
@@ -68,7 +81,7 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	  --analysis/run, and exit this routine: bypass the rest of Step 3]  
 	End If  
   
-In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, only only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to Dodson interpolation. 
+In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, the only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to the main line of code implementing double-interpolation (below). 
 
 **The rest of Step 3 pertains only to data satisfying (TotCtsNUM >= 32 And TotCtsDEN >= 32 And Ndod > 0).**  
   
@@ -236,7 +249,7 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
     If Rct = 0  
       RatioVal = [error value]  
       RatioFractErr = [error value]  
-      Exit Sub
+      [exit this routine: bypass the rest of Step 3]
     ElseIf Rct = 1  
       RatioVal = InterpRatVal[1]
   
@@ -250,9 +263,20 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
       	--[go to sanity check] 
     End If
   
-For each analysis/fraction, there will be Ndod rows, and for each ratioWrite these three values in consecutive columns in 'row 1' for the  
-	  --analysis/run, and exit this routine: bypass the rest of Step 3]  
-[ReDim Preserve InterpRatVal(1 To Rct), RatValFerr(1 To Rct)  
-      ReDim Preserve RatioInterpTime(1 To Rct), RatValSig(1 To Rct)  
-      PlaceRats psSpotName, piSpotNum, 1, RatNum, RatioInterpTime,  
-              InterpRatVal, RatValFerr] 
+**Sanity check:** For each analysis/fraction, there will be Ndod (i.e. Nscans - 1) rows, so for the demo XML, there will be 114 analyses x  (Ndod = 5) rows per analysis = 570 rows total.  
+  
+I think we will need four columns at left, with the first three being spot name, date/time, and 'scan number' (i.e. Ndod) as per the Step 1 sanity-check. The fourth column ('analysis type') should identify whether the analysis has been identified as being of the 206Pb/238U reference zircon ('standard'; corresponding to prefix 'T' in the demo XML), or not ('unknown', all other prefixes in the XML).  
+
+Columns 5–34 inclusive will constitute three sets of values for each of the 10 'ratios of interest'. Each set of values is **either** a vector of length Ndod (when the main double-interpolation routine is enacted) **or** a single value to be placed at Ndod = 1 (when the main double-interpolation routine is avoided, as outlined in the first part of Step 3 above):  
+  
+1. RatioInterpTime (label "Time")  
+2. InterpRatVal (label "[name of NUM]/[name of DEN]") 
+3. RatValFerr (label "+/- 1sig absolute") 
+  
+Finally, we'll need some exotic sorting, to facilitate comparison with the SQUID-book:  
+  
+1. 'analysis type' alphabetical ascending (or whatever is needed to ensure that all 'standards' precede all 'unknowns')  
+2. 'date/time' ascending (so within the 'analysis type' subdivision, analyses appear in chronological order, as per Step 1 sanity-check)  
+3. 'scan (Ndod) number' ascending (so within each analysis, interpolation-rows appear in chronological order)  
+  
+When sorted, the contents of the 30 columns (5–34) will be closely comparable to the 30 columns (B–AE) in worksheet 'Within-Spot Ratios' in SQUID-book 100142_G6147_original_frozen.xls.
