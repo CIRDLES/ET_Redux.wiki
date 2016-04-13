@@ -73,12 +73,12 @@ In these situations, interpolated times, values and fractional errors of ratios 
 	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
        
 	  RatioInterpTime(1) = 0.5 * ( min( time_stamp_sec[1, NUM], time_stamp_sec[1, DEN] )  
-                         + max( time_stamp_sec[Nscans, NUM], time_stamp_sec[Nscans, DEN] ) )  
+                     + max( time_stamp_sec[Nscans, NUM], time_stamp_sec[Nscans, DEN] ) )  
 	  InterpRatVal(1) = RatioVal  
 	  RatValFerr(1) = RatioFractErr  
   
 	  --[go to 'sanity check' at base of wiki page,  
-          --and exit this routine: bypass the rest of Step 3]  
+      --and exit this routine: bypass the rest of Step 3]  
 	End If  
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, the only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to the main line of code implementing double-interpolation (below). 
