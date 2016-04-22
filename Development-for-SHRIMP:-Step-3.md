@@ -22,7 +22,7 @@ Note that there is no significance in the sequence of the 'ratios of interest' s
 For each analysis/fraction, we need three sets of data calculated in Step 2, and a further two harvested directly from the XML:  
   
 1. NetPkCps from Step 2, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
-2. SBMCps from Step 2, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
+2. SBMcps from Step 2, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
 3. PkFerr from Step 2, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
 4. time_stamp_sec from XML, as an array of size [Nscans, Nspecies] i.e. 6 x 10 in the demo XML.  
 5. count_time_sec from XML, as a vector of length [Nspecies] i.e. 10 in the demo XML.  
@@ -72,13 +72,21 @@ In these situations, interpolated times, values and fractional errors of ratios 
        
 	  --Define RatioInterpTime, InterpRatVal, RatValFerr as vectors of length 1  
        
-	  RatioInterpTime(1) = 0.5 * ( min( time_stamp_sec[1, NUM], time_stamp_sec[1, DEN] )  
+	  RatioInterpTime[1] = 0.5 * ( min( time_stamp_sec[1, NUM], time_stamp_sec[1, DEN] )  
                      + max( time_stamp_sec[Nscans, NUM], time_stamp_sec[Nscans, DEN] ) )  
-	  InterpRatVal(1) = RatioVal  
-	  RatValFerr(1) = RatioFractErr  
+	  InterpRatVal[1] = RatioVal  
+	  RatValFerr[1] = RatioFractErr  
   
-	  --[go to 'sanity check' at base of wiki page,  
-      --and exit this routine: bypass the rest of Step 3]  
+	  --Define RatEqTime, RatEqVal, RatEqErr as vectors of length 1  
+ 	  --and write them to the Within-Spot Ratios sheet:  
+          
+          RatEqTime[1] = RatioInterpTime[1]  
+          RatEqVal[1] = InterpRatVal[1]  
+          RatEqErr[1] = Abs( RatValFerr[1] * InterpRatVal[1] )  
+  
+          --[go to 'sanity check' at base of wiki page,  
+          --and exit this routine: bypass the rest of Step 3]  
+            
 	End If  
   
 In most 'normal' geochronology datasets, the only species with a count-rate routinely low enough to meet the above criterion is 204Pb, so the above code is usually only invoked to calculate ratios involving 204Pb. In the demo XML, the only 'ratio of interest' involving 204Pb is 204/206... and even then, it is possible that some analyses/fractions will contain sufficient 204Pb (TotCtsNUM > 32) to skip this section of the code, and proceed to the main line of code implementing double-interpolation (below). 
@@ -130,8 +138,8 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
     
         If UseSBM --user-defined Boolean indicating whether SBM-normalisation  
                   --is employed or not.  
-          If ( NetSBMcps[k, aOrd] <= 0 Or NetSBMcps[k, aOrd] = [error value] Or  
-               NetSBMcps[k, bOrd] <= 0 Or NetSBMcps[k, aOrd] = [error value] )  
+          If ( SBMcps[k, aOrd] <= 0 Or SBMcps[k, aOrd] = [error value] Or  
+               SBMcps[k, bOrd] <= 0 Or SBMcps[k, aOrd] = [error value] )  
             ZerPkCt(k) = True  
             GoTo NextScanNum --trivial error-trapping  
           End If
@@ -171,10 +179,10 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
       bPk2 = NetPkCps[Sn1, bOrd]  --later scan, last-measured peak  
       
       If UseSBM --implementation of SBM-normalisation after error-trapping  
-        aPk1 = aPk1 / NetSBMcps[Snum, aOrd]  
-        bPk1 = bPk1 / NetSBMcps[Snum, bOrd]  
-        aPk2 = aPk2 / NetSBMcps[Sn1, aOrd]  
-        bPk2 = bPk2 / NetSBMcps[Sn1, bOrd]  
+        aPk1 = aPk1 / SBMcps[Snum, aOrd]  
+        bPk1 = bPk1 / SBMcps[Snum, bOrd]  
+        aPk2 = aPk2 / SBMcps[Sn1, aOrd]  
+        bPk2 = bPk2 / SBMcps[Sn1, bOrd]  
       End If  
       
       --Now revisit PkF  
@@ -210,7 +218,7 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
         
         If UseSBM  
           a1PkSig = sqrt( a1PkSig ^ 2 +  
-                    ( aPk1 ^ 2 / SBMCps[Snum, aOrd] / count_time_sec[aOrd] ) )  
+                    ( aPk1 ^ 2 / SBMcps[Snum, aOrd] / count_time_sec[aOrd] ) )  
           a2PkSig = sqrt( a2PkSig ^ 2 +  
                     ( aPk2 ^ 2 / SBMcps[Sn1, aOrd] / count_time_sec[aOrd] ) )  
           b1PkSig = sqrt( b1PkSig ^ 2 +  
@@ -253,7 +261,8 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
     If Rct = 0  
       RatioVal = [error value]  
       RatioFractErr = [error value]  
-      --[exit this routine: bypass the rest of Step 3]
+      --[exit this routine: bypass the rest of Step 3]  
+     
     ElseIf Rct = 1  
       RatioVal = InterpRatVal[1]
   
@@ -263,19 +272,33 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
       Else  
         RatioFractErr = RatValFerr[1]  
       End If  
+      
     Else
-      	--[go to sanity check] 
+      	--Redefine each of RatioInterpTime, InterpRatVal and RatValFerr  
+        --as vectors of length Rct, preserving their contents
+  
+	--Define RatEqTime, RatEqVal, RatEqErr as vectors of length Rct  
+ 	--and write them to the Within-Spot Ratios sheet:  
+          
+        For j = 1 to Rct
+          RatEqTime[j] = RatioInterpTime[j]  
+          RatEqVal[j] = InterpRatVal[j]  
+          RatEqErr[j] = Abs( RatValFerr[j] * InterpRatVal[j] )  
+        Next j  
+        
     End If
   
+Note that when the double-interpolation routine is invoked, the values for RatEqTime, RatEqVal and RatEqErr are only written out when Rct >= 2. I've triple-checked the code and this is definitely the SQUID implementation. I don't think it's right -- writing nothing at all to the Within-Spot Ratios sheet when Rct = 0 or 1 doesn't seem correct -- but I can only assume that this situation arises so rarely that 'normal' SQUID-users are unaffected.  
+
 **Sanity check:** For each analysis/fraction, there will be Ndod (i.e. Nscans - 1) rows, so for the demo XML, there will be 114 analyses x  (Ndod = 5) rows per analysis = 570 rows total.  
   
 I think we will need four columns at left, with the first three being spot name, date/time, and 'scan number' (i.e. Ndod) as per the Step 1 sanity-check. The fourth column ('analysis type') should identify whether the analysis has been identified as being of the 206Pb/238U reference zircon ('standard'; corresponding to prefix 'T' in the demo XML), or not ('unknown', all other prefixes in the XML).  
 
-Columns 5–34 inclusive will constitute three sets of values for each of the 10 'ratios of interest'. Each set of values is **either** a vector of length Ndod (when the main double-interpolation routine is enacted) **or** a single value to be placed at Ndod = 1 (when the main double-interpolation routine is avoided, as outlined in the first part of Step 3 above):  
+Columns 5–34 inclusive will constitute three sets of values for each of the 10 'ratios of interest'. Each set of values is a vector of length <= Ndod, as follows:    
   
-1. RatioInterpTime (label "Time")  
-2. InterpRatVal (label "[name of NUM]/[name of DEN]") 
-3. RatValFerr (label "+/- 1sig absolute") 
+1. RatEqTime (label "Time")  
+2. RatEqVal (label "[name of NUM]/[name of DEN]") 
+3. RatEqErr (label "+/- 1sig absolute") 
   
 Finally, we'll need some exotic sorting, to facilitate comparison with the SQUID-book:  
   
