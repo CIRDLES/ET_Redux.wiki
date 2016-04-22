@@ -288,7 +288,7 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
         
     End If
   
-Note that when the double-interpolation routine is invoked, the values for RatEqTime, RatEqVal and RatEqErr are only written out when Rct >= 2. I've triple-checked the code and this is definitely the SQUID implementation. I don't think it's right -- writing nothing at all to the Within-Spot Ratios sheet when Rct = 0 or 1 doesn't seem correct -- but I can only assume that this situation arises so rarely that 'normal' SQUID-users are unaffected.  
+Note that when the double-interpolation routine is invoked, the values for RatEqTime, RatEqVal and RatEqErr are only written out when Rct >= 2. I've triple-checked the code and this is definitely the SQUID implementation. I don't think it's right — writing nothing at all to the Within-Spot Ratios sheet when Rct = 0 or 1 doesn't seem correct — but I can only assume that this situation arises so rarely that 'normal' SQUID-users are unaffected.  
 
 **Sanity check:** For each analysis/fraction, there will be Ndod (i.e. Nscans - 1) rows, so for the demo XML, there will be 114 analyses x  (Ndod = 5) rows per analysis = 570 rows total.  
   
