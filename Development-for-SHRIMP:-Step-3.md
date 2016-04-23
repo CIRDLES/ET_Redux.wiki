@@ -207,10 +207,6 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
         Rct = Rct + 1
         InterpRatVal[Rct] = Rnum / Rden
         --Approximate internal ratio variance as sum of variances from first peaks
-        a1Pk[Snum] = aPk1  
-        b1Pk[Snum] = bPk1  
-        a2Pk[Snum] = aPk2  
-        b2Pk[Snum] = bPk2  
         a1PkSig = PkFerr[Snum, aOrd] * aPk1  
         a2PkSig = PkFerr[Sn1, aOrd] * aPk2  
         b1PkSig = PkFerr[Snum, bOrd] * bPk1  
