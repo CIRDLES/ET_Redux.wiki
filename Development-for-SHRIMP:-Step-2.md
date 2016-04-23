@@ -50,7 +50,7 @@ In implementing the below, note that a means of identifying the background peak 
           AbsNetPkCps[j, k] = abs( NetPkCps[j, k] )  
                   
           If AbsNetPkCps[j, k] > 1e-6  
-            CalcVariance = AbsNetPkCps[j, k] + ( abs( BackgroundCps ) *  
+            CalcVariance = PkCounts[j, k] + ( abs( BackgroundCps ) *  
                            ( count_time_sec[k] / count_time_sec[background] ) ^2 )  
             PkFerr[j, k] = sqrt( CalcVariance ) /  
                            ( AbsNetPkCps[j, k] * count_time_sec[k] )  
