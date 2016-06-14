@@ -1,0 +1,1 @@
+SQUID's WtdLinCorr function
