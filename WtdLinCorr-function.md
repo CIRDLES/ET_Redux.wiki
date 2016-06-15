@@ -57,7 +57,7 @@ InterW, InterSigmaW, MswdW, Prob, ProbW, SlopeW, SlopeSigmaW, CovSlopeInterW
 SigRho1, SigRho2  
   
 ***  
-## Preliminary tests  
+### Preliminary test  
 As stipulated in the early part of Step 3, single-scan data (i.e. Ndod = Rct = N = 0) should never be subjected to Dodson interpolation, and thus should never occur as input to WtdLinCorr. Similarly, at the end of Step 3, specific provision is made for the case of two-scan data (i.e. Ndod = Rct = N = 1), because although Dodson interpolation has taken place, it has generated only a single value and error, so there is nothing to 'average'.  
   
 So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation must not be permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
@@ -67,6 +67,7 @@ So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition t
       Exit Sub  
     End If  
   
+### WtdLinCorr
 The first step is to define the value of MswdRatToler, being the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data. These values are hard-wired (see below), with the selected value dependent on N and (for N values at the lower end of the range) Avg1LinRegr2, as follows: 
   
     If N > 7  
