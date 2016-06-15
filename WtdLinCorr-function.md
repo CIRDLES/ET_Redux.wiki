@@ -7,7 +7,7 @@ Note that in **BOTH** cases, the error-weighting relates solely to the y-errors 
   
 Once the value, its error, and its MSWD have been determined, each of the constituent data-points are deleted (sequentially, one at a time) and the effect of the rejection on the MSWD of the remaining points is assessed. If a deletion decreases the MSWD of the remaining points by a specified factor (determined by the number of Dodson-interpolated data-points in the input), then the (single) rejection is permitted. If the number of Dodson-interpolated data-points in the input is relatively large (>= 8), then a search for a second rejection is permitted.
 
-### Mandatory inputs ###  
+# Mandatory inputs  
     
 **Avg1LinRegr2**: This is a 'integer Boolean' specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
   
@@ -17,7 +17,7 @@ Once the value, its error, and its MSWD have been determined, each of the consti
   
 **SigRho**: A N x N array defining the sigma-rho matrix associated with the vector Y. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below. (For orientation, entering from Step 3, SigRho contains the values of SigRho as defined in Step 3, which is a Rct x Rct array associated with InterpRatVal.)  
   
-### Mandatory outputs ###  
+# Mandatory outputs   
     
 **Intercept**: The 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time).  
   
@@ -27,8 +27,8 @@ Once the value, its error, and its MSWD have been determined, each of the consti
   
 **ProbFit**: The classically calculated probability of fit associated with the MSWD and (N - Avg1LinRegr2) degrees of freedom.  
   
-### Optional outputs ##  
-[All of these apply **ONLY** when Avg1LinRegr2 = 2]  
+# Optional outputs   
+_[All of these apply **ONLY** when Avg1LinRegr2 = 2]_  
   
 **X**: A vector array of length N, containing the x-values (i.e. time-stamps) of the Dodson-interpolated data-points submitted to the calculation.  
   
