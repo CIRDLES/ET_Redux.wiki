@@ -63,7 +63,7 @@ As stipulated in the early part of Step 3, single-scan data (i.e. Ndod = Rct = N
 So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation must not be permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
   
     If (Avg1LinRegr2 = 1 and N < 2) Or (AvgLinRegr2 = 2 and N < 4) Then
-      [error-message: Not enough data-points for requested calculation]    
+      --[error-message: Not enough data-points for requested calculation]    
       Exit Sub  
     End If  
   
@@ -73,11 +73,13 @@ The first step is to define the value of MswdRatToler, being the factor by which
       MswdRatToler = 0.3  
     Else  
       MswdRatToler = Choose(N - Avg1LinRegr2, 0, 0.1, 0.15, 0.2, 0.2, 0.25)
-      --i.e. consider 'Choose' as a zero-addressed vector, evaluate (N - Avg1LinRegr2) as the zero element,  
-      --and use the value obtained as the index for selecting a value from the remaining elements, which are  
-      --addressed from 1 upwards. In our demo XML and SQUID-workbook, N = 5 and Avg1LinRegr2 = 1, so the Choose  
-      --should select the 4th element of the array, which is the first occurrence of 0.2
-End If
+      --i.e. consider 'Choose' as a zero-addressed vector, evaluate (N - Avg1LinRegr2)    
+      --as the zero element, and use the value obtained as the index for selecting a    
+      --value from the remaining elements, which are addressed from 1 upwards. In our  
+      --demo XML and SQUID-workbook, N = 5 and Avg1LinRegr2 = 1, so the Choose should   
+      --select the 4th element of the Choose array, i.e. the first occurrence of 0.2.  
+    End If  
+  
 
 Dim x2#(), y2#(), SlopeSigmaW#(), SigRho2#(), SigRho1#()
 Dim SlopeW#(), Prob#(), InterW#(), ProbW#(), x1#(), y1#(), InterSigmaW#()
