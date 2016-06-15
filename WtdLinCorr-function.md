@@ -1,4 +1,4 @@
-## SQUID 2.50 WtdLinCorr function ##
+## SQUID 2.50 WtdLinCorr function  
 _[The following is a generalised function, used and reused by SQUID 2.50 on at least a couple of different occasions during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
 
 The function calculates **EITHER** the error-weighted linear regression of Dodson-interpolated nuclide ratios (or Task equations) vs time, with the regression-error calculated at analysis midtime **OR** the error-weighted mean of Dodson-interpolated nuclide ratios (or Task equations) and its error, independent of time.  
@@ -7,7 +7,7 @@ Note that in **BOTH** cases, the error-weighting relates solely to the y-errors 
   
 Once the value, its error, and its MSWD have been determined, each of the constituent data-points are deleted (sequentially, one at a time) and the effect of the rejection on the MSWD of the remaining points is assessed. If a deletion decreases the MSWD of the remaining points by a specified factor (determined by the number of Dodson-interpolated data-points in the input), then the (single) rejection is permitted. If the number of Dodson-interpolated data-points in the input is relatively large (>= 8), then a search for a second rejection is permitted.
 
-# Mandatory inputs  
+### Mandatory inputs  
     
 **Avg1LinRegr2**: This is a 'integer Boolean' specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
   
@@ -17,7 +17,7 @@ Once the value, its error, and its MSWD have been determined, each of the consti
   
 **SigRho**: A N x N array defining the sigma-rho matrix associated with the vector Y. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below. (For orientation, entering from Step 3, SigRho contains the values of SigRho as defined in Step 3, which is a Rct x Rct array associated with InterpRatVal.)  
   
-# Mandatory outputs   
+### Mandatory outputs   
     
 **Intercept**: The 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time).  
   
@@ -27,7 +27,7 @@ Once the value, its error, and its MSWD have been determined, each of the consti
   
 **ProbFit**: The classically calculated probability of fit associated with the MSWD and (N - Avg1LinRegr2) degrees of freedom.  
   
-# Optional outputs   
+### Optional outputs   
 _[All of these apply **ONLY** when Avg1LinRegr2 = 2]_  
   
 **X**: A vector array of length N, containing the x-values (i.e. time-stamps) of the Dodson-interpolated data-points submitted to the calculation.  
@@ -38,6 +38,61 @@ _[All of these apply **ONLY** when Avg1LinRegr2 = 2]_
   
 **CovSlopeInter**: The calculated covariance of the Slope and the y-intercept (i.e. at x = 0) of the linear regression.
   
+***  
+### Definition of variables  
+  
+**Values of type Integer**  
+i, j, MaxRej, MinIndex, Nw, Pass  
+  
+**Values of type Double**  
+f, MaxProb, MinProb, MinMSWD, MswdRat, MswdRatToler  
+  
+**Vectors of length N (addressed 1 to N) comprising values of type Double**  
+x1, x2, y1, y2, SigmaY  
+  
+**Vectors of length N + 1 (addressed 0 to N) comprising values of type Double**  
+InterW, InterSigmaW, MswdW, Prob, ProbW, SlopeW, SlopeSigmaW, CovSlopeInterW  
+  
+**Arrays of size N x N (addressed [1 to N, 1 to N] ) comprising values of type Double**  
+SigRho1, SigRho2  
+  
+***  
+## Preliminary tests  
+As stipulated in the early part of Step 3, single-scan data (i.e. Ndod = Rct = N = 0) should never be subjected to Dodson interpolation, and thus should never occur as input to WtdLinCorr. Similarly, at the end of Step 3, specific provision is made for the case of two-scan data (i.e. Ndod = Rct = N = 1), because although Dodson interpolation has taken place, it has generated only a single value and error, so there is nothing to 'average'.  
+  
+So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation must not be permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
+  
+    If (Avg1LinRegr2 = 1 and N < 2) Or (AvgLinRegr2 = 2 and N < 4) Then
+      [error-message: Not enough data-points for requested calculation]    
+      Exit Sub  
+    End If  
+  
+The first step is to define the value of MswdRatToler, being the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data.  
+  
+    If N > 7  
+      MswdRatToler = 0.3  
+    Else  
+      MswdRatToler = Choose(N - Avg1LinRegr2, 0, 0.1, 0.15, 0.2, 0.2, 0.25)
+      --i.e. consider 'Choose' as a zero-addressed vector, evaluate (N - Avg1LinRegr2) as the zero element,  
+      --and use the value obtained as the index for selecting a value from the remaining elements, which are  
+      --addressed from 1 upwards. In our demo XML and SQUID-workbook, N = 5 and Avg1LinRegr2 = 1, so the Choose  
+      --should select the 4th element of the array, which is the first occurrence of 0.2
+End If
+
+Dim x2#(), y2#(), SlopeSigmaW#(), SigRho2#(), SigRho1#()
+Dim SlopeW#(), Prob#(), InterW#(), ProbW#(), x1#(), y1#(), InterSigmaW#()
+Dim CovSlopeInterW#(), SigmaY#(), MswdW#()
+
+LinReg = (Avg1LinRegr2 = 2)
+If LinReg Then
+  ReDim x2(1 To N), SlopeW(0 To N), CovSlopeInterW(0 To N)
+  ReDim SlopeSigmaW(0 To N), x1(1 To N)
+End If
+
+ReDim y2(1 To N), SigRho1(1 To N, 1 To N), SigRho2(1 To N, 1 To N), SigmaY(1 To N), y1(1 To N)
+ReDim Rej(1 To N) As Boolean, SigRho1(1 To N, 1 To N), SigRho2(1 To N, 1 To N)
+ReDim MswdW(0 To N), Prob(0 To N), ProbW(0 To N), InterW(0 To N), InterSigmaW(0 To N)
+
   
   
 The first stage of data reduction visible to SQUID users is the transformation of the XML file into analysis-specific arrays of "total counts at peak" values. For each analysis in a SQUID-book, this array has Nscans rows, and comprises 5 columns per species: 
