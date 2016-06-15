@@ -1,14 +1,38 @@
 ### SQUID 2.50 WtdLinCorr function ###
 _[The following is a generalised function, used and reused by SQUID 2.50 on at least a couple of different occasions during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
 
-The function calculates EITHER the error-weighted linear regression of Dodson-interpolated nuclide ratios (or Task equations) vs time, with the regression-error calculated at analysis midtime OR the error-weighted mean of Dodson-interpolated nuclide ratios (or Task equations) and its error, independent of time.  
+The function calculates **EITHER** the error-weighted linear regression of Dodson-interpolated nuclide ratios (or Task equations) vs time, with the regression-error calculated at analysis midtime **OR** the error-weighted mean of Dodson-interpolated nuclide ratios (or Task equations) and its error, independent of time.  
   
-Note that in BOTH cases, the error-weighting relates solely to the y-errors (x-errors associated with timestamps, if applicable, are assumed zero throughout), and that in BOTH cases, the calculations use time-adjacent ratio error-correlations as described by Ludwig (2009).  
+Note that in **BOTH** cases, the error-weighting relates solely to the y-errors (x-errors associated with timestamps, if applicable, are assumed zero throughout), and that in **BOTH** cases, the calculations use time-adjacent ratio error-correlations as described by Ludwig (2009).  
   
 Once the value, its error, and its MSWD have been determined, each of the constituent data-points are deleted (sequentially, one at a time) and the effect of the rejection on the MSWD of the remaining points is assessed. If a deletion decreases the MSWD of the remaining points by a specified factor (determined by the number of Dodson-interpolated data-points in the input), then the (single) rejection is permitted. If the number of Dodson-interpolated data-points in the input is relatively large (>= 8), then a search for a second rejection is permitted.
 
 **Mandatory inputs:**  
-Avg1LinRegr2: This is a 'integer Boolean' specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
+**Avg1LinRegr2**: This is a 'integer Boolean' specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
+  
+**N**: Integer defining the number of Dodson-interpolated data-points submitted to the calculation. (For orientation, entering from Step 3, N = Rct. Rct is usually equivalent to Ndod -- the only exception is the occurrence of interpolated ratios with denominator values of zero -- and Ndod = 5 in the demo XML.)  
+  
+**Y**: A vector array of length N, containing the y-values of the Dodson-interpolated data-points submitted to the calculation. (For orientation, entering from Step 3, Y contains the values of InterpRatVal, which is a vector of length Rct.)  
+  
+**SigRho**: A N x N array defining the sigma-rho matrix associated with the vector Y. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below. (For orientation, entering from Step 3, SigRho contains the values of SigRho as defined in Step 3, which is a Rct x Rct array associated with InterpRatVal.)  
+  
+**Mandatory outputs:**  
+**Intercept**: The 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time).  
+  
+**InterceptSigma**: The 1-sigma absolute error of the Intercept.  
+  
+**MSWD**: The classically calculated Mean Square of Weighted Deviates associated with the Intercept.  
+  
+**ProbFit**: The classically calculated probability of fit associated with the MSWD and (N - Avg1LinRegr2) degrees of freedom.  
+  
+**Optional outputs:** (all of which apply only when Avg1LinRegr2 = 2)  
+**X**: A vector array of length N, containing the x-values (i.e. time-stamps) of the Dodson-interpolated data-points submitted to the calculation.  
+  
+**Slope**: The calculated slope of the linear regression.  
+  
+**SlopeSigma**: The 1-sigma absolute error of the Slope.  
+  
+**CovSlopeInter**: The calculated covariance of the Slope and the y-intercept (i.e. at x = 0) of the linear regression.
   
   
   
