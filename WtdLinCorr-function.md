@@ -1,21 +1,27 @@
-## SQUID 2.50 WtdLinCorr function  
+## SQUID 2.50 Sub: WtdLinCorr 
 _[The following is a generalised function, used and reused by SQUID 2.50 on at least a couple of different occasions during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
 
 The function calculates **EITHER** the error-weighted linear regression of Dodson-interpolated nuclide ratios (or Task equations) vs time, with the regression-error calculated at analysis midtime **OR** the error-weighted mean of Dodson-interpolated nuclide ratios (or Task equations) and its error, independent of time.  
   
 Note that in **BOTH** cases, the error-weighting relates solely to the y-errors (x-errors associated with timestamps, if applicable, are assumed zero throughout), and that in **BOTH** cases, the calculations use time-adjacent ratio error-correlations as described by Ludwig (2009).  
   
-Once the value, its error, and its MSWD have been determined, each of the constituent data-points are deleted (sequentially, one at a time) and the effect of the rejection on the MSWD of the remaining points is assessed. If a deletion decreases the MSWD of the remaining points by a specified factor (determined by the number of Dodson-interpolated data-points in the input), then the (single) rejection is permitted. If the number of Dodson-interpolated data-points in the input is relatively large (>= 8), then a search for a second rejection is permitted.
-
+Once the value, its error, and its MSWD have been determined, each of the constituent data-points are deleted (sequentially, one at a time) and the effect of the rejection on the MSWD of the remaining points is assessed. If a deletion decreases the MSWD of the remaining points by a specified factor (determined by the number of Dodson-interpolated data-points in the input), then the (single) rejection is permitted. If the number of Dodson-interpolated data-points in the input is relatively large (>= 8), then a search for a second rejection is permitted.  
+  
+### Usage  
+  
+WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, InterceptSigma, Bad, Slope, SlopeSigma, CovSlopeInter, X)  
+  
 ### Mandatory inputs  
     
 **Avg1LinRegr2**: This is a 'integer Boolean' specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
   
-**N**: Integer defining the number of Dodson-interpolated data-points submitted to the calculation. (For orientation, entering from Step 3, N = Rct. Rct is usually equivalent to Ndod -- the only exception is the occurrence of interpolated ratios with denominator values of zero -- and Ndod = 5 in the demo XML.)  
+**N**: Integer defining the number of Dodson-interpolated data-points submitted to the calculation. (For orientation, entering from Step 3, N = Rct. Rct is usually equivalent to Ndod - the only exception is the occurrence of interpolated ratios with denominator values of zero - and Ndod = 5 in the demo XML.)  
   
 **Y**: A vector array of length N, containing the y-values of the Dodson-interpolated data-points submitted to the calculation. (For orientation, entering from Step 3, Y contains the values of InterpRatVal, which is a vector of length Rct.)  
   
 **SigRho**: A N x N array defining the sigma-rho matrix associated with the vector Y. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below. (For orientation, entering from Step 3, SigRho contains the values of SigRho as defined in Step 3, which is a Rct x Rct array associated with InterpRatVal.)  
+  
+**WLrej**: Integer that seems to be both an input and an output, defining the number of data-points rejected. WLrej = 0 at the start of the Sub, and is incremented if valid rejections are identified.  
   
 ### Mandatory outputs   
     
@@ -26,6 +32,8 @@ Once the value, its error, and its MSWD have been determined, each of the consti
 **MSWD**: The classically calculated Mean Square of Weighted Deviates associated with the Intercept.  
   
 **ProbFit**: The classically calculated probability of fit associated with the MSWD and (N - Avg1LinRegr2) degrees of freedom.  
+
+**Bad**: Boolean for the purpose of error-trapping during calculations. Bad = False at the start of the Sub, but is switched to True if errors are encountered during the calculations.
   
 ### Optional outputs   
 _[All of these apply **ONLY** when Avg1LinRegr2 = 2]_  
@@ -41,14 +49,17 @@ _[All of these apply **ONLY** when Avg1LinRegr2 = 2]_
 ***  
 ### Definition of variables  
   
+**Values of type Boolean**  
+Bad, LinReg    
+  
 **Values of type Integer**  
-i, j, MaxRej, MinIndex, Nw, Pass  
+i, j, MaxRej, MinIndex, Nw, Pass, WLrej  
   
 **Values of type Double**  
 f, MaxProb, MinProb, MinMSWD, MswdRat, MswdRatToler  
   
-**Vectors of length N (addressed 1 to N) comprising values of type Double**  
-x1, x2, y1, y2, SigmaY  
+**Vectors of length N (addressed 1 to N) comprising values of type Double (except Rej: type Boolean)**  
+x1, x2, y1, y2, SigmaY, Rej  
   
 **Vectors of length N + 1 (addressed 0 to N) comprising values of type Double**  
 InterW, InterSigmaW, MswdW, Prob, ProbW, SlopeW, SlopeSigmaW, CovSlopeInterW  
@@ -57,10 +68,10 @@ InterW, InterSigmaW, MswdW, Prob, ProbW, SlopeW, SlopeSigmaW, CovSlopeInterW
 SigRho1, SigRho2  
   
 ***  
-### Preliminary test  
+### 'Entry test'  
 As stipulated in the early part of Step 3, single-scan data (i.e. Ndod = Rct = N = 0) should never be subjected to Dodson interpolation, and thus should never occur as input to WtdLinCorr. Similarly, at the end of Step 3, specific provision is made for the case of two-scan data (i.e. Ndod = Rct = N = 1), because although Dodson interpolation has taken place, it has generated only a single value and error, so there is nothing to 'average'.  
   
-So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation must not be permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
+So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation is not permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
   
     If (Avg1LinRegr2 = 1 and N < 2) Or (AvgLinRegr2 = 2 and N < 4) Then
       --[error-message: Not enough data-points for requested calculation]    
@@ -68,7 +79,17 @@ So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition t
     End If  
   
 ### WtdLinCorr
-The first step is to define the value of MswdRatToler, being the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data. These values are hard-wired (see below), with the selected value dependent on N and (for N values at the lower end of the range) Avg1LinRegr2, as follows: 
+The first step is to define the LinReg Boolean, and to select the value of MswdRatToler, being the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data. For LinReg:
+  
+    If Avg1LinRegr = 2
+      LinReg = True
+    Else
+      LinReg = False  
+    End If  
+  
+(I know that code-blocks like this are significantly more long-winded than necessary, but I am keen to keep my documentation of the code as explicit and human-readable as possible, particularly with respect to Booleans. Ludwig made extensive use of abbreviated, implicit syntax for Booleans, and the result is that sections of the VBA code are very difficult to understand, particularly in combination with logic tests.)  
+
+The candidate values for MswdRatToler are hard-wired (see below), with the selected value dependent on N and (for N values at the lower end of the range) Avg1LinRegr2, as follows: 
   
     If N > 7  
       MswdRatToler = 0.3  
