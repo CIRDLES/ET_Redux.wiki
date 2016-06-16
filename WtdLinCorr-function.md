@@ -79,7 +79,7 @@ So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition t
     End If  
   
 ### WtdLinCorr
-The first step is to define the LinReg Boolean, and to select the value of MswdRatToler, being the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data. For LinReg:
+The first step is to define the LinReg Boolean, and to select the threshold value of MswdRatToler (which is the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data). For LinReg:
   
     If Avg1LinRegr = 2
       LinReg = True
@@ -87,7 +87,7 @@ The first step is to define the LinReg Boolean, and to select the value of MswdR
       LinReg = False  
     End If  
   
-(I know that code-blocks like this are significantly more long-winded than necessary, but I am keen to keep my documentation of the code as explicit and human-readable as possible, particularly with respect to Booleans. Ludwig made extensive use of abbreviated, implicit syntax for Booleans, and the result is that sections of the VBA code are very difficult to understand, particularly in combination with logic tests.)  
+_(I know that code-blocks like this are significantly more long-winded than necessary, but I am keen to keep my documentation of the code as explicit and human-readable as possible, particularly with respect to Booleans. Ludwig made extensive use of abbreviated, implicit syntax for Booleans, and the result is that sections of the VBA code are very difficult to understand, particularly in combination with logic tests.)_  
 
 The candidate values for MswdRatToler are hard-wired (see below), with the selected value dependent on N and (for N values at the lower end of the range) Avg1LinRegr2, as follows: 
   
