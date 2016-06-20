@@ -156,42 +156,45 @@ This is followed by quite a long "do... loop", in which the linear regressions (
           Nw = N - 1  
         End If  
     
-        If Nw = 1 And LinReg = False --The VBA code verbatim does not include "LinReg =": I have inferred it  
+        If Nw = 1 And LinReg = False 
+          --The VBA code verbatim does not include "LinReg =": I have inferred it,  
+          --but it seems to make sense, and I see no other obvious Booleans
           ProbW(i) = 1  
           MswdW(i) = 0  
           InterSigmaW(i) = 1  
           InterW(i) = 1  
-        ElseIf LinReg = True  
-          WeightedLinearCorr x2, y2, Nw, SigRho2, ...  
-          SlopeW(i), InterW(i), MswdW(i), ProbW(i), SlopeSigmaW(i), InterSigmaW(i), CovSlopeInterW(i), Bad  
+        ElseIf LinReg = True --perform the linear regression calculation  
+          WeightedLinearCorr x2, y2, Nw, SigRho2, SlopeW(i), InterW(i), MswdW(i), ...   
+            ProbW(i), SlopeSigmaW(i), InterSigmaW(i), CovSlopeInterW(i), Bad  
           --Subroutine 'WeightedLinearCorr' documented separately  
-        Else
+        Else --perform the error-weighted average calculation  
           WtdAvCorr y2, SigRho2, Nw, ...  
-          InterW(i), InterSigmaW(i), MswdW(i), ProbW(i), True, Bad  
+            InterW(i), InterSigmaW(i), MswdW(i), ProbW(i), True, Bad  
           --Subroutine 'WtdAvCorr' documented separately  
         End If  
     
         If i = 0  
-          If ProbW(0) > 0.1  
+          If ProbW(0) > 0.1 --no-rejection calculation is statistically coherent  
             MinIndex = 0  
             MinMSWD = MswdW(0)  
-            Exit For  
+            Exit For --no need to trial sequential rejections 
           End If  
           
           MaxProb = Prob(0)  
         End If  
       Next i  
     
-      If MinIndex = 0  
+      If MinIndex = 0 --no-rejection calculation is statistically coherent  
         Exit Do  
       End If  
     
-      MinIndex = 0  
+      MinIndex = 0 --no-rejection calculation 'best' until proven otherwise  
       MinMSWD = MswdW(0)  
   
       For i = 1 To N  
-        MswdRat = MswdW(i) / max( pdcTiny, MswdW(0) )
-    
+        MswdRat = MswdW(i) / max( 1E-32, MswdW(0) )
+        --Three criteria must be met for a rejection to be permitted:  
+   
         If MswdRat < MswdRatToler And MswdW(i) < MinMSWD And ProbW(i) > MinProb  
           Rej(i) = True  
           WLrej = 1 + WLrej  
@@ -204,9 +207,18 @@ This is followed by quite a long "do... loop", in which the linear regressions (
       Pass = 1 + Pass  
 
       If Pass > 0 And (MinIndex = 0 Or Pass = MaxRej Or MaxProb > 0.1)  
+        --MinIndex = 0 means EITHER the no-rejection calculation is coherent OR  
+        --no single rejection yields enough improvement to be justified.  
+        --Pass = MaxRej means the rejection 'ceiling' has been reached.  
+        --MaxProb > 0.1 means statistical coherence has been achieved, EITHER  
+        --via no-rejection calculation OR within permitted number of rejections.
+    
         Exit Do  
       End If  
       
+      --If a rejection HAS been permitted BUT the rejection 'ceiling' has not been  
+      --reached AND statistical coherence has not been achieved, try another rejection:  
+
       DeletePoint LinReg, N, y1, y2, SigRho1, SigRho2, MinIndex, x1, x2  
       N = N - 1  
       ReDim x1(1 To N), y1(1 To N), Prob(0 To N), Xbar(0 To N), SigRho1(1 To N, 1 To N)
@@ -225,4 +237,27 @@ This is followed by quite a long "do... loop", in which the linear regressions (
     
     Loop  
   
+Assign values obtained from EITHER the WeightedLinearCorr OR the WtdAvCorr subroutine, as follows:  
+  
+    Intercept = InterW(MinIndex)  
+    SigmaIntercept = InterSigmaW(MinIndex)  
+    MSWD = MswdW(MinIndex)  
+    Probfit = ProbW(MinIndex)    
+  
+    If LinReg = True And MinIndex > 0 --need to check WHY only when MinIndex > 0
+      Slope = SlopeW(MinIndex)  
+      SigmaSlope = SlopeSigmaW(MinIndex)  
+      CovSlopeInter = CovSlopeInterW(MinIndex)  
+    End If  
+    
+    If Probfit < 0.05  
+      SigmaIntercept = SigmaIntercept * sqrt(MSWD)  
+    
+      If LinReg = True  
+        SigmaSlope = SigmaSlope * sqrt(MSWD)  
+      End If  
+    
+    End If
 
+    End Sub
+***
