@@ -102,3 +102,43 @@ The candidate values for MswdRatToler are hard-wired (see below), with the selec
       --select the 4th element of the Choose array, i.e. the first occurrence of 0.2.  
     End If  
   
+Next, establish the maximum number of rejections permitted from the set of Dodson-interpolated values, as a function of both the number of values and the type of calulcation desired. The VBA code verbatim is:
+  
+    MaxRej = 1 + (N - Avg1LinRegr2) \ 8  
+  
+In Visual Basic, it seems that this final term is defined as a division that yields an integer result, with any remainder discarded (https://msdn.microsoft.com/en-us/library/0e16fywh.aspx), i.e.  
+  
+    MaxRej = 1 + rounddown( (N - Avg1LinRegr2) / 8 )  
+  
+Also define the minimum probability of fit (above which there is no need to test the effect of deleting each data-point in sequence), and associated parameters:  
+  
+    MinProb = 0.1  
+    WLrej = 0  
+    Pass = 0  
+  
+Fill the y1, y2, SigmaY, SigRho1, SigRho2, and (if required) x1 and x2 matrices from the input Y, SigRho, and X data:  
+  
+    For i = 1 To N  
+      y1[i] = Y[i]  
+      y2[i] = Y(i)  
+      SigmaY[i] = SigRho[i, i]  --diagonal elements of SigRho  
+  
+      If LinReg = True  
+        x1[i] = X[i]  
+        x2[i] = X[i]  
+      End If  
+  
+      For j = 1 To N  
+        SigRho1[i, j] = SigRho[i, j]  
+        SigRho2[i, j] = SigRho[i, j]  
+      Next j  
+    Next i  
+  
+This is followed by a curious little manipulation in which all elements of SigmaY less than the median are replaced with the median, for the purpose of defining the diagonal elements of SigRho1 and SigRho2:  
+  
+    f = max( median(SigmaY), 1E-10 )  
+    
+    For i = 1 To N  
+      SigRho1(i, i) = max( SigRho1[i, i], f)  
+      SigRho2(i, i) = SigRho1[i, i]  
+    Next i  
