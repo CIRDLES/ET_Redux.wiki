@@ -212,8 +212,8 @@ This is followed by quite a long "do... loop", in which the linear regressions (
         Exit Do  
       End If  
       
-      --If a rejection HAS been permitted BUT the rejection 'ceiling' has not been  
-      --reached AND statistical coherence has not been achieved, try another rejection:  
+      --If a rejection IS permitted BUT rejection 'ceiling' not yet reached  
+      --AND statistical coherence not yet achieved, try another rejection:  
 
       DeletePoint LinReg, N, y1, y2, SigRho1, SigRho2, MinIndex, x1, x2  
       N = N - 1  
