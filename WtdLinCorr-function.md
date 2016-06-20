@@ -94,12 +94,8 @@ The candidate values for MswdRatToler are hard-wired (see below), with the selec
     If N > 7  
       MswdRatToler = 0.3  
     Else  
-      MswdRatToler = Choose(N - Avg1LinRegr2, 0, 0.1, 0.15, 0.2, 0.2, 0.25)
-      --i.e. consider 'Choose' as a zero-addressed vector, evaluate (N - Avg1LinRegr2)    
-      --as the zero element, and use the value obtained as the index for selecting a    
-      --value from the remaining elements, which are addressed from 1 upwards. In our  
-      --demo XML and SQUID-workbook, N = 5 and Avg1LinRegr2 = 1, so the Choose should   
-      --select the 4th element of the Choose array, i.e. the first occurrence of 0.2.  
+      MswdRatList = [0, 0.1, 0.15, 0.2, 0.2, 0.25]  
+      MswdRatToler = MswdRatList[N - Avg1LinRegr2]
     End If  
   
 Next, establish the maximum number of rejections permitted from the set of Dodson-interpolated values, as a function of both the number of values and the type of calulcation desired. The VBA code verbatim is:
@@ -117,11 +113,11 @@ Also define the minimum probability of fit (above which there is no need to test
     Pass = 0  
     MinIndex = -1  
   
-Fill the y1, y2, SigmaY, SigRho1, SigRho2, and (if required) x1 and x2 matrices from the input Y, SigRho, and X data:  
+Fill the y1, y2, SigmaY, SigRho1, SigRho2, and (if required) x1 and x2 matrices from the input Y, SigRho, and X:  
   
     For i = 1 To N  
       y1[i] = Y[i]  
-      y2[i] = Y(i)  
+      y2[i] = Y[i]  
       SigmaY[i] = SigRho[i, i]  --diagonal elements of SigRho  
   
       If LinReg = True  
@@ -140,7 +136,7 @@ This is followed by a curious little manipulation in which all elements of Sigma
     f = max( median(SigmaY), 1E-10 )  
     
     For i = 1 To N  
-      SigRho1(i, i) = max( SigRho1[i, i], f)  
+      SigRho1[i, i] = max( SigRho1[i, i], f)  
       SigRho2(i, i) = SigRho1[i, i]  
     Next i  
   
@@ -159,28 +155,28 @@ This is followed by quite a long "do... loop", in which the linear regressions (
         If Nw = 1 And LinReg = False 
           --The VBA code verbatim does not include "LinReg =": I have inferred it,  
           --but it seems to make sense, and I see no other obvious Booleans
-          ProbW(i) = 1  
-          MswdW(i) = 0  
-          InterSigmaW(i) = 1  
-          InterW(i) = 1  
+          ProbW[i] = 1  
+          MswdW[i] = 0  
+          InterSigmaW[i] = 1  
+          InterW[i] = 1  
         ElseIf LinReg = True --perform the linear regression calculation  
-          WeightedLinearCorr x2, y2, Nw, SigRho2, SlopeW(i), InterW(i), MswdW(i), ...   
-            ProbW(i), SlopeSigmaW(i), InterSigmaW(i), CovSlopeInterW(i), Bad  
+          WeightedLinearCorr x2, y2, Nw, SigRho2, SlopeW[i], InterW[i], MswdW[i], ...   
+            ProbW[i], SigmaSlopeW[i], SigmaInterW[i], CovSlopeInterW[i], Bad  
           --Subroutine 'WeightedLinearCorr' documented separately  
         Else --perform the error-weighted average calculation  
           WtdAvCorr y2, SigRho2, Nw, ...  
-            InterW(i), InterSigmaW(i), MswdW(i), ProbW(i), True, Bad  
+            InterW[i], SigmaInterW[i], MswdW[i], ProbW[i], True, Bad  
           --Subroutine 'WtdAvCorr' documented separately  
         End If  
     
         If i = 0  
-          If ProbW(0) > 0.1 --no-rejection calculation is statistically coherent  
+          If ProbW[0] > 0.1 --no-rejection calculation is statistically coherent  
             MinIndex = 0  
-            MinMSWD = MswdW(0)  
+            MinMSWD = MswdW[0]  
             Exit For --no need to trial sequential rejections 
           End If  
           
-          MaxProb = Prob(0)  
+          MaxProb = Prob[0]  
         End If  
       Next i  
     
@@ -189,18 +185,18 @@ This is followed by quite a long "do... loop", in which the linear regressions (
       End If  
     
       MinIndex = 0 --no-rejection calculation 'best' until proven otherwise  
-      MinMSWD = MswdW(0)  
+      MinMSWD = MswdW[0]  
   
       For i = 1 To N  
-        MswdRat = MswdW(i) / max( 1E-32, MswdW(0) )
+        MswdRat = MswdW[i] / max( 1E-32, MswdW[0] )
         --Three criteria must be met for a rejection to be permitted:  
    
-        If MswdRat < MswdRatToler And MswdW(i) < MinMSWD And ProbW(i) > MinProb  
+        If MswdRat < MswdRatToler And MswdW[i] < MinMSWD And ProbW[i] > MinProb  
           Rej(i) = True  
           WLrej = 1 + WLrej  
           MinIndex = i  
-          MaxProb = ProbW(i)  
-          MinMSWD = MswdW(i)  
+          MaxProb = ProbW[i]  
+          MinMSWD = MswdW[i]  
         End If  
       Next i  
     
@@ -221,17 +217,20 @@ This is followed by quite a long "do... loop", in which the linear regressions (
 
       DeletePoint LinReg, N, y1, y2, SigRho1, SigRho2, MinIndex, x1, x2  
       N = N - 1  
-      ReDim x1(1 To N), y1(1 To N), Prob(0 To N), Xbar(0 To N), SigRho1(1 To N, 1 To N)
-  
+        
+      --Redefine as vectors of length N (addressed 1 to N): x1, y1 
+      --Redefine as vectors of length N + 1 (addressed 0 to N): Prob, Xbar  
+      --Redefine as an array of size N x N (addressed [1 to N, 1 to N] ): SigRho1  
+    
       For i = 1 To N
-        y1(i) = y2(i)  
+        y1[i] = y2[i]  
     
         If LinReg = True  
-          x1(i) = x2(i)  
+          x1[i] = x2[i]  
         End If  
       
         For j = 1 To N - 1
-          SigRho1(i, j) = SigRho2(i, j)
+          SigRho1[i, j] = SigRho2[i, j]
         Next j  
       Next i  
     
