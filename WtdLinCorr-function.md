@@ -154,13 +154,14 @@ This is followed by quite a long "do... loop", in which the linear regressions (
     
         If Nw = 1 And LinReg = False 
           --The VBA code verbatim does not include "LinReg =": I have inferred it,  
-          --but it seems to make sense, and I see no other obvious Booleans
+          --but it makes sense, and I see no other obvious Boolean candidates.  
+          
           ProbW[i] = 1  
           MswdW[i] = 0  
           InterSigmaW[i] = 1  
           InterW[i] = 1  
         ElseIf LinReg = True --perform the linear regression calculation  
-          WeightedLinearCorr x2, y2, Nw, SigRho2, SlopeW[i], InterW[i], MswdW[i], ...   
+          WeightedLinearCorr x2, y2, Nw, SigRho2, SlopeW[i], InterW[i], MswdW[i],...   
             ProbW[i], SigmaSlopeW[i], SigmaInterW[i], CovSlopeInterW[i], Bad  
           --Subroutine 'WeightedLinearCorr' documented separately  
         Else --perform the error-weighted average calculation  
@@ -239,13 +240,13 @@ This is followed by quite a long "do... loop", in which the linear regressions (
 Assign values obtained from EITHER the WeightedLinearCorr OR the WtdAvCorr subroutine, as follows:  
   
     Intercept = InterW(MinIndex)  
-    SigmaIntercept = InterSigmaW(MinIndex)  
+    SigmaIntercept = SigmaInterW(MinIndex)  
     MSWD = MswdW(MinIndex)  
     Probfit = ProbW(MinIndex)    
   
     If LinReg = True And MinIndex > 0 --need to check WHY only when MinIndex > 0
       Slope = SlopeW(MinIndex)  
-      SigmaSlope = SlopeSigmaW(MinIndex)  
+      SigmaSlope = SigmaSlopeW(MinIndex)  
       CovSlopeInter = CovSlopeInterW(MinIndex)  
     End If  
     
