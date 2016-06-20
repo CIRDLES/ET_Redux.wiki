@@ -115,6 +115,7 @@ Also define the minimum probability of fit (above which there is no need to test
     MinProb = 0.1  
     WLrej = 0  
     Pass = 0  
+    MinIndex = -1  
   
 Fill the y1, y2, SigmaY, SigRho1, SigRho2, and (if required) x1 and x2 matrices from the input Y, SigRho, and X data:  
   
@@ -142,3 +143,65 @@ This is followed by a curious little manipulation in which all elements of Sigma
       SigRho1(i, i) = max( SigRho1[i, i], f)  
       SigRho2(i, i) = SigRho1[i, i]  
     Next i  
+  
+This is followed by quite a long "do... loop", in which the linear regressions (or weighted means) are calculated firstly with all points included, tested against minimum criteria for statistical coherence (MinProb > 0.1), and if that test is failed, the calculation is repeated with each single data-point rejected sequentially. If the deletion of a single data-point improves the statistical coherence of the calculation *significantly*, one rejection is permitted (and a second is possible if N >= 8 or 9, depending on calculation type):  
+  
+    Do  
+      For i = 0 To N  
+        If i = 0  
+          Nw = N  --first pass calculation includes all points  
+        Else  
+          DeletePoint LinReg, N, y1, y2, SigRho1, SigRho2, i, x1, x2  
+          --Subroutine 'DeletePoint' documented separately  
+          Nw = N - 1  
+        End If  
+    
+        If Nw = 1 And LinReg = False --The VBA code verbatim does not include "LinReg =": I have inferred it  
+          ProbW(i) = 1  
+          MswdW(i) = 0  
+          InterSigmaW(i) = 1  
+          InterW(i) = 1  
+        ElseIf LinReg = True  
+          WeightedLinearCorr x2, y2, Nw, SigRho2, ...  
+          SlopeW(i), InterW(i), MswdW(i), ProbW(i), SlopeSigmaW(i), InterSigmaW(i), CovSlopeInterW(i), Bad  
+          --Subroutine 'WeightedLinearCorr' documented separately  
+        Else
+          WtdAvCorr y2, SigRho2, Nw, ...  
+          InterW(i), InterSigmaW(i), MswdW(i), ProbW(i), True, Bad  
+          --Subroutine 'WtdAvCorr' documented separately  
+        End If  
+    
+        If i = 0  
+          If ProbW(0) > 0.1  
+            MinIndex = 0  
+            MinMSWD = MswdW(0)  
+            Exit For  
+          End If  
+          
+          MaxProb = Prob(0)  
+        End If  
+      Next i  
+    
+      If MinIndex = 0  
+        Exit Do  
+      End If  
+
+  MinIndex = 0:  MinMSWD = MswdW(0)
+  
+  For i = 1 To N
+    MswdRat = MswdW(i) / fvMax(pdcTiny, MswdW(0))
+    
+    If MswdRat < MswdRatToler And MswdW(i) < MinMSWD And ProbW(i) > MinProb Then
+      Rej(i) = True
+      piWLrej = 1 + piWLrej
+      MinIndex = i
+      MaxProb = ProbW(i)
+      MinMSWD = MswdW(i)
+    End If
+    
+  Next i
+  
+  Pass = 1 + Pass
+
+
+
