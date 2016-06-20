@@ -185,23 +185,44 @@ This is followed by quite a long "do... loop", in which the linear regressions (
       If MinIndex = 0  
         Exit Do  
       End If  
-
-  MinIndex = 0:  MinMSWD = MswdW(0)
-  
-  For i = 1 To N
-    MswdRat = MswdW(i) / fvMax(pdcTiny, MswdW(0))
     
-    If MswdRat < MswdRatToler And MswdW(i) < MinMSWD And ProbW(i) > MinProb Then
-      Rej(i) = True
-      piWLrej = 1 + piWLrej
-      MinIndex = i
-      MaxProb = ProbW(i)
-      MinMSWD = MswdW(i)
-    End If
-    
-  Next i
+      MinIndex = 0  
+      MinMSWD = MswdW(0)  
   
-  Pass = 1 + Pass
+      For i = 1 To N  
+        MswdRat = MswdW(i) / max( pdcTiny, MswdW(0) )
+    
+        If MswdRat < MswdRatToler And MswdW(i) < MinMSWD And ProbW(i) > MinProb  
+          Rej(i) = True  
+          WLrej = 1 + WLrej  
+          MinIndex = i  
+          MaxProb = ProbW(i)  
+          MinMSWD = MswdW(i)  
+        End If  
+      Next i  
+    
+      Pass = 1 + Pass  
 
-
+      If Pass > 0 And (MinIndex = 0 Or Pass = MaxRej Or MaxProb > 0.1)  
+        Exit Do  
+      End If  
+      
+      DeletePoint LinReg, N, y1, y2, SigRho1, SigRho2, MinIndex, x1, x2  
+      N = N - 1  
+      ReDim x1(1 To N), y1(1 To N), Prob(0 To N), Xbar(0 To N), SigRho1(1 To N, 1 To N)
+  
+      For i = 1 To N
+        y1(i) = y2(i)  
+    
+        If LinReg = True  
+          x1(i) = x2(i)  
+        End If  
+      
+        For j = 1 To N - 1
+          SigRho1(i, j) = SigRho2(i, j)
+        Next j  
+      Next i  
+    
+    Loop  
+  
 
