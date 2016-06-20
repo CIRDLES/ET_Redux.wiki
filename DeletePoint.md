@@ -1,7 +1,7 @@
 ## SQUID 2.50 Sub: DeletePoint 
 _[The following is a generalised function, used and reused by SQUID 2.50 on at least a couple of different occasions during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
 
-The function performs the deletion of a single point from a vector of data-points, errors, and error-correlations. For the sigma-rho (or variance-covariance) matrix, this essentially amounts to the deletion of the row and ciolumn of the matrix corresponding to the point to be deleted.    
+The function performs the deletion of a single point from a vector of data-points, errors, and error-correlations. For the sigma-rho matrix, this essentially amounts to the deletion of the row and column of the matrix corresponding to the point to be deleted.    
   
 ### Usage  
   
@@ -52,30 +52,30 @@ The remainder of the subroutine defines vectors and arrays (x2, y2 and SigRho2) 
       p = j + 2
     
       If j < RejPoint  
-        SigRho2(j, j) = SigRho1(j, j)  
-        y2(j) = y1(j)  
+        SigRho2[j, j] = SigRho1[j, j]  
+        y2[j] = y1[j]  
         If LinReg = True  
-          x2(j) = x1(j)  
+          x2[j] = x1[j]  
         End If  
     
       ElseIf j < N  
-        SigRho2(j, j) = SigRho1(m, m)  
-        y2(j) = y1(m)  
+        SigRho2[j, j] = SigRho1[m, m]  
+        y2[j] = y1[m]  
         If LinReg = True  
-          x2(j) = x1(m)  
+          x2[j] = x1[m]  
         End If  
      
       End If  
     
       If j < (RejPoint - 1)  
-        SigRho2(j, m) = SigRho1(j, m)  
-        SigRho2(m, j) = SigRho1(m, j)  
+        SigRho2[j, m] = SigRho1[j, m]  
+        SigRho2[m, j] = SigRho1[m, j]  
       ElseIf j = (RejPoint - 1) And m < N  
-        SigRho2(j, m) = 0  
-        SigRho2(m, j) = 0  
+        SigRho2[j, m] = 0  
+        SigRho2[m, j] = 0  
       ElseIf j < (N - 1)  
-        SigRho2(j, m) = SigRho1(m, p)  
-        SigRho2(m, j) = SigRho1(p, m)  
+        SigRho2[j, m] = SigRho1[m, p]  
+        SigRho2[m, j] = SigRho1[p, m]  
       End If  
     
     Next j
