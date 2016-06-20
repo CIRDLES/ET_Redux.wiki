@@ -7,22 +7,22 @@ The function performs the deletion of a single point from a vector of data-point
   
 DeletePoint(LinReg, N, y1, y2, SigRho1, SigRho2, RejPoint, x1, x2)  
   
-### Mandatory inputs  
+### Mandatory variables  
     
 **LinReg**: Boolean defining the type of calculation to be performed. TRUE = error-weighted linear regression vs time, with the regression-error calculated at analysis midtime; FALSE = time-independent error-weighted average and its error.    
   
 **N**: Integer defining the number of data-points submitted to the calculation.   
   
-**y1, y2**: Vector arrays of length N, containing the y-values of the data-points submitted to the calculation.   
+**y1, y2**: Vector arrays initially of length N, containing the y-values of the data-points submitted to (y1) and returned by (y2) the calculation.   
   
-**SigRho1, SigRho2**: N x N arrays defining the sigma-rho matrix associated with y1 and y2 respectively. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below.   
+**SigRho1, SigRho2**: Arrays of initial size N x N, defining the sigma-rho matrices associated with the data-points submitted to the calculation (y1 and SigRho1) and returned by the calculaton (y2 and SigRho2) respectively. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below.   
   
 **RejPoint**: Integer representing the index of the point to be rejected.  
   
-### Optional inputs   
+### Optional variables   
 _[These apply **ONLY** when LinReg = True]_  
   
-**x1, x2**: Vector arrays of length N, containing the x-values of the data-points submitted to the calculation.   
+**x1, x2**: Vector arrays initially of length N, containing the x-values of the data-points submitted to (x1) and returned by (x2) the calculation.   
   
 ***  
 ### Definition of variables  
@@ -35,7 +35,7 @@ j, m, Nn, p, RejPoint
   
 ***  
 ### DeletePoint
-The first step is to redefine the shortened array SigRho2 (and, if required, the shortened vector x2)::
+The first step is to redefine the shortened array SigRho2 (and, if required, the shortened vector x2). Note that there does not seem to be any formal shortening/redefinition of the vector y2; as yet, I can't tell whether this is merely poor housekeeping, or deliberate/intentional.
   
     Nn = N - 1  
     
