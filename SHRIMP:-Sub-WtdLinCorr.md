@@ -9,7 +9,7 @@ Once the value, its error, and its MSWD and probability of fit have been determi
   
 ### Usage  
   
-WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, InterceptSigma, Slope, SlopeSigma, CovSlopeInter, X)  
+WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, InterceptSigma, Bad, Slope, SlopeSigma, CovSlopeInter, X)  
   
 ### Mandatory variables  
 **Avg1LinRegr2**: This is a 'integer Boolean' input specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
@@ -25,6 +25,8 @@ WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, Intercep
 **Intercept**: The calculated 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time), as an output.  
   
 **InterceptSigma**: The calculated 1-sigma absolute error of the Intercept, as an output.  
+  
+**Bad**: Boolean for error-trapping (=FALSE at start).
   
 **MSWD**: The calculated Mean Square of Weighted Deviates associated with the Intercept, as an output.  
   
@@ -43,7 +45,7 @@ _[These apply **ONLY** when Avg1LinRegr2 = 2]_
 ***  
 ### Definition of variables  
 **Value of type Boolean**  
-LinReg    
+Bad, LinReg    
   
 **Values of type Integer**  
 i, j, MaxRej, MinIndex, Nw, Pass, WLrej  
@@ -75,6 +77,8 @@ In theory, WtdLinCorr should never be invoked unless N > 1. But in addition to t
 ### WtdLinCorr
 The first step is to define the LinReg Boolean, and to select the threshold value of MswdRatToler (which is the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data). For LinReg:
   
+    Bad = False  
+    
     If Avg1LinRegr = 2
       LinReg = True
     Else
