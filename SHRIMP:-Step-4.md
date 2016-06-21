@@ -20,7 +20,7 @@ The 'Step 4' code proceeds (noting that the case of interest for first-pass impl
         WtdLinCorr 2, Rct, InterpRatVal, SigRho, MSWD, Probfit, 0, RatioInter, ...
           SigmaRatioInter, Bad, RatioSlope, SigmaRatioSlope, CovSlopeInter, RatioInterpTime
   
-        MidTime = (pdaPkT(puTask.iNpeaks, piNscans) + pdaPkT(1, 1)) / 2 --update to timestamp_sec[...]
+        MidTime = ( time_stamp_sec[Nscans, Nspecies] + time_stamp_sec[1, 1] ) / 2  
         RatioMean = (RatioSlope * MidTime) + RatioInter
         RatioMeanSig = sqrt( (MidTime * SigmaRatioSlope) ^ 2 + ...
           (SigmaRatioInter ^ 2) + (2 * MidTime * CovSlopeInter) )
