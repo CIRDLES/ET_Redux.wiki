@@ -1,4 +1,4 @@
-**2016.04.21**
+**2016.06.21**
 
 ### Step 4: Calculation of 'mean' ratio for each measured species for each analysis ###
   
@@ -54,4 +54,19 @@ Once the WtdLinCorr subroutine has returned values of RatioMean and RatioMeanSig
       RatioFractErr = Max(1E-32, RatioMeanSig) / Abs(RatioVal)
     End If  
 
-The final step is to multiply each RatioFractErr by 100, to make it a percentage. This operation is part of the cell-filling routine in SQUID, which I don't think is particularly helpful.  
+The final step is to multiply each RatioFractErr by 100, to make it a percentage. This operation is part of the cell-filling routine in SQUID, which I don't think is particularly helpful. 
+
+**Sanity check: Mean ratio and percentage error, per 'ratio of interest', per analysis**
+This array will have one row per *analysis*, and two columns per 'ratio of interest' (mean value and percentage error). For the demo XML, the array will have 114 rows of data (one per analysis), and 23 columns (3 for row identifiers, then 2 for each of the 10 'ratios of interest').
+ 
+It needs 3 'left-hand' columns to allow the rows to be identified and sorted:  
+1. Title = analysis-specific text-string read from XML
+2. Date = analysis-specific date read from XML, to be expressed as YYYY-MM-DD HH24:MI:SS
+3. Type = 'ref mat' or 'unknown'; analyses with prefix 'T.' to be labelled 'ref mat', all others 'unknown'  
+ 
+These are to be followed by 2 column for each 'ratio of interest' (i.e. 20 columns for the demo XML):  
+[NUM/DEN].Value = calculated decimal value for 'RatioMean' from Step 4 (labelled by looking up a list of the 'ratios of interest'), for the specified combination of analysis and 'ratio of interest'.  
+[NUM.DEN].1SigmaPct = calculated percentage value for 'RatioMeanSig' from Step 4, for the specified combination of analysis and 'ratio of interest'.  
+ 
+Sorting: Primary criterion = Type (ascending; 'ref mat' before 'unknown', so alphabetical would do), secondary criterion = Date (ascending)
+ 
