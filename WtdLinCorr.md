@@ -3,75 +3,69 @@ _[The following is a generalised function, used and reused by SQUID 2.50 on at l
 
 The function calculates **EITHER** the error-weighted linear regression of Dodson-interpolated nuclide ratios (or Task equations) vs time, with the regression-error calculated at analysis midtime **OR** the error-weighted mean of Dodson-interpolated nuclide ratios (or Task equations) and its error, independent of time.  
   
-Note that in **BOTH** cases, the error-weighting relates solely to the y-errors (x-errors associated with timestamps, if applicable, are assumed zero throughout), and that in **BOTH** cases, the calculations use time-adjacent ratio error-correlations as described by Ludwig (2009).  
+Note that in **BOTH** cases, the error-weighting relates solely to the y-errors (x-errors associated with timestamps, if applicable, are assumed zero throughout), and that in **BOTH** cases, the calculations use index-adjacent ratio error-correlations as described by Ludwig (2009; http://dx.doi.org/10.1016/j.chemgeo.2009.07.004).  
   
-Once the value, its error, and its MSWD have been determined, they are tested against a threshold for statistical coherence (probability of fit > 0.1). If this test is failed, each of the constituent data-points are deleted (sequentially, one at a time) and the effect of the rejection on the MSWD of the remaining points is assessed. If a deletion decreases the MSWD of the remaining points by a specified factor (determined by the number of Dodson-interpolated data-points in the input) **AND** statistical coherence is attained, then the (single) rejection is permitted. If the number of Dodson-interpolated data-points in the input is relatively large (9 or greater), then a search for a second rejection is permitted.  
+Once the value, its error, and its MSWD and probability of fit have been determined, they are tested against a threshold for statistical coherence (probability of fit > 0.1). If this test is failed, each of the constituent data-points are deleted (sequentially, one at a time) and the effect of each rejection on the MSWD derived from the remaining points is assessed. If a deletion decreases the MSWD of the remaining points by a specified factor (which depends on the number of data-points in the input, and the type of calculation specified) **AND** statistical coherence is attained, then the (single) rejection is permitted. If the number of data-points in the input is relatively large (>8 for weighted average, >9 for linear regression), then a search for a second rejection is permitted.  
   
 ### Usage  
   
-WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, InterceptSigma, Bad, Slope, SlopeSigma, CovSlopeInter, X)  
+WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, InterceptSigma, Slope, SlopeSigma, CovSlopeInter, X)  
   
-### Mandatory inputs  
+### Mandatory variables  
+**Avg1LinRegr2**: This is a 'integer Boolean' input specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
+  
+**N**: Integer defining the number of Dodson-interpolated data-points submitted to the calculation, as an input.   
+  
+**Y**: A vector array of length N, containing the y-values of the Dodson-interpolated data-points submitted to the calculation, as an input.   
+  
+**SigRho**: A N x N array defining the sigma-rho matrix associated with the vector Y, as an input. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below.   
+  
+**WLrej**: Integer (= 0 at start of each 'ratio of interest' and each analysis) incremented each time a valid rejection is identified.  
     
-**Avg1LinRegr2**: This is a 'integer Boolean' specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
+**Intercept**: The calculated 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time), as an output.  
   
-**N**: Integer defining the number of Dodson-interpolated data-points submitted to the calculation. (For orientation, entering from Step 3, N = Rct. Rct is usually equivalent to Ndod - the only exception is the occurrence of interpolated ratios with denominator values of zero - and Ndod = 5 in the demo XML.)  
+**InterceptSigma**: The calculated 1-sigma absolute error of the Intercept, as an output.  
   
-**Y**: A vector array of length N, containing the y-values of the Dodson-interpolated data-points submitted to the calculation. (For orientation, entering from Step 3, Y contains the values of InterpRatVal, which is a vector of length Rct.)  
+**MSWD**: The calculated Mean Square of Weighted Deviates associated with the Intercept, as an output.  
   
-**SigRho**: A N x N array defining the sigma-rho matrix associated with the vector Y. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below. (For orientation, entering from Step 3, SigRho contains the values of SigRho as defined in Step 3, which is a Rct x Rct array associated with InterpRatVal.)  
+**ProbFit**: The calculated probability of fit associated with the MSWD and (N - Avg1LinRegr2) degrees of freedom, as an output.  
   
-**WLrej**: Integer that seems to be both an input and an output, defining the number of data-points rejected. WLrej = 0 at the start of the Sub, and is incremented if valid rejections are identified.  
+### Optional variables   
+_[These apply **ONLY** when Avg1LinRegr2 = 2]_  
+**X**: A vector array of length N, containing the x-values (e.g. time-stamps) of the data-points, as input to the calculation.  
   
-### Mandatory outputs   
-    
-**Intercept**: The 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time).  
+**Slope**: The calculated slope of the linear regression, as an output.  
   
-**InterceptSigma**: The 1-sigma absolute error of the Intercept.  
+**SlopeSigma**: The calculated 1-sigma absolute error of the Slope, as an output.  
   
-**MSWD**: The classically calculated Mean Square of Weighted Deviates associated with the Intercept.  
-  
-**ProbFit**: The classically calculated probability of fit associated with the MSWD and (N - Avg1LinRegr2) degrees of freedom.  
-
-**Bad**: Boolean for the purpose of error-trapping during calculations. Bad = False at the start of the Sub, but is switched to True if errors are encountered during the calculations.
-  
-### Optional outputs   
-_[All of these apply **ONLY** when Avg1LinRegr2 = 2]_  
-  
-**X**: A vector array of length N, containing the x-values (i.e. time-stamps) of the Dodson-interpolated data-points submitted to the calculation.  
-  
-**Slope**: The calculated slope of the linear regression.  
-  
-**SlopeSigma**: The 1-sigma absolute error of the Slope.  
-  
-**CovSlopeInter**: The calculated covariance of the Slope and the y-intercept (i.e. at x = 0) of the linear regression.
+**CovSlopeInter**: The calculated covariance of the Slope and the y-intercept (i.e. at x = 0) of the linear regression, as an output.
   
 ***  
 ### Definition of variables  
-  
-**Values of type Boolean**  
-Bad, LinReg    
+**Value of type Boolean**  
+LinReg    
   
 **Values of type Integer**  
 i, j, MaxRej, MinIndex, Nw, Pass, WLrej  
   
 **Values of type Double**  
-f, MaxProb, MinProb, MinMSWD, MswdRat, MswdRatToler  
+f, MaxProb, MinProb, MinMSWD, MswdRat, MswdRatToler   
   
-**Vectors of length N (addressed 1 to N) comprising values of type Double (except Rej: type Boolean)**  
-x1, x2, y1, y2, SigmaY, Rej  
+**Vector of length N (addressed 1 to N) comprising values of type Boolean)**  
+Rej 
+  
+**Vectors of length N (addressed 1 to N) comprising values of type Double**  
+x1, x2, y1, y2, SigmaY  
   
 **Vectors of length N + 1 (addressed 0 to N) comprising values of type Double**  
 InterW, InterSigmaW, MswdW, Prob, ProbW, SlopeW, SlopeSigmaW, CovSlopeInterW  
   
-**Arrays of size N x N (addressed [1 to N, 1 to N] ) comprising values of type Double**  
+**Arrays of size N x N (addressed [1 to N, 1 to N]) comprising values of type Double**  
 SigRho1, SigRho2  
   
 ***  
 ### 'Entry test'  
-As stipulated in the early part of Step 3, single-scan data (i.e. Ndod = Rct = N = 0) should never be subjected to Dodson interpolation, and thus should never occur as input to WtdLinCorr. Similarly, at the end of Step 3, specific provision is made for the case of two-scan data (i.e. Ndod = Rct = N = 1), because although Dodson interpolation has taken place, it has generated only a single value and error, so there is nothing to 'average'.  
-  
-So in theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation is not permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
+In theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation is not permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
   
     If (Avg1LinRegr2 = 1 and N < 2) Or (AvgLinRegr2 = 2 and N < 4) Then
       --[error-message: Not enough data-points for requested calculation]    
@@ -89,7 +83,7 @@ The first step is to define the LinReg Boolean, and to select the threshold valu
   
 _(I know that code-blocks like this are significantly more long-winded than necessary, but I am keen to keep my documentation of the code as explicit and human-readable as possible, particularly with respect to Booleans. Ludwig made extensive use of abbreviated, implicit syntax for Booleans, and the result is that sections of the VBA code are very difficult to understand, particularly in combination with logic tests.)_  
 
-The candidate values for MswdRatToler are hard-wired (see below), with the selected value dependent on N and (for N values at the lower end of the range) Avg1LinRegr2, as follows: 
+The candidate values for MswdRatToler are hard-wired (see MswdRatList below), with the selected value dependent on N and (for N values at the lower end of the range) Avg1LinRegr2, as follows: 
   
     If N > 7  
       MswdRatToler = 0.3  
