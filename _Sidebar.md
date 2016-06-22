@@ -5,8 +5,8 @@
   - [__Step 2__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)
   - [__Step 3__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-3)
   - [__Step 4__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-4)
-  - [__Sub WtdLinCorr__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdLinCorr)
-  - [__Sub DeletePoint__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-DeletePoint)
-  - [__Sub WtdAvCorr__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdAvCorr)
+      - [__Sub WtdLinCorr__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdLinCorr)
+      - [__Sub DeletePoint__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-DeletePoint)
+      - [__Sub WtdAvCorr__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdAvCorr)
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
