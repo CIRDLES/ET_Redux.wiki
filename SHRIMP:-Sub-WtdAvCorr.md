@@ -117,7 +117,7 @@ TransUnwtdResids, TempMat, and SumWtdResids are generated from Omega via matrix 
       Prob = FDIST(MSWD, (N - 1), 1E+9)  
     End If  
       
-    Bad = TRUE  
+    Bad = FALSE  
       
     End Sub  
 ***
