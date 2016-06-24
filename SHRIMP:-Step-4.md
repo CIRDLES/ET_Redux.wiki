@@ -12,7 +12,7 @@ As stipulated in the early part of Step 3, **single-scan** data (i.e. Ndod = Rct
 
 But in addition to this, Ludwig specified that linear regression to analysis midtime calculation is not permitted unless Ndod = Rct = N > 3, regardless of the specified UserLinFits (i.e. if UserLinFits = TRUE, but N = 2 or 3, then the calculation is performed as error-weighted average instead, without user consultation). These scenarios are best handled by logic preceding the call of the calculation routines (as per the code below), but it should be noted that the WtdLinCorr subroutine (invoked below) contains its own check, as a backup that is redundant in this particular (Step 4) application of WtdLinCorr subroutine.  
   
-The 'Step 4' code proceeds (noting that the case of interest for first-pass implementation and testing is **UserLinFits = FALSE**):
+**NOTE** that all the following 'Step 4' code sits within the final "Else..." loop of the code documented in Step 3.  The 'Step 4' code proceeds (noting that the case of interest for first-pass implementation and testing is **UserLinFits = FALSE**):
 
       If UserLinFits = True And Rct > 3
         --Calculate error-wtd linear regression of ratios vs time, with error calculated  
@@ -32,14 +32,14 @@ The 'Step 4' code proceeds (noting that the case of interest for first-pass impl
 
       End If
 
-The WtdLinCorr subroutine is documented separately () as it is a generalised function used by SQUID 2.50 in a variety of contexts. For the purpose of Step 4-specific orientation of the above code relative to WtdLinCorr:  
+The WtdLinCorr subroutine is documented separately (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdLinCorr) as it is a generalised function used by SQUID 2.50 in a variety of contexts. For the purpose of Step 4-specific orientation of the above code relative to WtdLinCorr:  
 * the **first** WtdLinCorr argument (i.e. 1 or 2) is the input integer value of Avg1LinRegr2.  
 * the **second** WtdLinCorr argument (i.e. Rct from Step 3) is the input integer value of N.   
 * the **third** WtdLinCorr argument (i.e. InterpRatVal from Step 3) is a vector of length N, as the input Y.   
 * the **fourth** WtdLinCorr argument (i.e. SigRho from Step 3) is an array of size N x N, as the input SigRho.   
 * the remaining arguments of WtdLinCorr are outputs of the subroutine.  
   
-Initial testing of Step 4 (i.e. UserLinFits = FALSE) requires only the WtdLinCorr, DeletePoint, and WtdAvCorr subroutines, all of which are now documented. Note that the subroutine WeightedLinearCorr (called by WtdLinCorr if UserLinFits = TRUE and N > 3) remains undocumented as of 21 June 2016: that case will be considered once the FALSE case is implemented.  
+Initial testing of Step 4 (i.e. UserLinFits = FALSE) requires only the WtdLinCorr, DeletePoint (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-DeletePoint), and WtdAvCorr (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdAvCorr) subroutines, all of which are now documented. Note that the subroutine WeightedLinearCorr (called by WtdLinCorr if UserLinFits = TRUE and N > 3) remains undocumented as of 21 June 2016: that case will be considered once the FALSE case is implemented.  
   
 Once the WtdLinCorr subroutine has returned values of RatioMean and RatioMeanSig:  
   
@@ -54,7 +54,9 @@ Once the WtdLinCorr subroutine has returned values of RatioMean and RatioMeanSig
       RatioFractErr = Max(1E-32, RatioMeanSig) / Abs(RatioVal)
     End If  
 
-The final step is to multiply each RatioFractErr by 100, to make it a percentage. This operation is part of the cell-filling routine in SQUID, which I don't think is particularly helpful. 
+**NOTE** that all the foregoing code sits within the final "Else..." loop of the code documented in Step 3.  
+  
+The final step (i.e. when reaching the **end of the Step 3 code-blocks**, not just the Step 4 code-blocks) is to multiply each RatioFractErr by 100, to make it a percentage. In SQUID, this operation is part of the cell-filling routine, which I don't think is particularly helpful. 
 
 **Sanity check: Mean ratio and percentage error, per 'ratio of interest', per analysis**  
 This array will have one row per *analysis*, and two columns per 'ratio of interest' (mean value and percentage error). For the demo XML, the array will have 114 rows of data (one per analysis), and 23 columns (3 for row identifiers, then 2 for each of the 10 'ratios of interest').
