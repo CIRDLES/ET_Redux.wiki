@@ -282,6 +282,7 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
           RatEqErr[j] = Abs( RatValFerr[j] * InterpRatVal[j] )  
         Next j  
         
+        --**INSERT "STEP 4" HERE, UP TO THE END OF THE FINAL CODE-BLOCK**
     End If
   
 Note that when the double-interpolation routine is invoked, the values for RatEqTime, RatEqVal and RatEqErr are only written out when Rct >= 2. I've triple-checked the code and this is definitely the SQUID implementation. I don't think it's right — writing nothing at all to the Within-Spot Ratios sheet when Rct = 0 or 1 doesn't seem correct — but I can only assume that this situation arises so rarely that 'normal' SQUID-users are unaffected.  
