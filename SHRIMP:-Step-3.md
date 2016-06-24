@@ -270,24 +270,24 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
       End If  
       
     Else
-      	--Redefine each of RatioInterpTime, InterpRatVal and RatValFerr  
-        --as vectors of length Rct, preserving their contents
-  
-	--Define RatEqTime, RatEqVal, RatEqErr as vectors of length Rct  
- 	--and write them to the Within-Spot Ratios sheet:  
+      --Redefine each of RatioInterpTime, InterpRatVal and RatValFerr  
+      --as vectors of length Rct, preserving their contents
+      
+      --Define RatEqTime, RatEqVal, RatEqErr as vectors of length Rct  
+      --and write them to the Within-Spot Ratios sheet:  
           
-        For j = 1 to Rct
-          RatEqTime[j] = RatioInterpTime[j]  
-          RatEqVal[j] = InterpRatVal[j]  
-          RatEqErr[j] = Abs( RatValFerr[j] * InterpRatVal[j] )  
-        Next j  
+      For j = 1 to Rct
+        RatEqTime[j] = RatioInterpTime[j]  
+        RatEqVal[j] = InterpRatVal[j]  
+        RatEqErr[j] = Abs( RatValFerr[j] * InterpRatVal[j] )  
+      Next j  
         
-        --**INSERT "STEP 4" HERE, UP TO THE END OF THE FINAL CODE-BLOCK**
+      --**INSERT "STEP 4" HERE, UP TO THE END OF THE FINAL CODE-BLOCK**
     End If
   
 Note that when the double-interpolation routine is invoked, the values for RatEqTime, RatEqVal and RatEqErr are only written out when Rct >= 2. I've triple-checked the code and this is definitely the SQUID implementation. I don't think it's right — writing nothing at all to the Within-Spot Ratios sheet when Rct = 0 or 1 doesn't seem correct — but I can only assume that this situation arises so rarely that 'normal' SQUID-users are unaffected.  
 
-**Sanity check:** For each analysis/fraction, there will be Ndod (i.e. Nscans - 1) rows, so for the demo XML, there will be 114 analyses x  (Ndod = 5) rows per analysis = 570 rows total.  
+**Sanity check:** For each analysis/fraction, there will be Ndod (i.e. Nscans - 1) rows, so for the demo XML, there will be 114 analyses x (Ndod = 5) rows per analysis = 570 rows total.  
   
 I think we will need four columns at left, with the first three being spot name, date/time, and 'scan number' (i.e. Ndod) as per the Step 1 sanity-check. The fourth column ('analysis type') should identify whether the analysis has been identified as being of the 206Pb/238U reference zircon ('standard'; corresponding to prefix 'T' in the demo XML), or not ('unknown', all other prefixes in the XML).  
 
