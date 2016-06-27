@@ -9,7 +9,7 @@ Once the value, its error, and its MSWD and probability of fit have been determi
   
 ### Usage  
   
-WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, InterceptSigma, Bad, Slope, SlopeSigma, CovSlopeInter, X)  
+WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, SigmaIntercept, Bad, Slope, SigmaSlope, CovSlopeInter, X)  
   
 ### Mandatory variables  
 **Avg1LinRegr2**: This is a 'integer Boolean' input specifying the type of calculation to be performed (note the integer value assigned is used in some of the following equations). As the name suggests, permitted values are 1 (for calculation of a time-independent error-weighted average and its error) or 2 (for calculation of an error-weighted linear regression vs time, with the regression-error calculated at analysis midtime).  
@@ -24,7 +24,7 @@ WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, Intercep
     
 **Intercept**: The calculated 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time), as an output.  
   
-**InterceptSigma**: The calculated 1-sigma absolute error of the Intercept, as an output.  
+**SigmaIntercept**: The calculated 1-sigma absolute error of the Intercept, as an output.  
   
 **Bad**: Boolean for error-trapping (=FALSE at start).
   
@@ -38,7 +38,7 @@ _[These apply **ONLY** when Avg1LinRegr2 = 2]_
   
 **Slope**: The calculated slope of the linear regression, as an output.  
   
-**SlopeSigma**: The calculated 1-sigma absolute error of the Slope, as an output.  
+**SigmaSlope**: The calculated 1-sigma absolute error of the Slope, as an output.  
   
 **CovSlopeInter**: The calculated covariance of the Slope and the y-intercept (i.e. at x = 0) of the linear regression, as an output.
   
@@ -60,7 +60,7 @@ Rej
 x1, x2, y1, y2, SigmaY  
   
 **Vectors of length N + 1 (addressed 0 to N) comprising values of type Double**  
-InterW, InterSigmaW, MswdW, Prob, ProbW, SlopeW, SlopeSigmaW, CovSlopeInterW  
+InterW, SigmaInterW, MswdW, Prob, ProbW, SlopeW, SigmaSlopeW, CovSlopeInterW  
   
 **Arrays of size N x N (addressed [1 to N, 1 to N]) comprising values of type Double**  
 SigRho1, SigRho2  
@@ -156,7 +156,7 @@ This is followed by quite a long "do... loop", in which the linear regressions (
           
           ProbW[i] = 1  
           MswdW[i] = 0  
-          InterSigmaW[i] = 1  
+          SigmaInterW[i] = 1  
           InterW[i] = 1  
         ElseIf LinReg = True --perform the linear regression calculation  
           WeightedLinearCorr x2, y2, Nw, SigRho2, SlopeW[i], InterW[i], MswdW[i],...   
