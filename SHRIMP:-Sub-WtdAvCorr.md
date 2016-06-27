@@ -5,7 +5,7 @@ The function calculates the weighted average of a single variable, where the err
   
 ### Usage  
   
-WtdAvCorr(Values, VarCov, N, MeanVal, MeanValSigma, MSWD, Prob, SigRho, Bad)  
+WtdAvCorr(Values, VarCov, N, MeanVal, SigmaMeanVal, MSWD, Prob, SigRho, Bad)  
 
 ### Mandatory inputs  
     
@@ -17,7 +17,7 @@ WtdAvCorr(Values, VarCov, N, MeanVal, MeanValSigma, MSWD, Prob, SigRho, Bad)
   
 **MeanVal**: The error-weighted mean of Values.  
   
-**MeanValSigma**: The 1-sigma absolute error of the MeanVal.  
+**SigmaMeanVal**: The 1-sigma absolute error of the MeanVal.  
   
 **MSWD**: The classically calculated Mean Square of Weighted Deviates associated with the MeanVal.  
   
@@ -36,7 +36,7 @@ Bad, SigRho
 i, j, N  
   
 **Values of type Double**  
-MeanVal, MeanValSigma, MSWD, Prob, Numer, Denom, OmI, OMij, 
+MeanVal, SigmaMeanVal, MSWD, Prob, Numer, Denom, OmI, OMij, 
 
 **Variables of type Variant (produced by matrix transposition/multiplication operations)**  
 Omega, SumWtdResids, TransUnwtdResids, TempMat     
@@ -90,14 +90,14 @@ Use the elements of Omega to calculate the sums for Numer and Denom:
       Next j  
     Next i  
       
-Denominator error-trapping, evaluation of MeanVal and MeanValSigma, and generation of row-vector UnwtdResids for the purpose of calculating MSWD and Prob:  
+Denominator error-trapping, evaluation of MeanVal and SigmaMeanVal, and generation of row-vector UnwtdResids for the purpose of calculating MSWD and Prob:  
    
     If Denom <= 0  
       Exit Sub  
     End If  
       
     MeanVal = Numer / Denom / 2
-    MeanValSigma = sqrt(1 / Denom)
+    SigmaMeanVal = sqrt(1 / Denom)
   
     For i = 1 To N
       UnwtdResids[i, 1] = Values[i] - MeanVal
