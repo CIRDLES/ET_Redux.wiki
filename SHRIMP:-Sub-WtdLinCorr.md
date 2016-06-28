@@ -169,13 +169,15 @@ This is followed by quite a long "do... loop", in which the linear regressions (
         End If  
     
         If i = 0  
-          If ProbW[0] > 0.1 --no-rejection calculation is statistically coherent  
+        --If ProbW[0] > 0.1 --this line is Ludwig's original; replaced by next line  
+          If ProbW[0] > MinProb --no-rejection calculation is statistically coherent 
             MinIndex = 0  
             MinMSWD = MswdW[0]  
             Exit For --no need to trial sequential rejections 
           End If  
           
-          MaxProb = Prob[0]  
+        --MaxProb = Prob[0] --this line is Ludwig's original; replaced by next line  
+          MaxProb = ProbW[0]   
         End If  
       Next i  
     
