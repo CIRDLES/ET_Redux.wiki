@@ -1,1 +1,1 @@
-[__Home__](https://github.com/CIRDLES/ET_Redux/wiki) - [__SHRIMP Development__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Intro) - [__U Series Development__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
+[__Home__](https://github.com/CIRDLES/ET_Redux/wiki) - [__SHRIMP Development__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Intro) - [__U Series Development__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
