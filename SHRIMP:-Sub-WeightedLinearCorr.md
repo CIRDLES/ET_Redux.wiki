@@ -121,10 +121,10 @@ Now construct and invert the Fischer matrix to calculate SlopeSig, InterSig and 
   
 At this point, the VBA code calls a generalised function aimed at calculating the sum of squared residuals. The function seems to cater for the specification of the one-dimensional array Resid as **either** a row **or** a column... **but** WeightedLinearCorr is the only subroutine that ever calls the function, and WeightedLinearCorr specifies that Resid is a column. So I've simplified the function (see below) to deal solely with the case where the maximum possible subscript of the **second** dimension of Resid (i.e. the number of columns) is 1, because I believe no other case is possible.  
 
-Arrays ResidT and Mm are generated from the arrays Resid and Omega via matrix transposition and multiplication, reminiscent of subroutine WtdAvCorr. Ludwig used the Excel-implemented functions TRANSPOSE (trivial: https://msdn.microsoft.com/en-us/library/office/ff196261.aspx) and MMULT (https://msdn.microsoft.com/en-us/library/office/ff835849.aspx), as well as the (legacy) Excel function FDIST (https://support.office.com/en-US/article/FDIST-function-ECF76FBA-B3F1-4E7D-A57E-6A5B7460B786) to calculate Prob:  
+Arrays ResidT and Mm are generated from the arrays Resid and InvOmega via matrix transposition and multiplication, reminiscent of subroutine WtdAvCorr. Ludwig used the Excel-implemented functions TRANSPOSE (trivial: https://msdn.microsoft.com/en-us/library/office/ff196261.aspx) and MMULT (https://msdn.microsoft.com/en-us/library/office/ff835849.aspx), as well as the (legacy) Excel function FDIST (https://support.office.com/en-US/article/FDIST-function-ECF76FBA-B3F1-4E7D-A57E-6A5B7460B786) to calculate Prob:  
   
     ResidT = TRANSPOSE(Resid)  
-    Mm = MMULT( MMULT(ResidT, Omega), Resid ) 
+    Mm = MMULT( MMULT(ResidT, InvOmega), Resid ) 
     
     SumSqWtdResids = Mm[1]
     MSWD = SumSqWtdResids / (N - 2)
