@@ -12,7 +12,7 @@ As stipulated in the early part of Step 3, **single-scan** data (i.e. Ndod = Rct
 
 But in addition to this, Ludwig specified that linear regression to analysis midtime calculation is not permitted unless Ndod = Rct = N > 3, regardless of the specified UserLinFits (i.e. if UserLinFits = TRUE, but N = 2 or 3, then the calculation is performed as error-weighted average instead, without user consultation). These scenarios are best handled by logic preceding the call of the calculation routines (as per the code below), but it should be noted that the WtdLinCorr subroutine (invoked below) contains its own check, as a backup that is redundant in this particular (Step 4) application of WtdLinCorr subroutine.  
   
-**NOTE** that all the following 'Step 4' code sits within the final "Else..." loop of the code documented in Step 3.  The 'Step 4' code proceeds (noting that the case of interest for first-pass implementation and testing is **UserLinFits = FALSE**):
+**NOTE** that all the following 'Step 4' code sits within the final "Else..." loop of the code documented in Step 3.  The 'Step 4' code proceeds:  
 
       If UserLinFits = True And Rct > 3
         --Calculate error-wtd linear regression of ratios vs time, with error calculated  
@@ -39,7 +39,7 @@ The WtdLinCorr subroutine is documented separately (https://github.com/CIRDLES/E
 * the **fourth** WtdLinCorr argument (i.e. SigRho from Step 3) is an array of size N x N, as the input SigRho.   
 * the remaining arguments of WtdLinCorr are outputs of the subroutine.  
   
-Initial testing of Step 4 (i.e. UserLinFits = FALSE) requires only the WtdLinCorr, DeletePoint (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-DeletePoint), and WtdAvCorr (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdAvCorr) subroutines, all of which are now documented. Note that the subroutine WeightedLinearCorr (called by WtdLinCorr if UserLinFits = TRUE and N > 3) remains undocumented as of 21 June 2016: that case will be considered once the FALSE case is implemented.  
+Testing of Step 4 requires, in addition to the WtdLinCorr subroutine, the DeletePoint (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-DeletePoint), WeightedLinearCorr (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WeightedLinearCorr), and WtdAvCorr (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdAvCorr) subroutines, all of which are now documented.   
   
 Once the WtdLinCorr subroutine has returned values of RatioMean and RatioMeanSig:  
   
