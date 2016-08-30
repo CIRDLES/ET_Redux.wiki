@@ -1,6 +1,6 @@
 SHRIMP
 ======
-**2016.02.21** : A new release v3.4.3 demonstrates the possibilities for SHRIMP data.  See this [video](https://www.youtube.com/watch?v=hsNmix_qRps).
+**2016.02.21** : A new release ET_Redux v3.4.3 (and all following releases) demonstrates the possibilities for SHRIMP data.  See this [video](https://www.youtube.com/watch?v=hsNmix_qRps).
 
 **2016.02.25** 
 # Introduction #
