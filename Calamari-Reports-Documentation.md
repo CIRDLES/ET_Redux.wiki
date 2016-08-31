@@ -16,25 +16,17 @@ This CSV is a simple and direct extract from the Prawn XML file, with one row pe
 
 It has 5 ‘left-hand’ columns, which are used to uniquely identify the rows and sort them:  
 ·         **Title** = analysis-specific text-string read from XML
-
 ·         **Date** = analysis-specific date read from XML, expressed as YYYY-MM-DD HH24:MI:SS
-
 ·         **Scan** = integer, starting at 1 within each analysis
-
 ·         **Type** = ‘ref mat’ or ‘unknown’; analyses with prefix ‘T’ labelled ‘ref mat’, all others ‘unknown’
-
 ·         **Dead_time_ns** = analysis-specific integer read from XML
 
 
 These are followed by 11 columns for each species (i.e. 110 columns for the demo XML ‘100142…’):  
 ·         **[entry-label].count_time_sec** = analysis-specific integer read from XML
-
 ·         **[entry-label].1** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species
-
 ·         **[entry-label].2** = integer value corresponding to the second of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species
-
 **. . .**  
-
 ·         **[entry-label].10** = integer value corresponding to the tenth of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species
 
 
