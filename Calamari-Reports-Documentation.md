@@ -15,7 +15,7 @@ The six report formats follow:
 This CSV is a simple and direct extract from the Prawn XML file, with one row per scan, and 11 columns per species (comprising one for ‘count_time_sec’, and one for each of the 10 measured ion-count ‘integrations’). The output was initially used to verify the function of the biweight algorithm with tuning 9 (in the higher count-rate nuclides) and replicate SQUID’s Poisson outlier identification and rejection (in the lower count-rate nuclides).
 
 It has 5 ‘left-hand’ columns, which are used to uniquely identify the rows and sort them:  
-·         **Title** = analysis-specific text-string read from XML  
+* **Title** = analysis-specific text-string read from XML  
 ·         **Date** = analysis-specific date read from XML, expressed as YYYY-MM-DD HH24:MI:SS  
 ·         **Scan** = integer, starting at 1 within each analysis  
 ·         **Type** = ‘ref mat’ or ‘unknown’; analyses with prefix ‘T’ labelled ‘ref mat’, all others ‘unknown’  
