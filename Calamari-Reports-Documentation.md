@@ -15,57 +15,44 @@ Check_01_IonIntegrations_PerScan
 This CSV is a simple and direct extract from the Prawn XML file, with one row per scan, and 11 columns per species (comprising one for ‘count_time_sec’, and one for each of the 10 measured ion-count ‘integrations’). The output was initially used to verify the function of the biweight algorithm with tuning 9 (in the higher count-rate nuclides) and replicate SQUID’s Poisson outlier identification and rejection (in the lower count-rate nuclides).
 
 It has 5 ‘left-hand’ columns, which are used to uniquely identify the rows and sort them:  
-·         **Title** = analysis-specific text-string read from XML
-·         **Date** = analysis-specific date read from XML, expressed as YYYY-MM-DD HH24:MI:SS
-·         **Scan** = integer, starting at 1 within each analysis
-·         **Type** = ‘ref mat’ or ‘unknown’; analyses with prefix ‘T’ labelled ‘ref mat’, all others ‘unknown’
-·         **Dead_time_ns** = analysis-specific integer read from XML
-
-
+·         **Title** = analysis-specific text-string read from XML  
+·         **Date** = analysis-specific date read from XML, expressed as YYYY-MM-DD HH24:MI:SS  
+·         **Scan** = integer, starting at 1 within each analysis  
+·         **Type** = ‘ref mat’ or ‘unknown’; analyses with prefix ‘T’ labelled ‘ref mat’, all others ‘unknown’  
+·         **Dead_time_ns** = analysis-specific integer read from XML  
+  
 These are followed by 11 columns for each species (i.e. 110 columns for the demo XML ‘100142…’):  
-·         **[entry-label].count_time_sec** = analysis-specific integer read from XML
-·         **[entry-label].1** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species
-·         **[entry-label].2** = integer value corresponding to the second of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species
-**. . .**  
-·         **[entry-label].10** = integer value corresponding to the tenth of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species
+·         **[entry-label].count_time_sec** = analysis-specific integer read from XML  
+·         **[entry-label].1** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species  
+·         **[entry-label].2** = integer value corresponding to the second of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species  
+**. . .**   
+·         **[entry-label].10** = integer value corresponding to the tenth of 10 ‘integrations’ within tags '<data name = [entry-label]> </data>' for the specified combination of analysis, scan and species  
 
+*Row sorting*: Primary criterion = Date (ascending), secondary criterion = Scan (ascending).  
 
-*Row sorting*: Primary criterion = Date (ascending), secondary criterion = Scan (ascending).
-
-For the 10-peak demo XML (‘100142…’), the array has 684 rows of data (114 analyses x 6 scans), and 115 columns (5 ‘left-hand’ columns, then for each of the 10 measured species, 11 columns comprising count_time_sec and the integer values of the 10 integrations).
+For the 10-peak demo XML (‘100142…’), the array has 684 rows of data (114 analyses x 6 scans), and 115 columns (5 ‘left-hand’ columns, then for each of the 10 measured species, 11 columns comprising count_time_sec and the integer values of the 10 integrations).  
 
 Check_02_SBMIntegrations_PerScan
 =====
 This CSV is a simple and direct extract from the Prawn XML file, with one row per scan, and 11 columns per species (comprising one for ‘count_time_sec’, and one for each of the 10 measured SBM ‘integrations’). The output was initially used to verify the function of the biweight algorithm with tuning 6. The format is similar to Check_01… in many respects, so points of difference are indicated in bold:
 
 It has 5 ‘left-hand’ columns, which are used to uniquely identify the rows and sort them:  
-·         **Title** = analysis-specific text-string read from XML
+·         **Title** = analysis-specific text-string read from XML  
+·         **Date** = analysis-specific date read from XML, expressed as YYYY-MM-DD HH24:MI:SS  
+·         **Scan** = integer, starting at 1 within each analysis  
+·         **Type** = ‘ref mat’ or ‘unknown’; analyses with prefix ‘T’ labelled ‘ref mat’, all others ‘unknown’  
+·         **SBM_zero_cps** = analysis-specific integer read from XML  
 
-·         **Date** = analysis-specific date read from XML, expressed as YYYY-MM-DD HH24:MI:SS
+These are followed by 11 columns for each species (i.e. 110 columns for the demo XML ‘100142…’):   
+·         **[entry-label].count_time_sec** = analysis-specific integer read from XML  
+·         **[entry-label].SBM.1** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = SBM > </data>' for the specified combination of analysis, scan and species  
+·         **[entry-label].SBM.2** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = SBM > </data>' for the specified combination of analysis, scan and species  
+**. . .**  
+·         **[entry-label].SBM.10** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = SBM > </data>' for the specified combination of analysis, scan and species  
 
-·         **Scan** = integer, starting at 1 within each analysis
-
-·         **Type** = ‘ref mat’ or ‘unknown’; analyses with prefix ‘T’ labelled ‘ref mat’, all others ‘unknown’
-
-·         **SBM_zero_cps** = analysis-specific integer read from XML
-
-
-These are followed by 11 columns for each species (i.e. 110 columns for the demo XML ‘100142…’):  
-·         **[entry-label].count_time_sec** = analysis-specific integer read from XML
-
-·         **[entry-label].SBM.1** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = SBM > </data>' for the specified combination of analysis, scan and species
-
-·         **[entry-label].SBM.2** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = SBM > </data>' for the specified combination of analysis, scan and species
-
-**. . .**
-
-·         **[entry-label].SBM.10** = integer value corresponding to the first of 10 ‘integrations’ within tags '<data name = SBM > </data>' for the specified combination of analysis, scan and species
-
-
-*Row sorting*: Primary criterion = Date (ascending), secondary criterion = Scan (ascending).
-
-For the 10-peak demo XML (‘100142…’), the array has 684 rows of data (114 analyses x 6 scans), and 115 columns (5 ‘left-hand’ columns, then for each of the 10 measured species, 11 columns comprising count_time_sec and the integer values of the 10 integrations).
-
+*Row sorting*: Primary criterion = Date (ascending), secondary criterion = Scan (ascending).  
+  
+For the 10-peak demo XML (‘100142…’), the array has 684 rows of data (114 analyses x 6 scans), and 115 columns (5 ‘left-hand’ columns, then for each of the 10 measured species, 11 columns comprising count_time_sec and the integer values of the 10 integrations).  
 
 SQUID_01_TotalCounts_IonsAndSBM_PerScan
 =====
