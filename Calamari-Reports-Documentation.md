@@ -1,4 +1,4 @@
-**Calamari** produces six reports as '.csv' files from the Prawn XML file selected, each named using the first eight letters of the XML file followed by an underscore ('_'), followed by either 'SBM_' or 'NOSBM_', followed by either 'LINREG_' or 'SPOTAV_', followed by one of the headings listed below that begin with either 'Check_' or 'SQUID_'.  
+**Calamari** produces six reports as '.csv' files from the Prawn XML file selected, each named using the first eight letters of the XML file followed by an underscore ("_"), followed by either 'SBM_' or 'NOSBM_', followed by either 'LINREG_' or 'SPOTAV_', followed by one of the headings listed below that begin with either 'Check_' or 'SQUID_'.  
 
 As an example, a report from processing the demo XML ‘100142_G6147_10111109.43.xml’ file using SBM and SPOTAV parameter choices, yields the filename '100142_G__SBM_SPOTAV_Check_01_IonIntegrations_PerScan.csv'.  
 
