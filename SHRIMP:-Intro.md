@@ -24,4 +24,4 @@ _[SBM counts reflect overall secondary beam intensity, which in turn often refle
 
 **[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)**  
   
-**[Step 3: Calculation of interpolated ratios of measured species](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-3)**  
+**[Step 3: Calculation of interpolated ratios of measured species](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-3)**  
