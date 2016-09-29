@@ -16,41 +16,31 @@ EqnInterp(Formula, EqNum, MeanEq, EqValFerr, SqrMinMSWD, WLrej, NoRatSht)
   
 **EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1, and then 1 to 50, with the negative indices corresponding to specific 'special equations' (-4 = expression for element concentration [U only, no option for Th in the initial 2016-17 SQUID replication]; -3 = expression for 232Th/238U [if not evaluated directly via dual calibration, and we are not dealing with the dual-calibration case during the initial 2016-17 SQUID replication]; -2 = expression for 208Pb/232Th if evaluated directly via calibration [not applicable in the initial 2016-17 SQUID replication]; -1 = expression for 206Pb/238U [mandatory in the initial 2016-17 SQUID replication]). Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations.  
   
-**Y**: A vector array of length N, containing the y-values of the Dodson-interpolated data-points submitted to the calculation, as an input.   
-  
-**SigRho**: A N x N array defining the sigma-rho matrix associated with the vector Y, as an input. The diagonal elements are the sigma values associated with each Y value, and the (symmetric) immediate off-diagonal elements are the correlation coefficients between time-adjacent Y values. All other elements are zero; more details below.   
-
-    
 **MeanEq**: The calculated 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time), as an output.  
   
 **EqValFerr**: The calculated 1-sigma fractional error of the MeanEq value, as an output.  
   
 **SqrMinMSWD**: The calculated Mean Square of Weighted Deviates associated with the Intercept, as an output.  
   
-  
-**WLrej**: Integer (= 0 at start of each 'ratio of interest' and each analysis) incremented each time a valid rejection is identified.  
+**WLrej**: Integer (= 0 at start of each equation and each analysis) incremented each time a valid rejection is identified.  
   
 ### Optional variables   
-_[These apply **ONLY** when Avg1LinRegr2 = 2]_  
-**X**: A vector array of length N, containing the x-values (e.g. time-stamps) of the data-points, as input to the calculation.  
-  
-**Slope**: The calculated slope of the linear regression, as an output.  
-  
-**SigmaSlope**: The calculated 1-sigma absolute error of the Slope, as an output.  
-  
-**CovSlopeInter**: The calculated covariance of the Slope and the y-intercept (i.e. at x = 0) of the linear regression, as an output.
+**NoRatSht**: A Boolean dictating whether the EqnInterp output is to be placed on the 'Within-Spot Ratios' sheet (FALSE) or not (TRUE). Its universal default value is FALSE, and FALSE is also the case of interest in the initial 2016-17 SQUID replication.  
   
 ***  
 ### Definition of variables  
+**Constants**  
+Numer = 1, Denom = 2    
+  
 **Values of type Boolean**  
-Bad, LinReg    
+IsPkOrder, Bad, Singlescan    
   
 **Values of type Integer**  
-i, j, MaxRej, MinIndex, Nw, Pass, WLrej  
+i, NumRatPks, InterpEqCt, NumPksInclDupes, NumRej, sIndx, ScanNum, RatNum, TotalNumRatios, Indx, Num1Denom2, PkOrder, UndupedPk  
   
 **Values of type Double**  
-f, MaxProb, MinProb, MinMSWD, MswdRat, MswdRatToler   
-  
+InterpTime, InterpTimeSpan, PkFractErr, ScanPkCts, TotRatTime, RedPk1Ht, RedPk2Ht, NetPkCps, EqValTmp, EqFerr, MSWD, PkF1, PkF2, PkTdelt, MidTime, Intercept, SigmaIntercept, CovSlopeInter, MeanTime, MeanEqSig, Slope, SigmaSlope, Probfit, FractInterpTime, FractLessInterpTime  
+    
 **Vector of length N (addressed 1 to N) comprising values of type Boolean)**  
 Rej 
   
