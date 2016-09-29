@@ -277,171 +277,72 @@ The next step is to evaluate the equation ('FormulaEval', documented separately)
     
     Bailout 3: --doesn't seem to be used, could probably be deleted
     Next ScanNum
+  
+The final step is to assemble outputs EqTime, EqVal and AbsErr, and to define SigRho as input for the use of subroutine WtdLinCorr and its sub-subroutines:  
+  
+    If InterpEqCt > 0  
+      ReDim Preserve EqTime[InterpEqCt], EqVal[1 To InterpEqCt], AbsErr[1 To InterpEqCt]
+      ReDim SigRho[1 To InterpEqCt, 1 To InterpEqCt]
 
-
-
-
-
-
-  
-In Visual Basic, it seems that this final term is defined as a division that yields an integer result, with any remainder discarded (https://msdn.microsoft.com/en-us/library/0e16fywh.aspx), i.e.  
-  
-    MaxRej = 1 + rounddown( (N - Avg1LinRegr2) / 8 )  
-  
-Also define the minimum probability of fit (above which there is no need to test the effect of deleting each data-point in sequence), and associated parameters:  
-  
-    MinProb = 0.1  
-    WLrej = 0  
-    Pass = 0  
-    MinIndex = -1  
-  
-Fill the y1, y2, SigmaY, SigRho1, SigRho2, and (if required) x1 and x2 matrices from the input Y, SigRho, and X:  
-  
-    For i = 1 To N  
-      y1[i] = Y[i]  
-      y2[i] = Y[i]  
-      SigmaY[i] = SigRho[i, i]  --diagonal elements of SigRho  
-  
-      If LinReg = True  
-        x1[i] = X[i]  
-        x2[i] = X[i]  
-      End If  
-  
-      For j = 1 To N  
-        SigRho1[i, j] = SigRho[i, j]  
-        SigRho2[i, j] = SigRho[i, j]  
-      Next j  
-    Next i  
-  
-This is followed by a curious little manipulation in which all elements of SigmaY less than the median are replaced with the median, for the purpose of defining the diagonal elements of SigRho1 and SigRho2:  
-  
-    f = max( median(SigmaY), 1E-10 )  
+      For i = 1 To InterpEqCt
+        SigRho[i, i] = AbsErr[i]
     
-    For i = 1 To N  
-      SigRho1[i, i] = max( SigRho1[i, i], f)  
-      SigRho2(i, i) = SigRho1[i, i]  
-    Next i  
-  
-This is followed by quite a long "do... loop", in which the linear regressions (or weighted means) are calculated firstly with all points included, tested against minimum criteria for statistical coherence (MinProb > 0.1), and if that test is failed, the calculation is repeated with each single data-point rejected sequentially. If the deletion of a single data-point improves the statistical coherence of the calculation *significantly*, one rejection is permitted (and a second is possible if N >= 8 or 9, depending on calculation type):  
-  
-    Do  
-      For i = 0 To N  
-        If i = 0  
-          Nw = N  --first pass calculation includes all points  
-        Else  
-          DeletePoint LinReg, N, y1, y2, SigRho1, SigRho2, i, x1, x2  
-          --Subroutine 'DeletePoint' documented separately  
-          Nw = N - 1  
+        If i > 1 --Approximate kluge for correlation coefficients
+          SigRho[i, i - 1] = 0.25  
+          SigRho[i - 1, i] = 0.25  
         End If  
-    
-        If Nw = 1 And LinReg = False 
-          --The VBA code verbatim does not include "LinReg =": I have inferred it,  
-          --but it makes sense, and I see no other obvious Boolean candidates.  
-          
-          ProbW[i] = 1  
-          MswdW[i] = 0  
-          SigmaInterW[i] = 1  
-          InterW[i] = 1  
-        ElseIf LinReg = True --perform the linear regression calculation  
-          WeightedLinearCorr x2, y2, Nw, SigRho2, SlopeW[i], InterW[i], MswdW[i],...   
-            ProbW[i], SigmaSlopeW[i], SigmaInterW[i], CovSlopeInterW[i], Bad  
-          --Subroutine 'WeightedLinearCorr' documented separately  
-        Else --perform the error-weighted average calculation  
-          WtdAvCorr y2, SigRho2, Nw, ...  
-            InterW[i], SigmaInterW[i], MswdW[i], ProbW[i], True, Bad  
-          --Subroutine 'WtdAvCorr' documented separately  
-        End If  
-    
-        If i = 0  
-        --If ProbW[0] > 0.1 --this line is Ludwig's original; replaced by next line  
-          If ProbW[0] > MinProb --no-rejection calculation is statistically coherent 
-            MinIndex = 0  
-            MinMSWD = MswdW[0]  
-            Exit For --no need to trial sequential rejections 
-          End If  
-          
-        --MaxProb = Prob[0] --this line is Ludwig's original; replaced by next line  
-          MaxProb = ProbW[0]   
-        End If  
-      Next i  
-    
-      If MinIndex = 0 --no-rejection calculation is statistically coherent  
-        Exit Do  
-      End If  
-    
-      MinIndex = 0 --no-rejection calculation 'best' until proven otherwise  
-      MinMSWD = MswdW[0]  
+      Next i
   
-      For i = 1 To N  
-        MswdRat = MswdW[i] / max( 1E-32, MswdW[0] )
-        --Three criteria must be met for a rejection to be permitted:  
-   
-        If MswdRat < MswdRatToler And MswdW[i] < MinMSWD And ProbW[i] > MinProb  
-          Rej(i) = True  
-          WLrej = 1 + WLrej  
-          MinIndex = i  
-          MaxProb = ProbW[i]  
-          MinMSWD = MswdW[i]  
-        End If  
-      Next i  
-    
-      Pass = 1 + Pass  
-
-      If Pass > 0 And (MinIndex = 0 Or Pass = MaxRej Or MaxProb > 0.1)  
-        --MinIndex = 0 means EITHER the no-rejection calculation is coherent OR  
-        --no single rejection yields enough improvement to be justified.  
-        --Pass = MaxRej means the rejection 'ceiling' has been reached.  
-        --MaxProb > 0.1 means statistical coherence has been achieved, EITHER  
-        --via no-rejection calculation OR within permitted number of rejections.
-    
-        Exit Do  
-      End If  
+      If InterpEqCt = 1  
+        MeanEq = EqVal(1)  
+        EqValFerr = FractErr(1)  
       
-      --If a rejection IS permitted BUT rejection 'ceiling' not yet reached  
-      --AND statistical coherence not yet achieved, try another rejection:  
-
-      DeletePoint LinReg, N, y1, y2, SigRho1, SigRho2, MinIndex, x1, x2  
-      N = N - 1  
-        
-      --Redefine as vectors of length N (addressed 1 to N): x1, y1 
-      --Redefine as vectors of length N + 1 (addressed 0 to N): Prob, Xbar  
-      --Redefine as an array of size N x N (addressed [1 to N, 1 to N] ): SigRho1  
-    
-      For i = 1 To N
-        y1[i] = y2[i]  
-    
-        If LinReg = True  
-          x1[i] = x2[i]  
-        End If  
+      ElseIf InterpEqCt > 3 And UserLinFits = TRUE    
+        WtdLinCorr 2, InterpEqCt, EqVal, SigRho, MSWD, Probfit, NumRej, Intercept,  
+                   SigmaIntercept, Bad, Slope, SigmaSlope, CovSlopeInter, EqTime
       
-        For j = 1 To N - 1
-          SigRho1[i, j] = SigRho2[i, j]
-        Next j  
-      Next i  
+        If Bad = TRUE  
+          MeanEq = _[SQUID error-value]_  
+          EqValFerr = _[SQUID error-value]_  
+          Exit Sub
+        End If
     
-    Loop  
+        MidTime = ( time_stamp_sec[Nscans, Nspecies] + time_stamp_sec[1, 1] ) / 2
+        MeanEq = Slope * MidTime + Intercept
+        MeanEqSig = sqrt( (MidTime * SigmaSlope) ^ 2 + (SigmaIntercept ^ 2) +  
+                         2 * MidTime * CovSlopeInter)
+    
+      Else
+        WtdLinCorr 1, InterpEqCt, EqVal, SigRho, MSWD, Probfit, NumRej, MeanEq,  
+                   MeanEqSig, Bad  
+               
+        If Bad = TRUE  
+          MeanEq = _[SQUID error-value]_  
+          EqValFerr = _[SQUID error-value]_  
+          Exit Sub
+        End If
+    
+      End If
   
-Assign values obtained from EITHER the WeightedLinearCorr OR the WtdAvCorr subroutine, as follows:  
+      If MeanEq = 0  
+        EqValFerr = 1
+      Else
+        EqValFerr = Abs(MeanEqSig / MeanEq)
+      End If
   
-    Intercept = InterW(MinIndex)  
-    SigmaIntercept = SigmaInterW(MinIndex)  
-    MSWD = MswdW(MinIndex)  
-    Probfit = ProbW(MinIndex)    
-  
-    If LinReg = True And MinIndex > 0 --need to check WHY only when MinIndex > 0
-      Slope = SlopeW(MinIndex)  
-      SigmaSlope = SigmaSlopeW(MinIndex)  
-      CovSlopeInter = CovSlopeInterW(MinIndex)  
-    End If  
-    
-    If Probfit < 0.05  
-      SigmaIntercept = SigmaIntercept * sqrt(MSWD)  
-    
-      If LinReg = True  
-        SigmaSlope = SigmaSlope * sqrt(MSWD)  
-      End If  
-    
     End If
 
+    --Redefine each of EqTime, MeanEq and EqValFerr  
+    --as vectors of length InterpEqCt, preserving their contents
+
+    --Define RatEqTime, RatEqVal, RatEqErr as vectors of length  
+    --InterpEqCt and write them to the Within-Spot Ratios sheet:  
+
+    For j = 1 to InterpEqCt
+      RatEqTime[j] = EqTime[j]  
+      RatEqVal[j] = MeanEq[j]  
+      RatEqErr[j] = Abs( EqValFerr[j] * MeanEq[j] )  
+    Next j  
+    
     End Sub
 ***
