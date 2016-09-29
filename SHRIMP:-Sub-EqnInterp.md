@@ -1,7 +1,7 @@
 ## SQUID 2.50 Sub: EqnInterp 
 _[The following is a generalised function, used and reused by SQUID 2.50 on many different occasions during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
 
-The function takes a text-string written as an 'Excel-formatted' equation, including a prescribed format for referencing 'ratios of interest' (square brackets surrounding double-quotes: e.g. ["206/270"] if the specified equation intends to make use of that ratio). It then calculates **EITHER** the error-weighted linear regression of Dodson-interpolated nuclide ratios (or Task equations) vs time, with the regression-error calculated at analysis midtime **OR** the error-weighted mean of Dodson-interpolated nuclide ratios (or Task equations) and its error, independent of time.     
+The function takes a text-string written as an 'Excel-formatted' equation, including a prescribed format for referencing 'ratios of interest' (square brackets surrounding double-quotes: e.g. ["206/270"] if the specified equation intends to make use of that ratio). It then calculates **EITHER** the error-weighted linear regression of Dodson-interpolated nuclide ratios (or Task equations) vs time, with the regression-error calculated at analysis midtime **OR** the error-weighted mean of Dodson-interpolated nuclide ratios (or Task equations) and its error, independent of time.  The function is intended specifically for use in 'Excel-formatted' equations which **DO** utilise one or more 'ratios of interest': ordinary Excel equations that do not reference any 'ratio of interest' are handled elsewhere.   
   
 Note that in **BOTH** cases, the error-weighting relates solely to the y-errors (x-errors associated with timestamps, if applicable, are assumed zero throughout), and that in **BOTH** cases, the calculations use index-adjacent ratio error-correlations as described by Ludwig (2009; http://dx.doi.org/10.1016/j.chemgeo.2009.07.004). Much of the process is similar to that outlined in Step 4 (and many of the same subroutines are reused), but with modifications to reflect the potential for multiple 'ratios of interest' to be used in the text-string equation. The EqnInterp subroutine also uses an 'all-purpose' approximation of the index-adjacent ratio error-correlations, again to deal with the potential for multiple 'ratios of interest'.  
   
@@ -12,9 +12,11 @@ Once the value, its error, and its MSWD and probability of fit have been determi
 EqnInterp(Formula, EqNum, MeanEq, EqValFerr, SqrMinMSWD, WLrej, NoRatSht)  
   
 ### Mandatory variables  
-**Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/270"] when the isotopic ratio 206/270 is included in the equation).  
+**Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/238"] when the isotopic ratio 206/238 is included in the equation). In our initial example, this string will be simply:
   
-**EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1, and then 1 to 50, with the negative indices corresponding to specific 'special equations' (-4 = expression for element concentration [U only, no option for Th in the initial 2016-17 SQUID replication]; -3 = expression for 232Th/238U [if not evaluated directly via dual calibration, and we are not dealing with the dual-calibration case during the initial 2016-17 SQUID replication]; -2 = expression for 208Pb/232Th if evaluated directly via calibration [not applicable in the initial 2016-17 SQUID replication]; -1 = expression for 206Pb/238U [mandatory in the initial 2016-17 SQUID replication]). Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations.  
+    ={"206/270"]  
+  
+**EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1, and then 1 to 50, with the negative indices corresponding to specific 'special equations' (-4 = expression for element concentration [U only, no option for Th in the initial 2016-17 SQUID replication]; -3 = expression for 232Th/238U [if not evaluated directly via dual calibration, and we are not dealing with the dual-calibration case during the initial 2016-17 SQUID replication]; -2 = expression for 208Pb/232Th if evaluated directly via calibration [not applicable in the initial 2016-17 SQUID replication]; -1 = expression for 206Pb/238U [mandatory in the initial 2016-17 SQUID replication]). Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations. In our initial example, EqNum = -1 because the equation we are evaluating happens to be a 206Pb/238U calibration equation.  
   
 **MeanEq**: The calculated 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time), as an output.  
   
@@ -41,48 +43,96 @@ i, NumRatPks, InterpEqCt, NumPksInclDupes, NumRej, sIndx, ScanNum, RatNum, Total
 **Values of type Double**  
 InterpTime, InterpTimeSpan, PkFractErr, ScanPkCts, TotRatTime, RedPk1Ht, RedPk2Ht, NetPkCps, EqValTmp, EqFerr, MSWD, PkF1, PkF2, PkTdelt, MidTime, Intercept, SigmaIntercept, CovSlopeInter, MeanTime, MeanEqSig, Slope, SigmaSlope, Probfit, FractInterpTime, FractLessInterpTime  
     
-**Vector of length N (addressed 1 to N) comprising values of type Boolean)**  
-Rej 
+**Vector of length Nspecies (addressed [1 to Nspecies], with Nspecies defined in Step 2) comprising values of type Double**  
+PkFSig  
   
-**Vectors of length N (addressed 1 to N) comprising values of type Double**  
-x1, x2, y1, y2, SigmaY  
-  
-**Vectors of length N + 1 (addressed 0 to N) comprising values of type Double**  
-InterW, SigmaInterW, MswdW, Prob, ProbW, SlopeW, SigmaSlopeW, CovSlopeInterW  
-  
-**Arrays of size N x N (addressed [1 to N, 1 to N]) comprising values of type Double**  
-SigRho1, SigRho2  
-  
+**Arrays of size Nscans x Nspecies (addressed [1 to Nscans, 1 to Nspecies], with Nscans defined in Step 2) comprising values of type Double**
+ReducedPkHt#(), ReducedPkHtFerr#()  
+
+**Other arrays of size specified below, comprising values of type Double**  
+PkInterp, PkInterpFerr, SigRho, EqVal, EqTime, AbsErr, FractErr  
+     
 ***  
 ### 'Entry test'  
-In theory, WtdLinCorr should never be invoked unless N > 1. But in addition to this, Ludwig specified that linear regression to analysis midtime calculation is not permitted if N < 4, regardless of what is specified in the user-preferences (i.e. if the user has requested linear regression to analysis midtime, but N = 2 or 3, then the calculation is performed as error-weighted average instead). These scenarios are best handled by logic preceding the call of WtdLinCorr (and that is indeed how the code continues immediately beyond the current extent of my documented Step 3), but the WtdLinCorr routine itself contains a check, as a (theoretically obsolete) backup.  
+EqnInterp is intended specifically for the evaluation of 'Excel-formatted' equations that *DO** invoke at least one 'ratio of interest' as part of their formulation. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each equation, EqnRats contains an integer value corresponding to the **total** number of 'ratios of interest' invoked in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). If the equation is of the 'ordinary Excel' variety (i.e. no 'ratio of interest' invoked), then EqnInterp should not be used. The code also contains a check that Nscans >= 1:    
   
-    If (Avg1LinRegr2 = 1 and N < 2) Or (AvgLinRegr2 = 2 and N < 4) Then
-      --[error-message: Not enough data-points for requested calculation]    
+    TotalNumRatios = EqnRats[EqNum]  --in our initial example, TotalNumRatios = 1
+      
+    If (TotalNumRatios = 0 Or Nscans < 1)  
+      MeanEq = _[SQUID error-value]_  
       Exit Sub  
-    End If  
+    End If   
   
-### WtdLinCorr
-The first step is to define the LinReg Boolean, and to select the threshold value of MswdRatToler (which is the factor by which MSWD must improve following the deletion of a point, for that deletion to be considered a valid improvement to the data). For LinReg:
+### EqnInterp
+Once a positive value for TotalNumRatios has been established, it is doubled to defined the total number of 'ratio-peaks'. The next step is to define how many double-interpolated values there will be (i.e. 1 when Nscans = 1, and (Nscans - 1) when Nscans > 1):
   
-    Bad = False  
+    NumRatPks = 2 * TotalNumRatios    
+    Indx = Nscans - 1  
     
-    If Avg1LinRegr = 2
-      LinReg = True
-    Else
-      LinReg = False  
-    End If  
+    If Nscans = 1
+      Singlescan = TRUE  
+      sIndx = 1
+    Else  
+      Singlescan = FALSE  
+      sIndx = Indx
+    End If
   
 _(I know that code-blocks like this are significantly more long-winded than necessary, but I am keen to keep my documentation of the code as explicit and human-readable as possible, particularly with respect to Booleans. Ludwig made extensive use of abbreviated, implicit syntax for Booleans, and the result is that sections of the VBA code are very difficult to understand, particularly in combination with logic tests.)_  
-
-The candidate values for MswdRatToler are hard-wired (see MswdRatList below), with the selected value dependent on N and (for N values at the lower end of the range) Avg1LinRegr2, as follows: 
+    
+With sIndx defined, the sizes of some arrays can now be defined accordingly:
   
-    If N > 7  
-      MswdRatToler = 0.3  
-    Else  
-      MswdRatList = [0, 0.1, 0.15, 0.2, 0.2, 0.25]  
-      MswdRatToler = MswdRatList[N - Avg1LinRegr2]
-    End If  
+    ReDim PkInterpFerr[1 To sIndx, 1 To Nspecies], PkInterp[1 To sIndx, 1 To Nspecies]
+  
+The next step is to convert SBM peak-heights, calculate uncertainties, and assign 'working' peak-heights ("ReducedPkHt") values to both SBM-normalised data and data not normalised to SBM.  
+
+In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 2, with one row for each equation defined for the Task, and one column for each occurrence of a 'ratio of interest' used in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). The third dimension of the array corresponds to numerators when 1, and denominators when 2. All values within this array are integers, corresponding to the indices of the numerators and denominators (within the list [1 to Nspecies]: see text at the beginning of Step 3 for a reminder):   
+  
+    For RatNum = 1 To TotalNumRatios --in our initial example, TotalNumRatios = 1   
+      
+      For ScanNum = 1 To Nscans
+        
+        For Num1Denom2 = Numer To Denom   
+          PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]  
+          --note that PkOrder = 4 for numerator 206, and 10 for denominator 270  
+
+          If PkOrder > 0
+            NetPkCps = PkNetCps[ScanNum, PkOrder] --note that PkNetCps comes from Step 2!
+    
+            If NetPkCps = _[SQUID error-value]_  
+              ReducedPkHt[ScanNum, PkOrder] = _[SQUID error-value]_  
+              Exit For
+            End If
+        
+            ScanPkCts = NetPkCps * count_time_sec[PkOrder] --counts for this scan
+        
+            If ScanPkCts <= 0 And ScanPkCts > 16 --verbatim, seems nonsensical
+              ReducedPkHt[ScanNum, PkOrder] = _[SQUID error-value]_
+              Exit For
+            End If
+        
+            If SBMCps[ScanNum, PkOrder] <= 0 --note that SBMCps comes from Step 2!
+              SbmNorm = FALSE  --this looks universal, no recourse to reset to TRUE later
+            End If
+        
+            If SbmNorm = TRUE --Normalise to SBM counts for the on-peak time
+              ScanPkCts = ScanPkCts / SBMCps[ScanNum, PkOrder]
+            End If
+        
+            PkFractErr = PkFerr[ScanNum, PkOrder] --note that PkFerr comes from Step 2!
+        
+            If SbmNorm = TRUE  
+              PkFractErr = sqrt( PkFractErr ^ 2 + 
+                                 1 / pdaSBMcps[ScanNum, PkOrder] / count_time_sec[PkOrder] )  
+            End If
+        
+            ReducedPkHt[ScanNum, PkOrder] = ScanPkCts / count_time_sec[PkOrder]
+            ReducedPkHtFerr[ScanNum, PkOrder] = PkFractErr
+          End If
+        Next Num1Denom2
+        
+      Next ScanNum
+  
+    Next RatNum   
   
 Next, establish the maximum number of rejections permitted from the set of Dodson-interpolated values, as a function of both the number of values and the type of calulcation desired. The VBA code verbatim is:
   
