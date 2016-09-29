@@ -31,9 +31,6 @@ EqnInterp(Formula, EqNum, MeanEq, EqValFerr, SqrMinMSWD, WLrej, NoRatSht)
   
 ***  
 ### Definition of variables  
-**Constants**  
-Numer = 1, Denom = 2    
-  
 **Values of type Boolean**  
 IsPkOrder, Bad, Singlescan    
   
@@ -46,8 +43,8 @@ InterpTime, InterpTimeSpan, PkFractErr, ScanPkCts, TotRatTime, RedPk1Ht, RedPk2H
 **Vector of length Nspecies (addressed [1 to Nspecies], with Nspecies defined in Step 2) comprising values of type Double**  
 PkFSig  
   
-**Arrays of size Nscans x Nspecies (addressed [1 to Nscans, 1 to Nspecies], with Nscans defined in Step 2) comprising values of type Double**
-ReducedPkHt#(), ReducedPkHtFerr#()  
+**Arrays of size Nscans x Nspecies (addressed [1 to Nscans, 1 to Nspecies], with Nscans defined in Step 2) comprising values of type Double**  
+ReducedPkHt, ReducedPkHtFerr    
 
 **Other arrays of size specified below, comprising values of type Double**  
 PkInterp, PkInterpFerr, SigRho, EqVal, EqTime, AbsErr, FractErr  
@@ -91,7 +88,7 @@ In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 
       
       For ScanNum = 1 To Nscans
         
-        For Num1Denom2 = Numer To Denom   
+        For Num1Denom2 = 1 To 2   
           PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]  
           --note that PkOrder = 4 for numerator 206, and 10 for denominator 270  
 
@@ -122,7 +119,7 @@ In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 
         
             If SbmNorm = TRUE  
               PkFractErr = sqrt( PkFractErr ^ 2 + 
-                                 1 / pdaSBMcps[ScanNum, PkOrder] / count_time_sec[PkOrder] )  
+                             1 / pdaSBMcps[ScanNum, PkOrder] / count_time_sec[PkOrder] )  
             End If
         
             ReducedPkHt[ScanNum, PkOrder] = ScanPkCts / count_time_sec[PkOrder]
@@ -134,9 +131,82 @@ In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 
   
     Next RatNum   
   
-Next, establish the maximum number of rejections permitted from the set of Dodson-interpolated values, as a function of both the number of values and the type of calulcation desired. The VBA code verbatim is:
+The next step is to calculate the time of interpolation (if needed), followed by the interpolated peak-heights:
   
-    MaxRej = 1 + (N - Avg1LinRegr2) \ 8  
+    For ScanNum = 1 To sIndx
+  
+      If Singlescan = FALSE  
+        InterpTimeSpan = 0
+    
+        For RatNum = 1 To TotalNumRatios --calculate mean time of interpolation  
+    
+          For Num1Denom2 = 1 To 2
+            PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]  
+    
+            If PkOrder > 0  
+              InterpTimeSpan = InterpTimeSpan + time_stamp_sec[ScanNum, PkOrder]
+                           + time_stamp_sec[1 + ScanNum, PkOrder]  
+            End If  
+          Next Num1Denom2
+      
+        Next RatNum
+    
+        InterpTime = InterpTimeSpan / NumRatPks / 2 --time of interpolation
+      End If
+      
+      For RatNum = 1 To TotalNumRatios --calculate the interpolated peak-heights  
+  
+        For Num1Denom2 = 1 To 2
+          PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]
+      
+          If PkOrder > 0  
+      
+            If Singlescan = FALSE  
+              PkInterp[ScanNum, PkOrder] = _[SQUID error-value]_ --verbatim, but why??
+              PkTdelt = time_stamp_sec[1 + ScanNum, PkOrder] - time_stamp_sec[ScanNum, PkOrder]  
+    
+              If PkTdelt <= 0  
+                GoTo [Bailout 1]  
+              End If  
+     
+              FractInterpTime = (InterpTime - time_stamp_sec[ScanNum, PkOrder]) / PkTdelt
+              FractLessInterpTime = 1 - FractInterpTime
+              RedPk2Ht = ReducedPkHt[1 + ScanNum, PkOrder]
+            End If
+        
+            RedPk1Ht = ReducedPkHt[ScanNum, PkOrder]  
+    
+            If RedPk1Ht = _[SQUID error-value]_ Or RedPk2Ht = _[SQUID error-value]_  
+              GoTo [Bailout 1]  
+            End If  
+    
+            PkF1 = ReducedPkHtFerr[ScanNum, PkOrder]  
+        
+            If Singlescan = TRUE  
+              PkInterp[ScanNum, PkOrder] = RedPk1Ht
+              PkInterpFerr[ScanNum, PkOrder] = PkF1
+            Else
+              PkInterp[ScanNum, PkOrder] = (FractLessInterpTime * RedPk1Ht) +  
+                                           (FractInterpTime * RedPk2Ht)
+              PkF2 = ReducedPkHtFerr[1 + ScanNum, PkOrder]
+              PkInterpFerr[ScanNum, PkOrder] = sqrt( (FractLessInterpTime * PkF1) ^ 2 +  
+                                                     (FractInterpTime * PkF2) ^ 2 )  
+            End If
+        
+          End If
+      
+        Next Num1Denom2  
+    
+      Next RatNum  
+    
+    Bailout 1:
+    
+    Next ScanNum
+
+
+
+
+
   
 In Visual Basic, it seems that this final term is defined as a division that yields an integer result, with any remainder discarded (https://msdn.microsoft.com/en-us/library/0e16fywh.aspx), i.e.  
   
