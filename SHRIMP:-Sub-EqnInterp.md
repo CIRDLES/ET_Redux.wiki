@@ -203,6 +203,81 @@ The next step is to calculate the time of interpolation (if needed), followed by
     Bailout 1:
     
     Next ScanNum
+  
+The next step is to evaluate the equation ('FormulaEval', documented separately), and approximate the uncertainties:  
+  
+    InterpEqCt = 0
+
+    For ScanNum = 1 To sIndx
+      FormulaEval Formula, EqNum, ScanNum, PkInterp, PkInterpFerr, EqValTmp, EqFerr  
+      --to be described and documented separately
+      
+      If (EqFerr > 0 And EqValTmp <> _[SQUID error-value]_)  --very long 'if'
+        InterpEqCt = InterpEqCt + 1  
+        --define and redefine the following vectors, preserving their contents:
+        ReDim Preserve EqVal[1 To InterpEqCt], FractErr[1 To InterpEqCt],  
+        AbsErr[1 To InterpEqCt], EqTime[1 To InterpEqCt] 
+               
+        EqVal[InterpEqCt] = EqValTmp
+    
+        --Ludwig describes the following as 'a kluge to approximate effect of interpolation  
+        --combining peaks'. On 2 April 2010, he commented out the following line:  
+        --If piNscans > 2 And Not Singlescan Then EqFerr = EqFerr * 1.2  
+    
+        AbsErr[InterpEqCt] = Abs(EqFerr * EqValTmp)
+        FractErr[InterpEqCt] = EqFerr
+    
+        If AbsErr[InterpEqCt] = 0  
+          AbsErr[InterpEqCt] = 1E-32
+          FractErr[InterpEqCt] = 1E-32
+        End If
+    
+        NumPksInclDupes = 0  
+        TotRatTime = 0
+    
+        For UndupedPk = 1 To NoDupePkN[EqNum]
+        --NoDupePkN is (I believe) a vector array with length equal to the total  
+        --number of equations defined for the Task, and for each equation, NoDupePkN  
+        --contains an integer value corresponding to the number of *distinct* species    
+        --used in the 'ratios of interest' invoked in the equation.  
+      
+          PkOrder = EqPkUndupeOrd[EqNum, UndupedPk]  
+          --EqPkUndupeOrd is analogous to EqPkOrd, but with duplicates removed.
+          IsPkOrder = FALSE  
+        
+          For RatNum = 1 To TotalNumRatios
+        
+            For Num1Denom2 = 1 To 2
+          
+              If EqPkOrd[EqNum, RatNum, Num1Denom2] = PkOrder  
+                TotRatTime = TotRatTime + time_stamp_sec[ScanNum, PkOrder]
+                NumPksInclDupes = NumPksInclDupes + 1  
+               
+                If Singlescan = FALSE  
+                  TotRatTime = TotRatTime + time_stamp_sec[1 + ScanNum, PkOrder]
+                  NumPksInclDupes = NumPksInclDupes + 1
+                End If
+              
+                IsPkOrder = TRUE  
+                Exit For --verbatim, but not sure why?
+              End If
+          
+            Next Num1Denom2
+        
+            If IsPkOrder = TRUE  
+              Exit For  
+            End If  
+         
+          Next RatNum
+      
+        Next UndupedPk  
+      
+        EqTime[InterpEqCt] = TotRatTime / NumPksInclDupes
+      End If
+    
+    Bailout 3: --doesn't seem to be used, could probably be deleted
+    Next ScanNum
+
 
 
 
