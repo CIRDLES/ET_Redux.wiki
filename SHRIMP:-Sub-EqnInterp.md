@@ -108,7 +108,7 @@ In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 
             End If
         
             If SBMCps[ScanNum, PkOrder] <= 0 --note that SBMCps comes from Step 2!
-              SbmNorm = FALSE  --this looks universal, no recourse to reset to TRUE later
+              SbmNorm = FALSE  --looks universal, no recourse to reset to TRUE later?
             End If
         
             If SbmNorm = TRUE --Normalise to SBM counts for the on-peak time
@@ -119,7 +119,7 @@ In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 
         
             If SbmNorm = TRUE  
               PkFractErr = sqrt( PkFractErr ^ 2 + 
-                             1 / pdaSBMcps[ScanNum, PkOrder] / count_time_sec[PkOrder] )  
+                             1 / SBMCps[ScanNum, PkOrder] / count_time_sec[PkOrder] )  
             End If
         
             ReducedPkHt[ScanNum, PkOrder] = ScanPkCts / count_time_sec[PkOrder]
@@ -163,7 +163,8 @@ The next step is to calculate the time of interpolation (if needed), followed by
       
             If Singlescan = FALSE  
               PkInterp[ScanNum, PkOrder] = _[SQUID error-value]_ --verbatim, but why??
-              PkTdelt = time_stamp_sec[1 + ScanNum, PkOrder] - time_stamp_sec[ScanNum, PkOrder]  
+              PkTdelt = time_stamp_sec[1 + ScanNum, PkOrder] -  
+                         time_stamp_sec[ScanNum, PkOrder]  
     
               If PkTdelt <= 0  
                 GoTo [Bailout 1]  
