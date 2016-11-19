@@ -1,13 +1,20 @@
 ## SQUID 2.50 Sub: FormulaEval 
-_[The following is a generalised function, used and reused by SQUID 2.50 on many different occasions during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
+_[The following is a generalised subroutine, called within Sub EqnInterp by SQUID 2.50 with respect to several different equations during a 'typical' data-reduction. As such, the inputs and outputs of the subroutine have generalised names. The identities of the specific inputs and outputs are defined when the subroutine is called.]_
 
-The function takes a text-string written as an 'Excel-formatted' equation, including a prescribed format for referencing 'ratios of interest' (square brackets surrounding double-quotes: e.g. ["206/270"] if the specified equation intends to make use of that ratio). This algebraic expression is then evaluated **numerically**, with the Value obtained by re-interpolating the Dodson-interpolated values of each of the constituent isotopic ratios to the time-stamp corresponding to the grand mean of all the isotopic ratios involved in the equation. But of broader interest to the SHRIMP community is the generation of an associated fractional Error (expressed to users as a percentage), derived by perturbing in turn each of the fractional error of the individual (unduplicated) peak-heights used in the equation. The arithmetic of this peak-perturbation process has never previously been elucidated publicly.  
+The subroutine takes a text-string written as an 'Excel-formatted' equation, including a prescribed format for referencing 'ratios of interest' (square brackets surrounding double-quotes: e.g. ["206/270"] if the specified equation intends to make use of that ratio). This algebraic expression is then evaluated **numerically**, with the Value obtained by re-interpolating the Dodson-interpolated values of each of the constituent isotopic ratios to the time-stamp corresponding to the grand mean of all the isotopic ratios involved in the equation. But of broader interest to the SHRIMP community is the generation of an associated fractional Error (expressed to users as a percentage), derived by perturbing in turn each of the fractional error of the individual (unduplicated) peak-heights used in the equation. The arithmetic of this peak-perturbation process has never previously been elucidated publicly.  
+  
+Note that this routine appears within the 'WorksheetUtils' group of modules in SQUID, and much of its workings are specific and peculiar to Excel and VBA. To a significant extent, I have documented this code anyway, to try and give a sense of the behaviour that might require replication in Java. However, where the VBA code invokes additional subroutines and functions that are complex and (in my view) peripheral to what we are trying to do, I have skipped over them. These 'skip-overs' are flagged at each occurrence in the explanation below, so that they can be pursued and documented in future should it be necessary. In the meantime, note that the next effect is 'messiness' relating to apparently-unused variables: you won't know whether they are genuinely obsolete, or just 'skipped over' in my treatment below. 
   
 ### Usage  
   
-FormulaEval(Formula, EqNum, ScanNum, PkHts, PkHtFerr, NumericRes, NumericFerr)
+FormulaEval(Formula, EqNum, ScanNum, PkInterp, PkInterpFerr, EqValTmp, EqFerr)
 ' PkHts() and PkHtFerr() must be indexed in order of scanning
 ' Evaluate numerically an algebraic expression
+-- input PkHts replaced by PkInterp  
+-- input PkHtFerr replaced by PkInterpFerr  
+-- output NumericRes replaced by EqValTmp  
+-- output NumericFerr replaced by EqFerr  
+
 Const DeltMult = 1.0001, Numerator = 1, Denominator = 2
 
 Dim MTcell As Boolean, GotUnduped As Boolean, b As Boolean, ErColRef() As Boolean
@@ -20,21 +27,38 @@ Dim tA As Variant, tB As Variant, tc As Variant, TD As Variant, NumRes As Varian
 Dim TestCell As Range, RatCt%
   
 ### Mandatory variables  
-**Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/238"] when the isotopic ratio 206/238 is included in the equation). In our initial example, this string will be simply:
+**Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/238"] when the isotopic ratio 206/238 is included in the equation). Specific examples of text-strings representing Excel-format equations to be evaluated via FormulaEval include:
   
-    =["206/270"]  
+    =ln(["254/238"])  
+    =ln(["206/238"])  
+    =["206/238"]/["254/238"]^2
+    =["238/196"]/["254/238"]^0.66  
+    =(0.03446*["254/238"]+0.868)*["248/254"]
   
-**EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1, and then 1 to 50, with the negative indices corresponding to specific 'special equations' (-4 = expression for element concentration [U only, no option for Th in the initial 2016-17 SQUID replication]; -3 = expression for 232Th/238U [if not evaluated directly via dual calibration, and we are not dealing with the dual-calibration case during the initial 2016-17 SQUID replication]; -2 = expression for 208Pb/232Th if evaluated directly via calibration [not applicable in the initial 2016-17 SQUID replication]; -1 = expression for 206Pb/238U [mandatory in the initial 2016-17 SQUID replication]). Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations. In our initial example, EqNum = -1 because the equation we are evaluating happens to be a 206Pb/238U calibration equation.  
+**EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1 ('Special U-Pb equations'), and then 1 to 50 ('General equations'), as per the originating subroutine EqnInterp. Negative indices corresponding to specific 'Special U-Pb equations' as follows:  
   
-**ScanNum**: Integer defining the index-number of the scan (for use in addressing the arrays PkHts and PkHtFerr), as an input.  
+-4 = expression for element concentration (optional, and our initial 2016-17 SQUID replication caters for U only, with no option for Th);  
+-3 = expression for 232Th/238U (optional, although this is the only way 232Th/238U can be defined in our initial 2016-17 SQUID replication, because we will not be covering dual 206Pb/238U-208Pb/232Th calibration in the initial instance);  
+-2 = expression for 208Pb/232Th if evaluated directly via calibration (this equation is not applicable in our initial 2016-17 SQUID replication);  
+-1 = expression for 206Pb/238U (mandatory in our initial 2016-17 SQUID replication).  
   
-**MeanEq**: The calculated 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time), as an output.  
+Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations. For context, the five specific examples above are re-cited below with their real EqNum values:  
   
-**EqValFerr**: The calculated 1-sigma fractional error of the MeanEq value, as an output.  
+    =ln(["254/238"]) has EqNum = 1  
+    =ln(["206/238"]) has EqNum = 2  
+    =["206/238"]/["254/238"]^2 has EqNum = -1
+    =["238/196"]/["254/238"]^0.66 has EqNum = -4  
+    =(0.03446*["254/238"]+0.868)*["248/254"] has EqNum = -3
+   
+**ScanNum**: Integer between 1 and sIndx (as defined in the originating subroutine EqnInterp), defining the index-number of the scan (for use in addressing the associated arrays PkInterp and PkInterpFerr), as an input.  
   
-**SqrMinMSWD**: The calculated Mean Square of Weighted Deviates associated with the Intercept, as an output.  
+**PkInterp**: Array of size sIndx x Nspecies (addressed [1 to sIndx, 1 to Nspecies]), as defined by the originating subroutine EqnInterp, corresponding to interpolated ion-count peak-height values (counts/second), as an input.   
   
-**WLrej**: Integer (= 0 at start of each equation and each analysis) incremented each time a valid rejection is identified.  
+**PkInterpFerr**: Array of size sIndx x Nspecies (addressed [1 to sIndx, 1 to Nspecies]), as defined by the originating subroutine EqnInterp, corresponding to the fractional errors of the interpolated ion-count peak-height values (counts/second), as an input.  
+  
+**EqValTmp**: The scan-specific calculated value of the numerically-evaluated algebraic expression, as an output.  
+  
+**EqFerr**: The scan-specific calculated 1-sigma fractional error of EqValTmp, as an output.  
   
 ***  
 ### Definition of variables  
