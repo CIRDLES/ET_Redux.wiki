@@ -62,318 +62,159 @@ Positive EqNum values refer to the 'Index' numbers used in the user-defined Task
   
 ***  
 ### Definition of variables  
+Const DeltMult = 1.0001, Numerator = 1, Denominator = 2
+
+Dim MTcell As Boolean, GotUnduped As Boolean, b As Boolean, ErColRef() As Boolean
+Dim PertF$, LastPertEq$, f0$, PertEq$, s$, tmp$, Form$, tForm$, IsEq As Boolean
+Dim Numer$(), Denom$(), ErColRefAddr$(), EqRef$, RefEqNum%, CellAddr$
+Dim UnDupPkOrd%, q%, PkOrd%, RatNum%, NdpPk%, MaxConsts%
+Dim fDelt#, fVar#, PertVal#, RatVal#(50), Num#(), Den#(), PratVal#()
+Dim j%, k%, VarLen%, d1%, d2%, Col1%, Col2%, nt%, Rct%, Nr%, Nrt%, Nrn%
+Dim tA As Variant, tB As Variant, tc As Variant, TD As Variant, NumRes As Variant
+Dim TestCell As Range, RatCt%  
 **Values of type Boolean**  
-IsPkOrder, Bad, Singlescan    
+b, GotUnduped, IsEq, MTcell    
   
 **Values of type Integer**  
-i, NumRatPks, InterpEqCt, NumPksInclDupes, NumRej, sIndx, ScanNum, RatNum, TotalNumRatios, Indx, Num1Denom2, PkOrder, UndupedPk  
+Col1, Col2, d1, d2, j, k, MaxConsts, NdpPk, Nr, Nrn, Nrt, nt, PkOrd, q, RatCt, RatNum, Rct, RefEqNum, UndupPkOrd, VarLen  
+  
+**Values of type String**  
+CellAddr, EqRef, f0, Form, LastPertEq, PertEq, PertF, s, tForm, tmp 
   
 **Values of type Double**  
-InterpTime, InterpTimeSpan, PkFractErr, ScanPkCts, TotRatTime, RedPk1Ht, RedPk2Ht, NetPkCps, EqValTmp, EqFerr, MSWD, PkF1, PkF2, PkTdelt, MidTime, Intercept, SigmaIntercept, CovSlopeInter, MeanTime, MeanEqSig, Slope, SigmaSlope, Probfit, FractInterpTime, FractLessInterpTime  
+fDelt, fVar, PertVal  
     
-**Vector of length Nspecies (addressed [1 to Nspecies], with Nspecies defined in Step 2) comprising values of type Double**  
-PkFSig  
-  
-**Arrays of size Nscans x Nspecies (addressed [1 to Nscans, 1 to Nspecies], with Nscans defined in Step 2) comprising values of type Double**  
-ReducedPkHt, ReducedPkHtFerr    
+**Arrays comprising values of type Boolean**  
+ErColRef  
+BypassEmptyCell[-4 to 99] as Static, which apparently means that this particular local variable is to continue to exist (and retain its latest value) after termination of the procedure in which it is declared (https://msdn.microsoft.com/en-us/library/z2cty7t8.aspx).
+      
+**Arrays comprising values of type String**  
+Denom, ErColRefAddr, Numer, Rat (I have added 'Rat' here as Ludwig seems not to have declared it specifically) 
+   
+**Arrays comprising values of type Double**  
+Num, Den, PratVal, RatVal[50]    
 
-**Other arrays of size specified below, comprising values of type Double**  
-PkInterp, PkInterpFerr, SigRho, EqVal, EqTime, AbsErr, FractErr  
+**Variables of type Variant**  
+NumRes, tA, tB, tc, TD  
      
 ***  
-### 'Entry test'  
-EqnInterp is intended specifically for the evaluation of 'Excel-formatted' equations that *DO** invoke at least one 'ratio of interest' as part of their formulation. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each equation, EqnRats contains an integer value corresponding to the **total** number of 'ratios of interest' invoked in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). If the equation is of the 'ordinary Excel' variety (i.e. no 'ratio of interest' invoked), then EqnInterp should not be used. The code also contains a check that Nscans >= 1:    
+### FormulaEval
+FormulaEval starts with a subroutine aimed at finding any Named Excel cell-ranges which have been "mistakenly" enclosed inside the delimiters ["RangeName"]. But I am uncertain what Ludwig means by mistakenly, and this seems a sufficiently Excel-specific quirk that it can probably be ignored, at least to begin with. I have included the call, for completeness:
   
-    TotalNumRatios = EqnRats[EqNum]  --in our initial example, TotalNumRatios = 1
+    f0 = Formula  
       
-    If (TotalNumRatios = 0 Or Nscans < 1)  
-      MeanEq = _[SQUID error-value]_  
-      Exit Sub  
-    End If   
+    --StripBracketedRangeNames f0, Nrn  
+      
+    --Formula = f0  
   
-### EqnInterp
-Once a positive value for TotalNumRatios has been established, it is doubled to defined the total number of 'ratio-peaks'. The next step is to define how many double-interpolated values there will be (i.e. 1 when Nscans = 1, and (Nscans - 1) when Nscans > 1):
+The next step is to audit the equation of interest, to see how many ratios it contains in total (i.e. counting all duplicates of a ratio in an expression, I think). As far as I can tell, there are two main types of 'bracketed' expression:  
+(1) isotope ratios, which can be specified either literally (e.g. ["206/238"] as per all of our documentation thus far) or via index (e.g. [d] where ratio [d] in the related Task window is specified as 206/238), and  
+(2) 'non'-isotope ratios, which span (a) equation-indexes (i.e. the output of foregoing equations used in subsequent equations), (b) Named cell-ranges in Excel, which include, but are not restricted to, 'literal' equation-indexes, and (c) data-column headings used elsewhere in SQUID's output.
   
-    NumRatPks = 2 * TotalNumRatios    
-    Indx = Nscans - 1  
+So counting the cited ratios is a two-step process. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each those equations, EqnRats contains an integer value corresponding to the number of isotope ratios (i.e. type (1) above). I believe that NeqnTerms is the analogous vector array counting instead the number of equation-indexes, Named cell-ranges in Excel, and data-column headings (i.e. type (2) above). Note that, at least to begin with, nt = 0 for all of the example equations:
+  
+    Nr = EqnRats[EqNum]  --number of isotope ratios used (1 or 2 in my examples)  
+    nt = NeqnTerms[EqNum] --number of equation-indices/Named ranges/column-headers used (0 in my examples)  
+    Nrt = Nr + nt  
+  
+The value of Nrt defines most of the arrays which are vectors of length Nrt (each addressed [1 to Nrt]):  
     
-    If Nscans = 1
-      Singlescan = TRUE  
-      sIndx = 1
-    Else  
-      Singlescan = FALSE  
-      sIndx = Indx
-    End If
+    ReDim Num[1 To Nrt], Den[1 To Nrt], PratVal[1 To Nrt] --Double  
+    ReDim Numer[1 To Nrt], Denom[1 To Nrt], Rat[1 To Nrt], ErColRefAddr[1 To Nrt] --String  
+    ReDim ErColRef[1 To Nrt] --Boolean  
+      
+    EqValTmp = 0  
+    EqFerr = 0  
+    RatCt = 0
   
-_(I know that code-blocks like this are significantly more long-winded than necessary, but I am keen to keep my documentation of the code as explicit and human-readable as possible, particularly with respect to Booleans. Ludwig made extensive use of abbreviated, implicit syntax for Booleans, and the result is that sections of the VBA code are very difficult to understand, particularly in combination with logic tests.)_  
+Next comes a long 'For' loop identifying the positions of the delimiters in the strings, and their nature. Note in the code-block below, the following string constants ('sc') are used:  
+  
+    scBrQL to represent the character-pair [" --(i.e.'bracket quote left')  
+    scBrQR to represent the character-pair "] --(i.e.'bracket quote right')  
+    scPm to represent the character ± --(i.e. 'plus-minus')  
     
-With sIndx defined, the sizes of some arrays can now be defined accordingly:
+scBrQL and scBrQR cannot be defined explicitly because the double-quote character is used independently to define string limits.  
   
-    ReDim PkInterpFerr[1 To sIndx, 1 To Nspecies], PkInterp[1 To sIndx, 1 To Nspecies]
+BrakType[RatNum, EqNum] contains integer values which identify the content-type of each bracketed expression (RatNum) within each equation (EqNum), according to the type of delimiter used. Candidate content-types span the range of types (1) and (2) above. We may not ever cover all of these candidate values: at present, I know that BrakType = 1 everywhere in my five example equations, from which I infer that BrakType = 1 for isotope ratios, and BrakType = {something else} for equation-indexes, Named cell-ranges, and column-headers.  
   
-The next step is to convert SBM peak-heights, calculate uncertainties, and assign 'working' peak-heights ("ReducedPkHt") values to both SBM-normalised data and data not normalised to SBM.  
+Indices for each species in a ratio are then extracted from EqPkOrd, which is a three-dimensional array with a 'depth' of 2, with one row for each equation defined for the Task, and one column for each occurrence of a 'ratio of interest' used in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). The third dimension of the array corresponds to numerators when 1, and denominators when 2. All values within this array are integers, corresponding to the indices of the numerators and denominators (within the list [1 to Nspecies]: see text at the beginning of Step 3 for a reminder).  
 
-In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 2, with one row for each equation defined for the Task, and one column for each occurrence of a 'ratio of interest' used in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). The third dimension of the array corresponds to numerators when 1, and denominators when 2. All values within this array are integers, corresponding to the indices of the numerators and denominators (within the list [1 to Nspecies]: see text at the beginning of Step 3 for a reminder):   
+SqBrakExtract is one of Ludwig's enormous number of string-related utilities, which I really don't want to delve into unless we have no choice. Suffice it to say that it first argument is the formula-string including square-brackets, and its second argument is a modified string with the square brackets removed (but double-quotes retained, I think).  
   
-    For RatNum = 1 To TotalNumRatios --in our initial example, TotalNumRatios = 1   
-      
-      For ScanNum = 1 To Nscans
-        
-        For Num1Denom2 = 1 To 2   
-          PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]  
-          --note that PkOrder = 4 for numerator 206, and 10 for denominator 270  
+Ludwig permits specific reference to error-columns associated with isotope ratios simply by using the plus-minus character ahead of the isotope-ratio citation. For example, to use the %err of ["206/238"] in an equation, a user would write [±"206/238"], and SQUID checks to see whether the first character in the square-bracket-stripped equation is ±, or not, in order to populate the Boolean array ErColRef. (Note that ErColRef = FALSE everywhere in my example equations, so I intend to pass over this if-clause until we have done more work on Task- and Equation-auditing.)  
+  
+Likewise, I intend to initially pass over the Else clause dealing with equation-indexes (IsEq = TRUE, pertaining to the use of prior equation-outputs as subsequent equation-inputs), which is powerful, but not immediately relevant to our arithmetic.  
 
-          If PkOrder > 0
-            NetPkCps = PkNetCps[ScanNum, PkOrder] --note that PkNetCps comes from Step 2!
-    
-            If NetPkCps = _[SQUID error-value]_  
-              ReducedPkHt[ScanNum, PkOrder] = _[SQUID error-value]_  
-              Exit For
-            End If
-        
-            ScanPkCts = NetPkCps * count_time_sec[PkOrder] --counts for this scan
-        
-            If ScanPkCts <= 0 And ScanPkCts > 16 --verbatim, seems nonsensical
-              ReducedPkHt[ScanNum, PkOrder] = _[SQUID error-value]_
-              Exit For
-            End If
-        
-            If SBMCps[ScanNum, PkOrder] <= 0 --note that SBMCps comes from Step 2!
-              SbmNorm = FALSE  --looks universal, no recourse to reset to TRUE later?
-            End If
-        
-            If SbmNorm = TRUE --Normalise to SBM counts for the on-peak time
-              ScanPkCts = ScanPkCts / SBMCps[ScanNum, PkOrder]
-            End If
-        
-            PkFractErr = PkFerr[ScanNum, PkOrder] --note that PkFerr comes from Step 2!
-        
-            If SbmNorm = TRUE  
-              PkFractErr = sqrt( PkFractErr ^ 2 + 
-                             1 / SBMCps[ScanNum, PkOrder] / count_time_sec[PkOrder] )  
-            End If
-        
-            ReducedPkHt[ScanNum, PkOrder] = ScanPkCts / count_time_sec[PkOrder]
-            ReducedPkHtFerr[ScanNum, PkOrder] = PkFractErr
-          End If
-        Next Num1Denom2
-        
-      Next ScanNum
+    For RatNum = 1 To Nrt
+      Col1 = InStr(Formula, scBrQL)  
+      Col2 = InStr(Formula, scBrQR)  
+      d1 = InStr(Formula, "[")  
+      d2 = InStr(Formula, "]")  
   
-    Next RatNum   
-  
-The next step is to calculate the time of interpolation (if needed), followed by the interpolated peak-heights:
-  
-    For ScanNum = 1 To sIndx
-  
-      If Singlescan = FALSE  
-        InterpTimeSpan = 0
-    
-        For RatNum = 1 To TotalNumRatios --calculate mean time of interpolation  
-    
-          For Num1Denom2 = 1 To 2
-            PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]  
-    
-            If PkOrder > 0  
-              InterpTimeSpan = InterpTimeSpan + time_stamp_sec[ScanNum, PkOrder]
-                           + time_stamp_sec[1 + ScanNum, PkOrder]  
-            End If  
-          Next Num1Denom2
-      
-        Next RatNum
-    
-        InterpTime = InterpTimeSpan / NumRatPks / 2 --time of interpolation
-      End If
-      
-      For RatNum = 1 To TotalNumRatios --calculate the interpolated peak-heights  
-  
-        For Num1Denom2 = 1 To 2
-          PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]
-      
-          If PkOrder > 0  
-      
-            If Singlescan = FALSE  
-              PkInterp[ScanNum, PkOrder] = _[SQUID error-value]_ --verbatim, but why??
-              PkTdelt = time_stamp_sec[1 + ScanNum, PkOrder] -  
-                         time_stamp_sec[ScanNum, PkOrder]  
-    
-              If PkTdelt <= 0  
-                GoTo [Bailout 1]  
-              End If  
-     
-              FractInterpTime = (InterpTime - time_stamp_sec[ScanNum, PkOrder]) / PkTdelt
-              FractLessInterpTime = 1 - FractInterpTime
-              RedPk2Ht = ReducedPkHt[1 + ScanNum, PkOrder]
-            End If
+      If BrakType[RatNum, EqNum] = 1 --isotope ratio [type (1) above], main case for consideration  
+        RatCt = 1 + RatCt
+        j = EqPkOrd[EqNum, RatNum, 1] --numerator  
+        k = EqPkOrd[EqNum, RatNum, 2] --denominator  
+        SqBrakExtract Formula, s
         
-            RedPk1Ht = ReducedPkHt[ScanNum, PkOrder]  
-    
-            If RedPk1Ht = _[SQUID error-value]_ Or RedPk2Ht = _[SQUID error-value]_  
-              GoTo [Bailout 1]  
-            End If  
-    
-            PkF1 = ReducedPkHtFerr[ScanNum, PkOrder]  
-        
-            If Singlescan = TRUE  
-              PkInterp[ScanNum, PkOrder] = RedPk1Ht
-              PkInterpFerr[ScanNum, PkOrder] = PkF1
-            Else
-              PkInterp[ScanNum, PkOrder] = (FractLessInterpTime * RedPk1Ht) +  
-                                           (FractInterpTime * RedPk2Ht)
-              PkF2 = ReducedPkHtFerr[1 + ScanNum, PkOrder]
-              PkInterpFerr[ScanNum, PkOrder] = sqrt( (FractLessInterpTime * PkF1) ^ 2 +  
-                                                     (FractInterpTime * PkF2) ^ 2 )  
-            End If
-        
-          End If
-      
-        Next Num1Denom2  
-    
-      Next RatNum  
-    
-    Bailout 1:
-    
-    Next ScanNum
-  
-The next step is to evaluate the equation ('FormulaEval', documented separately), and approximate the uncertainties:  
-  
-    InterpEqCt = 0
-
-    For ScanNum = 1 To sIndx
-      FormulaEval Formula, EqNum, ScanNum, PkInterp, PkInterpFerr, EqValTmp, EqFerr  
-      --to be described and documented separately
-      
-      If (EqFerr > 0 And EqValTmp <> _[SQUID error-value]_)  --very long 'if'
-        InterpEqCt = InterpEqCt + 1  
-        --define and redefine the following vectors, preserving their contents:
-        ReDim Preserve EqVal[1 To InterpEqCt], FractErr[1 To InterpEqCt],  
-        AbsErr[1 To InterpEqCt], EqTime[1 To InterpEqCt] 
-               
-        EqVal[InterpEqCt] = EqValTmp
-    
-        --Ludwig describes the following as 'a kluge to approximate effect of interpolation  
-        --combining peaks'. On 2 April 2010, he commented out the following line:  
-        --If piNscans > 2 And Not Singlescan Then EqFerr = EqFerr * 1.2  
-    
-        AbsErr[InterpEqCt] = Abs(EqFerr * EqValTmp)
-        FractErr[InterpEqCt] = EqFerr
-    
-        If AbsErr[InterpEqCt] = 0  
-          AbsErr[InterpEqCt] = 1E-32
-          FractErr[InterpEqCt] = 1E-32
-        End If
-    
-        NumPksInclDupes = 0  
-        TotRatTime = 0
-    
-        For UndupedPk = 1 To NoDupePkN[EqNum]
-        --NoDupePkN is (I believe) a vector array with length equal to the total  
-        --number of equations defined for the Task, and for each equation, NoDupePkN  
-        --contains an integer value corresponding to the number of *distinct* species    
-        --used in the 'ratios of interest' invoked in the equation.  
-      
-          PkOrder = EqPkUndupeOrd[EqNum, UndupedPk]  
-          --EqPkUndupeOrd is analogous to EqPkOrd, but with duplicates removed.
-          IsPkOrder = FALSE  
-        
-          For RatNum = 1 To TotalNumRatios
-        
-            For Num1Denom2 = 1 To 2
-          
-              If EqPkOrd[EqNum, RatNum, Num1Denom2] = PkOrder  
-                TotRatTime = TotRatTime + time_stamp_sec[ScanNum, PkOrder]
-                NumPksInclDupes = NumPksInclDupes + 1  
-               
-                If Singlescan = FALSE  
-                  TotRatTime = TotRatTime + time_stamp_sec[1 + ScanNum, PkOrder]
-                  NumPksInclDupes = NumPksInclDupes + 1
-                End If
-              
-                IsPkOrder = TRUE  
-                Exit For --verbatim, but not sure why?
-              End If
-          
-            Next Num1Denom2
-        
-            If IsPkOrder = TRUE  
-              Exit For  
-            End If  
-         
-          Next RatNum
-      
-        Next UndupedPk  
-      
-        EqTime[InterpEqCt] = TotRatTime / NumPksInclDupes
-      End If
-    
-    Bailout 3: --doesn't seem to be used, could probably be deleted
-    Next ScanNum
-  
-The final step is to assemble outputs EqTime, EqVal and AbsErr, and to define SigRho as input for the use of subroutine WtdLinCorr and its sub-subroutines:  
-  
-    If InterpEqCt > 0  
-      ReDim Preserve EqTime[InterpEqCt], EqVal[1 To InterpEqCt], AbsErr[1 To InterpEqCt]
-      ReDim SigRho[1 To InterpEqCt, 1 To InterpEqCt]
-
-      For i = 1 To InterpEqCt
-        SigRho[i, i] = AbsErr[i]
-    
-        If i > 1 --Approximate kluge for correlation coefficients
-          SigRho[i, i - 1] = 0.25  
-          SigRho[i - 1, i] = 0.25  
+        If Left$[s, 1] = scPm --if leftmost 1 character of string s is ±
+          ErColRef[RatNum] = TRUE  
+        Else  
+          ErColRef[RatNum] = FALSE  
         End If  
-      Next i
-  
-      If InterpEqCt = 1  
-        MeanEq = EqVal(1)  
-        EqValFerr = FractErr(1)  
+       
+        IsEq = FALSE  
+    
+        If ErColRef[RatNum] = TRUE --scenario not immediately relevant 
+          --code to be added  
+        Else
+          Num[RatCt] = PkInterp[ScanNum, j]  
+          Den[RatCt] = PkInterp[ScanNum, k]
+        
+          If Den[RatCt] = 0  
+            EqValTmp = 1E+32  
+            EqFerr = 0  
+            Exit Sub  
+          End If  
+         
+          RatVal[RatCt] = Num[RatCt] / Den[RatCt]
+          Rat[RatCt] = StR( RatVal[RatCt] ) --convert RatVal (type Double) to string  
+           
+          --need to add something to VBA to enforce 'worksheet' rounding (rather than banker's)  
+          --before converting to string, to eliminate occasional VBA-worksheet mismatch  
       
-      ElseIf InterpEqCt > 3 And UserLinFits = TRUE    
-        WtdLinCorr 2, InterpEqCt, EqVal, SigRho, MSWD, Probfit, NumRej, Intercept,  
-                   SigmaIntercept, Bad, Slope, SigmaSlope, CovSlopeInter, EqTime
-      
-        If Bad = TRUE  
-          MeanEq = _[SQUID error-value]_  
-          EqValFerr = _[SQUID error-value]_  
-          Exit Sub
-        End If
+          s = Rat[RatCt]  
+        End If  
     
-        MidTime = ( time_stamp_sec[Nscans, Nspecies] + time_stamp_sec[1, 1] ) / 2
-        MeanEq = Slope * MidTime + Intercept
-        MeanEqSig = sqrt( (MidTime * SigmaSlope) ^ 2 + (SigmaIntercept ^ 2) +  
-                         2 * MidTime * CovSlopeInter)
-    
-      Else
-        WtdLinCorr 1, InterpEqCt, EqVal, SigRho, MSWD, Probfit, NumRej, MeanEq,  
-                   MeanEqSig, Bad  
-               
-        If Bad = TRUE  
-          MeanEq = _[SQUID error-value]_  
-          EqValFerr = _[SQUID error-value]_  
-          Exit Sub
-        End If
-    
+      Else --equation-index/Named cell-range/column-header [type (2) above], consider later  
+        IsEq = TRUE  
+        --code to be added    
       End If
   
-      If MeanEq = 0  
-        EqValFerr = 1
-      Else
-        EqValFerr = Abs(MeanEqSig / MeanEq)
-      End If
+      Formula = Left$(Formula, d1 - 1) & s & Mid$(Formula, d2 + 1)
+      --i.e. construct revised Formula string by concatenating, in sequence:  
+      --1. All characters in string Formula, on the left-hand side of d1  
+      --2. String s  
+      --3. All characters in string Formula on the right-hand side of d2  
+      
+    Next RatNum
   
-    End If
+The next step is to evaluate the formula, with error-trapping:  
 
-    --Redefine each of EqTime, MeanEq and EqValFerr  
-    --as vectors of length InterpEqCt, preserving their contents
-
-    --Define RatEqTime, RatEqVal, RatEqErr as vectors of length  
-    --InterpEqCt and write them to the Within-Spot Ratios sheet:  
-
-    For j = 1 to InterpEqCt
-      RatEqTime[j] = EqTime[j]  
-      RatEqVal[j] = MeanEq[j]  
-      RatEqErr[j] = Abs( EqValFerr[j] * MeanEq[j] )  
-    Next j  
+    NumRes = Evaluate(Formula)
     
+    If ( IsError(NumRes) = TRUE ) Or ( IsNum(NumRes) = FALSE )  
+      EqValTmp = _[SQUID_error_value]_  
+      Exit Sub  
+    End If  
+    
+    EqValTmp = NumRes  
+
+    If EqValTmp = 0  
+      Exit Sub  
+    End If  
+
+The final step is the numerical perturbation procedure, to generate an uncertainty associated with the value. NoDupePkN is (I believe) a vector array with length equal to the total number of equations defined for the Task, and for each equation, NoDupePkN contains an integer value corresponding to the number of *distinct* species used in the 'ratios of interest' invoked in the equation.  
+     
     End Sub
 ***
