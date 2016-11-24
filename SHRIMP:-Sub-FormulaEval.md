@@ -221,6 +221,8 @@ The final step is the numerical perturbation procedure, to generate an uncertain
 * ["238/196"] / ["254/238"] ^ 0.66, which is EqNum = -4, has NdpPk = 3, and EqPkUndupeOrd = 1 7 9 (i.e. 196, 238 and 254)  
 * ( 0.03446 * ["254/238"] + 0.868 ) * ["248/254"], which is EqNum = -3, has NdpPk = 3, and EqPkUndupeOrd = 7 8 9 (i.e. 238, 248 and 254)  
       
+The code proceeds as follows:  
+      
     fVar = 0  
     PertF = Formula  
     LastPertEq = "" --i.e. an empty string  
