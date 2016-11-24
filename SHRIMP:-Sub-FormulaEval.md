@@ -76,7 +76,7 @@ Dim TestCell As Range, RatCt%
 b, GotUnduped, IsEq, MTcell    
   
 **Values of type Integer**  
-Col1, Col2, d1, d2, j, k, MaxConsts, NdpPk, Nr, Nrn, Nrt, nt, PkOrd, q, RatCt, RatNum, Rct, RefEqNum, UndupPkOrd, VarLen  
+Col1, Col2, d1, d2, j, k, MaxConsts, NdpPk, Nr, Nrn, Nrt, nt, Num1Denom2, PkOrd, q, RatCt, RatNum, Rct, RefEqNum, UndupPkOrd, VarLen  
   
 **Values of type String**  
 CellAddr, EqRef, f0, Form, LastPertEq, PertEq, PertF, s, tForm, tmp 
@@ -104,7 +104,6 @@ FormulaEval starts with a subroutine aimed at finding any Named Excel cell-range
     f0 = Formula  
       
     --StripBracketedRangeNames f0, Nrn  
-      
     --Formula = f0  
   
 The next step is to audit the equation of interest, to see how many ratios it contains in total (i.e. counting all duplicates of a ratio in an expression, I think). As far as I can tell, there are two main types of 'bracketed' expression:  
@@ -146,7 +145,7 @@ Ludwig permits specific reference to error-columns associated with isotope ratio
 Likewise, I intend to initially pass over the Else clause dealing with equation-indexes (IsEq = TRUE, pertaining to the use of prior equation-outputs as subsequent equation-inputs), which is powerful, but not immediately relevant to our arithmetic.  
 
     For RatNum = 1 To Nrt
-      Col1 = InStr(Formula, scBrQL)  
+      Col1 = InStr(Formula, scBrQL) --position of character in string, counted from left  
       Col2 = InStr(Formula, scBrQR)  
       d1 = InStr(Formula, "[")  
       d2 = InStr(Formula, "]")  
@@ -214,7 +213,99 @@ The next step is to evaluate the formula, with error-trapping:
       Exit Sub  
     End If  
 
-The final step is the numerical perturbation procedure, to generate an uncertainty associated with the value. NoDupePkN is (I believe) a vector array with length equal to the total number of equations defined for the Task, and for each equation, NoDupePkN contains an integer value corresponding to the number of *distinct* species used in the 'ratios of interest' invoked in the equation.  
-     
+The final step is the numerical perturbation procedure, to generate an uncertainty associated with the value. NoDupePkN is (I believe) a vector array with length equal to the total number of equations defined for the Task, and for each equation, NoDupePkN contains an integer value corresponding to the number of *distinct* species used in the 'ratios of interest' invoked in the equation. Herein, that integer is designated NdpPk (= 2 for my first two equations, and 3 for each of the final three). Note that the array EqPkUndupeOrd[EqNum, NdpPk] is a two-dimensional analogue of EqPkOrd, with one row for each equation defined for the Task, and one column for *distinct* species used in that equation, containing integer values corresponding to the indices of those species, in order of measurement. Values for my example equations are given below:
+    
+* ln(["254/238"]), which is EqNum = 1, has NdpPk = 2, and EqPkUndupeOrd = 7 9 (i.e. 238 and 254)  
+* ln(["206/238"]), which is EqNum = 2, has NdpPk = 2, and EqPkUndupeOrd = 4 7 (i.e. 206 and 238)  
+* ["206/238"]/["254/238"]^2, which is EqNum = -1, has NdpPk = 3, and EqPkUndupeOrd = 4 7 9 (i.e. 206, 238 and 254)  
+* ["238/196"]/["254/238"]^0.66, which is EqNum = -4, has NdpPk = 3, and EqPkUndupeOrd = 1 7 9 (i.e. 196, 238 and 254)  
+* (0.03446*["254/238"]+0.868)*["248/254"], which is EqNum = -3, has NdpPk = 3, and EqPkUndupeOrd = 7 8 9 (i.e. 238, 248 and 254)  
+
+    fVar = 0  
+    PertF = Formula  
+    LastPertEq = "" --i.e. an empty string  
+
+    For NdpPk = 1 To NoDupePkN[EqNum]
+      GotUnduped = FALSE  
+      PertEq = f0  
+      UnDupPkOrd = EqPkUndupeOrd[EqNum, NdpPk]  
+  
+      For RatNum = 1 To Nr  
+        If ErColRef[RatNum] = FALSE  
+          PratVal[RatNum] = RatVal[RatNum]  
+        End If  
+      Next RatNum  
+       
+      For RatNum = 1 To Nr  
+        If ErColRef[RatNum] = FALSE  
+        
+          For Num1Denom2 = 1 To 2  
+            PkOrd = EqPkOrd[EqNum, RatNum, Num1Denom2]  
+            If PkOrd = UnDupPkOrd  
+              GotUnduped = True
+          
+              If Num1Denom2 = 1 --numerator  
+                PratVal[RatNum] = Num[RatNum] * 1.0001 / Den[RatNum]  
+              Else  
+                PratVal[RatNum] = Num[RatNum] / ( Den[RatNum] * 1.0001 )  
+              End If  
+          
+              Exit For -- because numerator <> denominator
+            End If
+          Next Num1Denom2
+      
+        End If
+      Next RatNum
+  
+      For RatNum = 1 To Nr
+        d1 = InStr(PertEq, "[")  
+        d2 = InStr(PertEq, "]")
+    
+        If ErColRef[RatNum] = TRUE  
+          s = Range( ErColRefAddr[RatNum] ) --not immediately relevant
+        Else
+          s = StR( PratVal[RatNum] )
+        End If
+    
+        PertEq = Left$(PertEq, d1 - 1) & s & Mid$(PertEq, d2 + 1)  
+        --three-part concatenation as above
+      Next RatNum
+  
+      If GotUnduped = TRUE  
+        --The following lines deals with the (not immediately relevant) possibility  
+        --that a named user-equation is present: ignore it for the moment  
+        --Subst PertEq, scBrQL, , scBrQR    
+        PertVal = Evaluate(PertEq)  --numeric result of perturbing one peak  
+       
+        If EqValTmp = 0  
+          EqValTmp = 1E-32  
+        End If  
+
+        fDelt = PertVal / EqValTmp - 1 --fractional difference
+        --In Excel, I got noticeably better results with fDelt = (PertVal - EqValTmp) / EqValTmp  
+        --Ludwig comment "kluge to evade an Excel2001 bug" here - line above or lines below?  
+        
+        tA = InterpFerr[ScanNum, PkOrd] --from Ludwig, but this line is WRONG, because PkOrd was (re)set  
+        --above when RatNum = Nr (i.e. final RatNum). So if NdpPk (i.e. UndupPkOrd) is NOT part of that  
+        --final ratio, the expression for tA CANNOT select the correct InterpFerr value. The bug affects  
+        --all equations with Nr > 1 that uses a species NOT appearing in the final ratio. All three of my  
+        --example equations where Nr = 2 are affected, as follows:  
+        --206 is assigned InterpFerr from 238 in formula ["206/238"]/["254/238"]^2  
+        --196 is assigned InterpFerr from 238 in formula ["238/196"]/["254/238"]^0.66  
+        --238 is assigned InterpFerr from 254 in formula (0.3446*["254/238"]+0.868)*["248/254"]  
+        --I believe the following line implements the calculation correctly:     
+        --tA = InterpFerr[ScanNum, UnDupPkOrd] --this line is RIGHT  
+    
+        tB = 1.0001 - 1 --note that Excel 16-bit floating binary gives 9.9999999999989E-5  
+        tc = fDelt * fDelt  
+        TD = (tA / tB) ^ 2 * tc  
+        fVar = fVar + TD --fractional internal variance  
+        LastPertEq = PertEq
+      End If
+  
+    Next NdpPk
+
+    EqFerr = sqrt(fVar)     
+    
     End Sub
 ***
