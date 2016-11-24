@@ -217,10 +217,10 @@ The final step is the numerical perturbation procedure, to generate an uncertain
     
 * ln(["254/238"]), which is EqNum = 1, has NdpPk = 2, and EqPkUndupeOrd = 7 9 (i.e. 238 and 254)  
 * ln(["206/238"]), which is EqNum = 2, has NdpPk = 2, and EqPkUndupeOrd = 4 7 (i.e. 206 and 238)  
-* ["206/238"]/["254/238"]^2, which is EqNum = -1, has NdpPk = 3, and EqPkUndupeOrd = 4 7 9 (i.e. 206, 238 and 254)  
-* ["238/196"]/["254/238"]^0.66, which is EqNum = -4, has NdpPk = 3, and EqPkUndupeOrd = 1 7 9 (i.e. 196, 238 and 254)  
-* (0.03446*["254/238"]+0.868)*["248/254"], which is EqNum = -3, has NdpPk = 3, and EqPkUndupeOrd = 7 8 9 (i.e. 238, 248 and 254)  
-
+* ["206/238"] / ["254/238"] ^ 2, which is EqNum = -1, has NdpPk = 3, and EqPkUndupeOrd = 4 7 9 (i.e. 206, 238 and 254)  
+* ["238/196"] / ["254/238"] ^ 0.66, which is EqNum = -4, has NdpPk = 3, and EqPkUndupeOrd = 1 7 9 (i.e. 196, 238 and 254)  
+* ( 0.03446 * ["254/238"] + 0.868 ) * ["248/254"], which is EqNum = -3, has NdpPk = 3, and EqPkUndupeOrd = 7 8 9 (i.e. 238, 248 and 254)  
+      
     fVar = 0  
     PertF = Formula  
     LastPertEq = "" --i.e. an empty string  
