@@ -267,17 +267,17 @@ The code proceeds as follows:
         
         tA = InterpFerr[ScanNum, PkOrd] --from Ludwig. Implement it for initial testing,     
         --but this line is WRONG, because PkOrd was (re)set above when RatNum = Nr (i.e.   
-        --final RatNum). So if NdpPk (i.e. UndupPkOrd) is NOT part of that final ratio, the      
-        --expression for tA CANNOT select the correct InterpFerr value. The bug affects all     
-        --equations with Nr > 1 that use a species NOT appearing in the final ratio. All     
-        --three of my example equations where Nr = 2 are affected, as follows:  
-        --206 is assigned InterpFerr from 238 in eqn ["206/238"]/["254/238"]^2  
-        --196 is assigned InterpFerr from 238 in eqn ["238/196"]/["254/238"]^0.66  
-        --238 is assigned InterpFerr from 254 in eqn (0.3446*["254/238"]+0.868)*["248/254"]  
+        --final RatNum). So if NdpPk (i.e. UndupPkOrd) is NOT part of that final ratio,      
+        --the expression for tA CANNOT select the correct InterpFerr value. The bug     
+        --affects all equations with Nr > 1 that use a species NOT appearing in the      
+        --final ratio. All three of my examples where Nr = 2 are affected, as follows:  
+        --206 is assigned InterpFerr from 238 in ["206/238"]/["254/238"]^2  
+        --196 is assigned InterpFerr from 238 in ["238/196"]/["254/238"]^0.66  
+        --238 is assigned InterpFerr from 254 in (0.3446*["254/238"]+0.868)*["248/254"]  
         --I believe the following line implements the calculation correctly:     
         --tA = InterpFerr[ScanNum, UnDupPkOrd] --this line is RIGHT  
     
-        tB = 1.0001 - 1 --note that Excel 16-bit floating binary gives 9.9999999999989E-05    
+        tB = 1.0001 - 1 --Excel 16-bit floating binary gives 9.9999999999989E-05    
         tc = fDelt * fDelt  
         TD = (tA / tB) ^ 2 * tc  
         fVar = fVar + TD --fractional internal variance  
