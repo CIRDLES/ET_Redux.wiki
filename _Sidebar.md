@@ -9,6 +9,8 @@
     - [__Sub DeletePoint__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-DeletePoint)
     - [__Sub WeightedLinearCorr__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WeightedLinearCorr)
     - [__Sub WtdAvCorr__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdAvCorr)
+  - [__Sub EqnInterp__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-EqnInterp)
+    - [__Sub FormulaEval__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-FormulaEval)
   - [__Calamari Reports Documentation__](https://github.com/CIRDLES/ET_Redux/wiki/Calamari-Reports-Documentation)
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
