@@ -266,11 +266,11 @@ The code proceeds as follows:
         --Ludwig: "Kludge to evade an Excel2001 bug" here - line above or lines below?  
         
         tA = InterpFerr[ScanNum, PkOrd] --from Ludwig. Implement it for initial testing,     
-        --but this line is WRONG, because PkOrd was (re)set above when RatNum = Nr (i.e. final      
-        --RatNum). So if NdpPk (i.e. UndupPkOrd) is NOT part of that final ratio, the      
+        --but this line is WRONG, because PkOrd was (re)set above when RatNum = Nr (i.e.   
+        --final RatNum). So if NdpPk (i.e. UndupPkOrd) is NOT part of that final ratio, the      
         --expression for tA CANNOT select the correct InterpFerr value. The bug affects all     
-        --equations with Nr > 1 that use a species NOT appearing in the final ratio. All three    
-        --of my example equations where Nr = 2 are affected, as follows:  
+        --equations with Nr > 1 that use a species NOT appearing in the final ratio. All     
+        --three of my example equations where Nr = 2 are affected, as follows:  
         --206 is assigned InterpFerr from 238 in eqn ["206/238"]/["254/238"]^2  
         --196 is assigned InterpFerr from 238 in eqn ["238/196"]/["254/238"]^0.66  
         --238 is assigned InterpFerr from 254 in eqn (0.3446*["254/238"]+0.868)*["248/254"]  
