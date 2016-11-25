@@ -12,12 +12,29 @@ Once the value, its error, and its MSWD and probability of fit have been determi
 EqnInterp(Formula, EqNum, MeanEq, EqValFerr, SqrMinMSWD, WLrej, NoRatSht)  
   
 ### Mandatory variables  
-**Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/238"] when the isotopic ratio 206/238 is included in the equation). In our initial example, this string will be simply:
+**Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/238"] when the isotopic ratio 206/238 is included in the equation). Specific examples of text-strings representing Excel-format equations to be evaluated include:
   
-    ={"206/270"]  
+    ln(["254/238"])  
+    ln(["206/238"])  
+    ["206/238"]/["254/238"]^2
+    ["238/196"]/["254/238"]^0.66  
+    (0.03446*["254/238"]+0.868)*["248/254"]  
   
-**EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1, and then 1 to 50, with the negative indices corresponding to specific 'special equations' (-4 = expression for element concentration [U only, no option for Th in the initial 2016-17 SQUID replication]; -3 = expression for 232Th/238U [if not evaluated directly via dual calibration, and we are not dealing with the dual-calibration case during the initial 2016-17 SQUID replication]; -2 = expression for 208Pb/232Th if evaluated directly via calibration [not applicable in the initial 2016-17 SQUID replication]; -1 = expression for 206Pb/238U [mandatory in the initial 2016-17 SQUID replication]). Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations. In our initial example, EqNum = -1 because the equation we are evaluating happens to be a 206Pb/238U calibration equation.  
+**EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1 ('Special U-Pb equations'), and then 1 to 50 ('General equations'). Negative indices correspond to specific 'Special U-Pb equations' as follows:  
   
+-4 = expression for element concentration (optional, and our initial 2016-17 SQUID replication caters for U only, with no option for Th);  
+-3 = expression for 232Th/238U (optional, although this is the only way 232Th/238U can be defined in our initial 2016-17 SQUID replication, because we will not be covering dual 206Pb/238U-208Pb/232Th calibration in the initial instance);  
+-2 = expression for 208Pb/232Th if evaluated directly via calibration (this equation is not applicable in our initial 2016-17 SQUID replication);  
+-1 = expression for 206Pb/238U (mandatory in our initial 2016-17 SQUID replication).  
+  
+Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations. For context, the five specific examples above are re-cited below with their real EqNum values:  
+  
+    ln(["254/238"]) has EqNum = 1  
+    ln(["206/238"]) has EqNum = 2  
+    ["206/238"]/["254/238"]^2 has EqNum = -1
+    ["238/196"]/["254/238"]^0.66 has EqNum = -4  
+    (0.03446*["254/238"]+0.868)*["248/254"] has EqNum = -3
+     
 **MeanEq**: The calculated 'mean' y-value calculated (EITHER error-weighted linear regression to analysis midtime (**NOT** the y-intercept at x = 0!) OR as error-weighted average independent of time), as an output.  
   
 **EqValFerr**: The calculated 1-sigma fractional error of the MeanEq value, as an output.  
@@ -51,7 +68,7 @@ PkInterp, PkInterpFerr, SigRho, EqVal, EqTime, AbsErr, FractErr
      
 ***  
 ### 'Entry test'  
-EqnInterp is intended specifically for the evaluation of 'Excel-formatted' equations that *DO** invoke at least one 'ratio of interest' as part of their formulation. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each equation, EqnRats contains an integer value corresponding to the **total** number of 'ratios of interest' invoked in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). If the equation is of the 'ordinary Excel' variety (i.e. no 'ratio of interest' invoked), then EqnInterp should not be used. The code also contains a check that Nscans >= 1:    
+EqnInterp is intended specifically for the evaluation of 'Excel-formatted' equations that **DO** invoke at least one 'ratio of interest' as part of their formulation. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each equation, EqnRats contains an integer value corresponding to the **total** number of 'ratios of interest' invoked in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). If the equation is of the 'ordinary Excel' variety (i.e. no 'ratio of interest' invoked), then EqnInterp should not be used. The code also contains a check that Nscans >= 1:    
   
     TotalNumRatios = EqnRats[EqNum]  --in our initial example, TotalNumRatios = 1
       
@@ -162,7 +179,9 @@ The next step is to calculate the time of interpolation (if needed), followed by
           If PkOrder > 0  
       
             If Singlescan = FALSE  
-              PkInterp[ScanNum, PkOrder] = _[SQUID error-value]_ --verbatim, but why??
+              PkInterp[ScanNum, PkOrder] = _[SQUID error-value]_
+              --Set to error-value unless/until overwritten  
+              
               PkTdelt = time_stamp_sec[1 + ScanNum, PkOrder] -  
                          time_stamp_sec[ScanNum, PkOrder]  
     
@@ -242,7 +261,12 @@ The next step is to evaluate the equation ('FormulaEval', documented separately)
         --used in the 'ratios of interest' invoked in the equation.  
       
           PkOrder = EqPkUndupeOrd[EqNum, UndupedPk]  
-          --EqPkUndupeOrd is analogous to EqPkOrd, but with duplicates removed.
+          --EqPkUndupeOrd is a two-dimensional analogue of EqPkOrd, , with one row  
+          --for each equation defined in the Task, and one column for distinct species  
+          --used in that equation, containing integer values corresponding to the  
+          --indices of those species, in order of measurement. See the FormulaEval  
+          --documentation for more information and specific examples.  
+          
           IsPkOrder = FALSE  
         
           For RatNum = 1 To TotalNumRatios
