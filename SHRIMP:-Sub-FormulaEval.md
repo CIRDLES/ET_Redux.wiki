@@ -7,24 +7,9 @@ Note that this routine appears within the 'WorksheetUtils' group of modules in S
   
 ### Usage  
   
-FormulaEval(Formula, EqNum, ScanNum, PkInterp, PkInterpFerr, EqValTmp, EqFerr)
-' PkHts() and PkHtFerr() must be indexed in order of scanning
-' Evaluate numerically an algebraic expression
--- input PkHts replaced by PkInterp  
--- input PkHtFerr replaced by PkInterpFerr  
--- output NumericRes replaced by EqValTmp  
--- output NumericFerr replaced by EqFerr  
-
-Const DeltMult = 1.0001, Numerator = 1, Denominator = 2
-
-Dim MTcell As Boolean, GotUnduped As Boolean, b As Boolean, ErColRef() As Boolean
-Dim PertF$, LastPertEq$, f0$, PertEq$, s$, tmp$, Form$, tForm$, IsEq As Boolean
-Dim Numer$(), Denom$(), ErColRefAddr$(), EqRef$, RefEqNum%, CellAddr$
-Dim UnDupPkOrd%, q%, PkOrd%, RatNum%, NdpPk%, MaxConsts%
-Dim fDelt#, fVar#, PertVal#, RatVal#(50), Num#(), Den#(), PratVal#()
-Dim j%, k%, VarLen%, d1%, d2%, Col1%, Col2%, nt%, Rct%, Nr%, Nrt%, Nrn%
-Dim tA As Variant, tB As Variant, tc As Variant, TD As Variant, NumRes As Variant
-Dim TestCell As Range, RatCt%
+FormulaEval(Formula, EqNum, ScanNum, PkInterp, PkInterpFerr, EqValTmp, EqFerr)  
+  
+Evaluate numerically an algebraic expression. Arrays PkInterp, PkInterpFerr must be indexed in order of scanning.
   
 ### Mandatory variables  
 **Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/238"] when the isotopic ratio 206/238 is included in the equation). Specific examples of text-strings representing Excel-format equations to be evaluated via FormulaEval include:
@@ -44,11 +29,11 @@ Dim TestCell As Range, RatCt%
   
 Positive EqNum values refer to the 'Index' numbers used in the user-defined Task equations. For context, the five specific examples above are re-cited below with their real EqNum values:  
   
-    =ln(["254/238"]) has EqNum = 1  
-    =ln(["206/238"]) has EqNum = 2  
-    =["206/238"]/["254/238"]^2 has EqNum = -1
-    =["238/196"]/["254/238"]^0.66 has EqNum = -4  
-    =(0.03446*["254/238"]+0.868)*["248/254"] has EqNum = -3
+    ln(["254/238"]) has EqNum = 1  
+    ln(["206/238"]) has EqNum = 2  
+    ["206/238"]/["254/238"]^2 has EqNum = -1
+    ["238/196"]/["254/238"]^0.66 has EqNum = -4  
+    (0.03446*["254/238"]+0.868)*["248/254"] has EqNum = -3
    
 **ScanNum**: Integer between 1 and sIndx (as defined in the originating subroutine EqnInterp), defining the index-number of the scan (for use in addressing the associated arrays PkInterp and PkInterpFerr), as an input.  
   
@@ -62,16 +47,7 @@ Positive EqNum values refer to the 'Index' numbers used in the user-defined Task
   
 ***  
 ### Definition of variables  
-Const DeltMult = 1.0001, Numerator = 1, Denominator = 2
-
-Dim MTcell As Boolean, GotUnduped As Boolean, b As Boolean, ErColRef() As Boolean
-Dim PertF$, LastPertEq$, f0$, PertEq$, s$, tmp$, Form$, tForm$, IsEq As Boolean
-Dim Numer$(), Denom$(), ErColRefAddr$(), EqRef$, RefEqNum%, CellAddr$
-Dim UnDupPkOrd%, q%, PkOrd%, RatNum%, NdpPk%, MaxConsts%
-Dim fDelt#, fVar#, PertVal#, RatVal#(50), Num#(), Den#(), PratVal#()
-Dim j%, k%, VarLen%, d1%, d2%, Col1%, Col2%, nt%, Rct%, Nr%, Nrt%, Nrn%
-Dim tA As Variant, tB As Variant, tc As Variant, TD As Variant, NumRes As Variant
-Dim TestCell As Range, RatCt%  
+  
 **Values of type Boolean**  
 b, GotUnduped, IsEq, MTcell    
   
@@ -107,10 +83,10 @@ FormulaEval starts with a subroutine aimed at finding any Named Excel cell-range
     --Formula = f0  
   
 The next step is to audit the equation of interest, to see how many ratios it contains in total (i.e. counting all duplicates of a ratio in an expression, I think). As far as I can tell, there are two main types of 'bracketed' expression:  
-(1) isotope ratios, which can be specified either literally (e.g. ["206/238"] as per all of our documentation thus far) or via index (e.g. [d] where ratio [d] in the related Task window is specified as 206/238), and  
-(2) 'non'-isotope ratios, which span (a) equation-indexes (i.e. the output of foregoing equations used in subsequent equations), (b) Named cell-ranges in Excel, which include, but are not restricted to, 'literal' equation-indexes, and (c) data-column headings used elsewhere in SQUID's output.
+1. isotope ratios, which can be specified either literally (e.g. ["206/238"] as per all of our documentation thus far) or via index (e.g. [d] where ratio [d] in the related Task window is specified as 206/238), and  
+2. 'non'-isotope ratios, which span (a) equation-indexes (i.e. the output of foregoing equations used in subsequent equations), (b) Named cell-ranges in Excel, which include, but are not restricted to, 'literal' equation-indexes, and (c) data-column headings used elsewhere in SQUID's output.
   
-So counting the cited ratios is a two-step process. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each those equations, EqnRats contains an integer value corresponding to the number of isotope ratios (i.e. type (1) above). I believe that NeqnTerms is the analogous vector array counting instead the number of equation-indexes, Named cell-ranges in Excel, and data-column headings (i.e. type (2) above). Note that, at least to begin with, nt = 0 for all of the example equations:
+So counting the cited ratios is a two-step process. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each those equations, EqnRats contains an integer value corresponding to the number of isotope ratios (i.e. type (1) above). I believe that NeqnTerms is the analogous vector array counting instead the number of equation-indexes, Named cell-ranges in Excel, and data-column headings (i.e. type (2) above). Note that, at least to begin with, nt = 0 for all of the example equations.
   
     Nr = EqnRats[EqNum]  --number of isotope ratios used (1 or 2 in my examples)  
     nt = NeqnTerms[EqNum] --number of equation-indices/Named ranges/column-headers used (0 in my examples)  
@@ -150,13 +126,13 @@ Likewise, I intend to initially pass over the Else clause dealing with equation-
       d1 = InStr(Formula, "[")  
       d2 = InStr(Formula, "]")  
   
-      If BrakType[RatNum, EqNum] = 1 --isotope ratio [type (1) above], main case for consideration  
+      If BrakType[RatNum, EqNum] = 1 --isotope ratio [type (1) above], main case   
         RatCt = 1 + RatCt
         j = EqPkOrd[EqNum, RatNum, 1] --numerator  
         k = EqPkOrd[EqNum, RatNum, 2] --denominator  
-        SqBrakExtract Formula, s
+        SqBrakExtract Formula, s --modify string Formula by removing square brackets
         
-        If Left$[s, 1] = scPm --if leftmost 1 character of string s is ±
+        If LeftString[s, 1] = scPm --if leftmost 1 character of String s is ±
           ErColRef[RatNum] = TRUE  
         Else  
           ErColRef[RatNum] = FALSE  
@@ -190,7 +166,7 @@ Likewise, I intend to initially pass over the Else clause dealing with equation-
         --code to be added    
       End If
   
-      Formula = Left$(Formula, d1 - 1) & s & Mid$(Formula, d2 + 1)
+      Formula = LeftString(Formula, d1 - 1) & s & MidString(Formula, d2 + 1)
       --i.e. construct revised Formula string by concatenating, in sequence:  
       --1. All characters in string Formula, on the left-hand side of d1  
       --2. String s  
@@ -284,21 +260,22 @@ The code proceeds as follows:
         End If  
 
         fDelt = PertVal / EqValTmp - 1 --fractional difference
-        --In Excel, I got noticeably better results with fDelt = (PertVal - EqValTmp) / EqValTmp  
-        --Ludwig comment "kluge to evade an Excel2001 bug" here - line above or lines below?  
+        --In Excel, I got better results with fDelt = (PertVal - EqValTmp) / EqValTmp  
+        --Ludwig: "Kludge to evade an Excel2001 bug" here - line above or lines below?  
         
-        tA = InterpFerr[ScanNum, PkOrd] --from Ludwig, but this line is WRONG, because PkOrd was (re)set  
-        --above when RatNum = Nr (i.e. final RatNum). So if NdpPk (i.e. UndupPkOrd) is NOT part of that  
-        --final ratio, the expression for tA CANNOT select the correct InterpFerr value. The bug affects  
-        --all equations with Nr > 1 that uses a species NOT appearing in the final ratio. All three of my  
-        --example equations where Nr = 2 are affected, as follows:  
+        tA = InterpFerr[ScanNum, PkOrd] --from Ludwig, but this line is WRONG, because PkOrd   
+        --was (re)set above when RatNum = Nr (i.e. final RatNum). So if NdpPk (i.e. UndupPkOrd)    
+        --is NOT part of that final ratio, the expression for tA CANNOT select the correct    
+        --InterpFerr value. The bug affects all equations with Nr > 1 that use a species NOT    
+        --appearing in the final ratio. All three of my example equations where Nr = 2 are  
+        --affected, as follows:  
         --206 is assigned InterpFerr from 238 in formula ["206/238"]/["254/238"]^2  
         --196 is assigned InterpFerr from 238 in formula ["238/196"]/["254/238"]^0.66  
         --238 is assigned InterpFerr from 254 in formula (0.3446*["254/238"]+0.868)*["248/254"]  
         --I believe the following line implements the calculation correctly:     
         --tA = InterpFerr[ScanNum, UnDupPkOrd] --this line is RIGHT  
     
-        tB = 1.0001 - 1 --note that Excel 16-bit floating binary gives 9.9999999999989E-5  
+        tB = 1.0001 - 1 --note that Excel 16-bit floating binary gives 9.9999999999989E-05    
         tc = fDelt * fDelt  
         TD = (tA / tB) ^ 2 * tc  
         fVar = fVar + TD --fractional internal variance  
