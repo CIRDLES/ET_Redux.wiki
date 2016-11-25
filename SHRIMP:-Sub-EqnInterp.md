@@ -107,7 +107,7 @@ In the below code-block, EqPkOrd is a three-dimensional array with a 'depth' of 
         
         For Num1Denom2 = 1 To 2   
           PkOrder = EqPkOrd[EqNum, RatNum, Num1Denom2]  
-          --note that PkOrder = 4 for numerator 206, and 10 for denominator 270  
+          --in first formula, PkOrder = 7 for denominator 238, and 9 for numerator 254  
 
           If PkOrder > 0
             NetPkCps = PkNetCps[ScanNum, PkOrder] --note that PkNetCps comes from Step 2!
