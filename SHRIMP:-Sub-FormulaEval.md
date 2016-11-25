@@ -14,11 +14,11 @@ Evaluate numerically an algebraic expression. Arrays PkInterp, PkInterpFerr must
 ### Mandatory variables  
 **Formula**: This is a text-string specifying the equation to be evaluated, in 'Excel format' and with specific syntax wherever a 'ratio of interest' is to be employed (e.g. ["206/238"] when the isotopic ratio 206/238 is included in the equation). Specific examples of text-strings representing Excel-format equations to be evaluated via FormulaEval include:
   
-    =ln(["254/238"])  
-    =ln(["206/238"])  
-    =["206/238"]/["254/238"]^2
-    =["238/196"]/["254/238"]^0.66  
-    =(0.03446*["254/238"]+0.868)*["248/254"]
+    ln(["254/238"])  
+    ln(["206/238"])  
+    ["206/238"]/["254/238"]^2
+    ["238/196"]/["254/238"]^0.66  
+    (0.03446*["254/238"]+0.868)*["248/254"]
   
 **EqNum**: Integer defining the index-number of the equation to be evaluated, as an input. In 'U-Pb geochronology' mode, the candidate values span -4 to -1 ('Special U-Pb equations'), and then 1 to 50 ('General equations'), as per the originating subroutine EqnInterp. Negative indices corresponding to specific 'Special U-Pb equations' as follows:  
   
@@ -89,7 +89,7 @@ The next step is to audit the equation of interest, to see how many ratios it co
 So counting the cited ratios is a two-step process. In the below code-block, EqnRats is a vector array with length equal to the total number of equations defined for the Task, and for each those equations, EqnRats contains an integer value corresponding to the number of isotope ratios (i.e. type (1) above). I believe that NeqnTerms is the analogous vector array counting instead the number of equation-indexes, Named cell-ranges in Excel, and data-column headings (i.e. type (2) above). Note that, at least to begin with, nt = 0 for all of the example equations.
   
     Nr = EqnRats[EqNum]  --number of isotope ratios used (1 or 2 in my examples)  
-    nt = NeqnTerms[EqNum] --number of equation-indices/Named ranges/column-headers used (0 in my examples)  
+    nt = NeqnTerms[EqNum] --number of 'non'-isotope ratios used (0 in my examples)  
     Nrt = Nr + nt  
   
 The value of Nrt defines most of the arrays which are vectors of length Nrt (each addressed [1 to Nrt]):  
@@ -114,7 +114,7 @@ BrakType[RatNum, EqNum] contains integer values which identify the content-type 
   
 Indices for each species in a ratio are then extracted from EqPkOrd, which is a three-dimensional array with a 'depth' of 2, with one row for each equation defined for the Task, and one column for each occurrence of a 'ratio of interest' used in that equation (i.e. all duplicate occurrences of a 'ratio of interest' are counted separately). The third dimension of the array corresponds to numerators when 1, and denominators when 2. All values within this array are integers, corresponding to the indices of the numerators and denominators (within the list [1 to Nspecies]: see text at the beginning of Step 3 for a reminder).  
 
-SqBrakExtract is one of Ludwig's enormous number of string-related utilities, which I really don't want to delve into unless we have no choice. Suffice it to say that it first argument is the formula-string including square-brackets, and its second argument is a modified string with the square brackets removed (but double-quotes retained, I think).  
+SqBrakExtract is one of Ludwig's enormous number of string-related utilities, which I really don't want to delve into unless we have no choice. Suffice it to say that it first argument is the formula-string including square-brackets, and its second argument is a modified string with the square brackets removed (but double-quotes retained).  
   
 Ludwig permits specific reference to error-columns associated with isotope ratios simply by using the plus-minus character ahead of the isotope-ratio citation. For example, to use the %err of ["206/238"] in an equation, a user would write [±"206/238"], and SQUID checks to see whether the first character in the square-bracket-stripped equation is ±, or not, in order to populate the Boolean array ErColRef. (Note that ErColRef = FALSE everywhere in my example equations, so I intend to pass over this if-clause until we have done more work on Task- and Equation-auditing.)  
   
@@ -130,9 +130,10 @@ Likewise, I intend to initially pass over the Else clause dealing with equation-
         RatCt = 1 + RatCt
         j = EqPkOrd[EqNum, RatNum, 1] --numerator  
         k = EqPkOrd[EqNum, RatNum, 2] --denominator  
-        SqBrakExtract Formula, s --modify string Formula by removing square brackets
+        SqBrakExtract Formula, s --modify input string Formula, produce output string s  
+        --by removing square brackets
         
-        If LeftString[s, 1] = scPm --if leftmost 1 character of String s is ±
+        If LeftString[s, 1] = scPm --if leftmost 1 character of string s is ±
           ErColRef[RatNum] = TRUE  
         Else  
           ErColRef[RatNum] = FALSE  
@@ -153,15 +154,14 @@ Likewise, I intend to initially pass over the Else clause dealing with equation-
           End If  
          
           RatVal[RatCt] = Num[RatCt] / Den[RatCt]
-          Rat[RatCt] = StR( RatVal[RatCt] ) --convert RatVal (type Double) to string  
-           
-          --need to add something to VBA to enforce 'worksheet' rounding (rather than banker's)  
-          --before converting to string, to eliminate occasional VBA-worksheet mismatch  
+          Rat[RatCt] = StR( RatVal[RatCt] ) --Convert RatVal (type Double) to String.  
+          --Need to add VBA code to force 'worksheet' rounding (rather than banker's)  
+          --before converting to string, to eliminate occasional VBA-worksheet mismatch.  
       
           s = Rat[RatCt]  
         End If  
     
-      Else --equation-index/Named cell-range/column-header [type (2) above], consider later  
+      Else --'Non'-isotope ratio [type (2) above], to be considered later.  
         IsEq = TRUE  
         --code to be added    
       End If
@@ -242,7 +242,9 @@ The code proceeds as follows:
         If ErColRef[RatNum] = TRUE  
           s = Range( ErColRefAddr[RatNum] ) --not immediately relevant
         Else
-          s = StR( PratVal[RatNum] )
+          s = StR( PratVal[RatNum] ) --Convert RatVal (type Double) to String.  
+          --Need to add VBA code to force 'worksheet' rounding (rather than banker's)  
+          --before converting to string, to eliminate occasional VBA-worksheet mismatch.
         End If
     
         PertEq = Left$(PertEq, d1 - 1) & s & Mid$(PertEq, d2 + 1)  
@@ -250,8 +252,8 @@ The code proceeds as follows:
       Next RatNum
   
       If GotUnduped = TRUE  
-        --The following lines deals with the (not immediately relevant) possibility  
-        --that a named user-equation is present: ignore it for the moment  
+        --The following line ('Subst') deals with the (not immediately relevant)    
+        --possibility that a named user-equation is present: ignore it for the moment.  
         --Subst PertEq, scBrQL, , scBrQR    
         PertVal = Evaluate(PertEq)  --numeric result of perturbing one peak  
        
@@ -263,15 +265,15 @@ The code proceeds as follows:
         --In Excel, I got better results with fDelt = (PertVal - EqValTmp) / EqValTmp  
         --Ludwig: "Kludge to evade an Excel2001 bug" here - line above or lines below?  
         
-        tA = InterpFerr[ScanNum, PkOrd] --from Ludwig, but this line is WRONG, because PkOrd   
-        --was (re)set above when RatNum = Nr (i.e. final RatNum). So if NdpPk (i.e. UndupPkOrd)    
-        --is NOT part of that final ratio, the expression for tA CANNOT select the correct    
-        --InterpFerr value. The bug affects all equations with Nr > 1 that use a species NOT    
-        --appearing in the final ratio. All three of my example equations where Nr = 2 are  
-        --affected, as follows:  
-        --206 is assigned InterpFerr from 238 in formula ["206/238"]/["254/238"]^2  
-        --196 is assigned InterpFerr from 238 in formula ["238/196"]/["254/238"]^0.66  
-        --238 is assigned InterpFerr from 254 in formula (0.3446*["254/238"]+0.868)*["248/254"]  
+        tA = InterpFerr[ScanNum, PkOrd] --from Ludwig. Implement it for initial testing,     
+        --but this line is WRONG, because PkOrd was (re)set above when RatNum = Nr (i.e. final      
+        --RatNum). So if NdpPk (i.e. UndupPkOrd) is NOT part of that final ratio, the      
+        --expression for tA CANNOT select the correct InterpFerr value. The bug affects all     
+        --equations with Nr > 1 that use a species NOT appearing in the final ratio. All three    
+        --of my example equations where Nr = 2 are affected, as follows:  
+        --206 is assigned InterpFerr from 238 in eqn ["206/238"]/["254/238"]^2  
+        --196 is assigned InterpFerr from 238 in eqn ["238/196"]/["254/238"]^0.66  
+        --238 is assigned InterpFerr from 254 in eqn (0.3446*["254/238"]+0.868)*["248/254"]  
         --I believe the following line implements the calculation correctly:     
         --tA = InterpFerr[ScanNum, UnDupPkOrd] --this line is RIGHT  
     
