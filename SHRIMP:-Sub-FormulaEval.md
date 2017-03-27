@@ -145,12 +145,18 @@ Likewise, I intend to initially pass over the Else clause dealing with equation-
             Exit Sub  
           End If  
          
-          RatVal[RatCt] = Num[RatCt] / Den[RatCt]
-          Rat[RatCt] = StR( RatVal[RatCt] ) --convert RatVal (type Double) to string  
+          RatVal[RatCt] = Num[RatCt] / Den[RatCt]  
+          --The following Ludwig one-liner commented out (27 Mar 2017):
+          --Rat[RatCt] = StR( RatVal[RatCt] ) --convert RatVal (type Double) to string  
+
+          --And replaced (27 Mar 2017) by the following block, to force VBA-Java match:  
+          BodorkosRatValDigits = 8 - (1 + Integer( Log10( Abs(RatVal[RatCt]) ) ) )  
+          --Previous line dictates 8 significant figures
+          BodorkosRatVal = Round( RatVal[RatCt], BodorkosRatValDigits)  
+          --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 8 sig fig. 
+          Rat[RatCt] = StR( BodorkosRatVal ) --convert BodorkosRatVal (type Double) to string  
            
-          --need to add something to VBA to enforce 'worksheet' rounding (rather than banker's)  
-          --before converting to string, to eliminate occasional VBA-worksheet mismatch  
-      
+          --Now the code resumes as before:  
           s = Rat[RatCt]  
         End If  
     
@@ -235,7 +241,16 @@ The code proceeds as follows:
         If ErColRef[RatNum] = TRUE  
           s = Range( ErColRefAddr[RatNum] ) --not immediately relevant
         Else
-          s = StR( PratVal[RatNum] )
+          --The following Ludwig one-liner commented out (27 Mar 2017):
+          s = StR( PratVal[RatNum] )  
+
+          --And replaced (27 Mar 2017) by the following block, to force VBA-Java match:  
+          BodorkosPratValDigits = 8 - (1 + Integer( Log10( Abs(PratVal[RatNum]) ) ) )  
+          --Previous line dictates 8 significant figures
+          BodorkosPratVal = Round( PratVal[RatNum], BodorkosPratValDigits)  
+          --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 8 sig fig. 
+          s = StR( BodorkosPratVal ) --convert BodorkosPratVal (type Double) to string  
+
         End If
     
         PertEq = Left$(PertEq, d1 - 1) & s & Mid$(PertEq, d2 + 1)  
