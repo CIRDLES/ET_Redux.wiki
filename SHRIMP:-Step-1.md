@@ -21,13 +21,21 @@ In brief, moving from the parsed XML file to this worksheet involves determining
 ***
 **For SBM data**, the treatment is invariant: "total counts SBM" (as reported in SQUID-book)
 
-``= 10 * BV[SBM]``
+``TotCtsSBM = 10 * BV[SBM]``
 
-where BV[SBM] is the Tukey's biweight mean value of the 10 integrations, calculated with tuning factor = 6.
+where BV[SBM] is the Tukey's biweight mean value of the 10 integrations, calculated with tuning factor = 6.  
+  
+**05 April 2017:** In the demo XML, across the 5700 comparisons available (Nanalyses * Nspecies * Ndod = 114 * 10 * 5), there is only 1 mismatch when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+  
+    TotCtsSBMDigits = 12 - (1 + Integer( Log10 (Abs (10 * BV[SBM]))))) --12 significant digits  
+    TotCtsSBM12 = Round( (10 * BV[SBM]), TotCtsSBMDigits) --force worksheet (not bankers) rounding  
+    TotCtsSBM12Str = StR( TotCtsSBM12 ) --force rounded value to string  
+    TotCtsSBM = CDbl( TotCtsSBM12Str ) --reconvert 12-sig. digit string to Double  
 
 ***
 **For species-specific data**, calculate the median of the 10 integrations.
-
+  
+***  
 **If median > 100.0**, calculate a biweight value (BV) and biweight sigma (BS), with tuning factor = 9. Convert the BV to counts/second:
 
 `BVcps = BV * 10 / count_time_sec`
@@ -38,12 +46,27 @@ Correct the measured BVcps for ion counter deadtime (i.e. BVcpsDT) via the class
 
 where Deadtime is in **seconds**. Then "total counts at peak" (as reported in SQUID-book)
 
-``= BVcpsDT * count_time_sec``
+``TotCtsPk = BVcpsDT * count_time_sec``
+  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+  
+    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 significant digits  
+    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --force worksheet (not bankers) rounding  
+    TotCtsPk12Str = StR( TotCtsPk12 ) --force rounded value to string  
+    TotCtsPk = CDbl( TotCtsPk12Str ) --reconvert 12-sig. digit string to Double  
+  
+There are two candidates for the "+/-1sigma" associated with the "total counts at peak": BS and sqrt(BV). The larger of the two (i.e. max[ BS,sqrt(BV )] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book): 
 
-There are two candidates for the "+/-1sigma" associated with this value: BS and sqrt(BV). The larger of the two (i.e. max[ BS,sqrt(BV )] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book) 
-
-``= Max[ BS,sqrt(BV) ] / sqrt(10) * BVcps * count_time_sec / BV``
-
+``TotCtsPkSigma = Max[ BS,sqrt(BV) ] / sqrt(10) * BVcps * count_time_sec / BV``  
+  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+  
+    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 significant digits  
+    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --force worksheet (not bankers) rounding  
+    TotCtsPkSigma12Str = StR( TotCtsPkSigma12 ) --force rounded value to string  
+    TotCtsPkSigma = CDbl( TotCtsPkSigma12Str ) --reconvert 12-sig. digit string to Double  
+  
+***    
 **If median <= 100.0**, set NumInt = 10, and calculate:
 
 `sumX = sum of the 10 integrations`  
@@ -80,8 +103,15 @@ Correct the measured PeakMeancps for ion counter deadtime (i.e. PeakMeancpsDT) v
 
 where Deadtime is in **seconds**. Then "total counts at peak" (as reported in SQUID-book)
 
-`= PeakMeancpsDT * count_time_sec`
-
+`TotCtsPk = PeakMeancpsDT * count_time_sec`
+  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+  
+    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 significant digits  
+    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --force worksheet (not bankers) rounding  
+    TotCtsPk12Str = StR( TotCtsPk12 ) --force rounded value to string  
+    TotCtsPk = CDbl( TotCtsPk12Str ) --reconvert 12-sig. digit string to Double  
+  
 There are two candidates for the "+/-1sigma" associated with this value: SigmaPkCts and PoissonSig, defined respectively as:
 
 `SigmaPkCts = sqrt { [sumX2 – (sumX ^ 2 / NumInt)] / [NumInt – 1] }`  
@@ -89,7 +119,15 @@ There are two candidates for the "+/-1sigma" associated with this value: SigmaPk
 
 The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1sigma at peak" (as reported in SQUID-book) 
 
-`= Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancps * count_time_sec / PkMeanCts`
+`TotCtsPkSigma = Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancps * count_time_sec / PkMeanCts`
+  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+  
+    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 significant digits  
+    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --force worksheet (not bankers) rounding  
+    TotCtsPkSigma12Str = StR( TotCtsPkSigma12 ) --force rounded value to string  
+    TotCtsPkSigma = CDbl( TotCtsPkSigma12Str ) --reconvert 12-sig. digit string to Double  
+  
 ***  
   
-Next: **[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-2)**  
+Next: **[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)**  
