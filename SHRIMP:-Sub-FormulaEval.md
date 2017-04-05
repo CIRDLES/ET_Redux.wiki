@@ -46,17 +46,17 @@ b, GotUnduped, IsEq, MTcell
   
 **Values of type Integer**  
 Col1, Col2, d1, d2, j, k, MaxConsts, NdpPk, Nr, Nrn, Nrt, nt, Num1Denom2, PkOrd, q, RatCt, RatNum, Rct, RefEqNum, UndupPkOrd, VarLen  
---plus the following added by Simon Bodorkos (05 Apr 2017):  
+_plus the following added by Simon Bodorkos (05 Apr 2017):_    
 RatValDigits, PratValDigits, NumResDigits, PertValDigits, NumFerrDigits  
    
 **Values of type String**  
-CellAddr, EqRef, f0, Form, LastPertEq, PertEq, PertF, s, tForm, tmp 
---plus the following (with suffix 'twelve as string') added by Simon Bodorkos (05 Apr 2017):  
+CellAddr, EqRef, f0, Form, LastPertEq, PertEq, PertF, s, tForm, tmp  
+_plus the following (with suffix 'twelve as string') added by Simon Bodorkos (05 Apr 2017):_  
 NumRes12Str, PertVal12Str, NumFerr12Str  
     
 **Values of type Double**  
 fDelt, fVar, PertVal  
---plus the following (with suffix 'twelve') added by Simon Bodorkos (05 Apr 2017):  
+_plus the following (with suffix 'twelve') added by Simon Bodorkos (05 Apr 2017):_  
 RatVal12, PratVal12, NumRes12, PertVal12, NumFerr12  
       
 **Arrays comprising values of type Boolean**  
