@@ -25,10 +25,10 @@ In brief, moving from the parsed XML file to this worksheet involves determining
 
 where BV[SBM] is the Tukey's biweight mean value of the 10 integrations, calculated with tuning factor = 6.  
   
-**05 April 2017:** In the demo XML, across the 5700 comparisons available (Nanalyses * Nspecies * Ndod = 114 * 10 * 5), there is only 1 mismatch when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+**05 April 2017:** In the demo XML, across the 5700 comparisons available (Nanalyses * Nspecies * Ndod = 114 * 10 * 5), there is only 1 mismatch when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, these are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
   
-    TotCtsSBMDigits = 12 - (1 + Integer( Log10 (Abs (10 * BV[SBM]))))) --12 significant digits  
-    TotCtsSBM12 = Round( (10 * BV[SBM]), TotCtsSBMDigits) --force worksheet (not bankers) rounding  
+    TotCtsSBMDigits = 12 - (1 + Integer( Log10 (Abs (10 * BV[SBM]))))) --12 sig. digits  
+    TotCtsSBM12 = Round( (10 * BV[SBM]), TotCtsSBMDigits) --'half-up' rounding  
     TotCtsSBM12Str = StR( TotCtsSBM12 ) --force rounded value to string  
     TotCtsSBM = CDbl( TotCtsSBM12Str ) --reconvert 12-sig. digit string to Double  
 
@@ -48,10 +48,10 @@ where Deadtime is in **seconds**. Then "total counts at peak" (as reported in SQ
 
 ``TotCtsPk = BVcpsDT * count_time_sec``
   
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
   
-    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 significant digits  
-    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --force worksheet (not bankers) rounding  
+    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 sig. digits  
+    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --'half-up' rounding  
     TotCtsPk12Str = StR( TotCtsPk12 ) --force rounded value to string  
     TotCtsPk = CDbl( TotCtsPk12Str ) --reconvert 12-sig. digit string to Double  
   
@@ -59,10 +59,10 @@ There are two candidates for the "+/-1sigma" associated with the "total counts a
 
 ``TotCtsPkSigma = Max[ BS,sqrt(BV) ] / sqrt(10) * BVcps * count_time_sec / BV``  
   
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
   
-    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 significant digits  
-    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --force worksheet (not bankers) rounding  
+    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 sig. digits  
+    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --'half-up' rounding  
     TotCtsPkSigma12Str = StR( TotCtsPkSigma12 ) --force rounded value to string  
     TotCtsPkSigma = CDbl( TotCtsPkSigma12Str ) --reconvert 12-sig. digit string to Double  
   
@@ -105,10 +105,10 @@ where Deadtime is in **seconds**. Then "total counts at peak" (as reported in SQ
 
 `TotCtsPk = PeakMeancpsDT * count_time_sec`
   
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
   
-    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 significant digits  
-    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --force worksheet (not bankers) rounding  
+    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 sig. digits  
+    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --'half-up' rounding  
     TotCtsPk12Str = StR( TotCtsPk12 ) --force rounded value to string  
     TotCtsPk = CDbl( TotCtsPk12Str ) --reconvert 12-sig. digit string to Double  
   
@@ -121,10 +121,10 @@ The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1
 
 `TotCtsPkSigma = Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancps * count_time_sec / PkMeanCts`
   
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, there are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
+**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
   
-    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 significant digits  
-    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --force worksheet (not bankers) rounding  
+    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 sig. digits  
+    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --'half-up' rounding  
     TotCtsPkSigma12Str = StR( TotCtsPkSigma12 ) --force rounded value to string  
     TotCtsPkSigma = CDbl( TotCtsPkSigma12Str ) --reconvert 12-sig. digit string to Double  
   
