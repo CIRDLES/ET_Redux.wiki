@@ -162,7 +162,7 @@ Likewise, I intend to initially pass over the Else clause dealing with equation-
           --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
           Rat[RatCt] = StR( RatVal12 ) --convert RatVal12 (type Double) to string  
            
-          --Now the code resumes as before:  
+          --Now the Ludwig code resumes:  
           s = Rat[RatCt]  
         End If  
     
@@ -192,7 +192,7 @@ The next step is to evaluate the formula, with error-trapping:
 
     If EqValTmp = 0  
       Exit Sub  
-    Else --Brand-new clause (Bodorkos added 05 Apr 2017), to force VBA-Java match:  
+    Else --Brand-new clause (Bodorkos inserted 05 Apr 2017), to force VBA-Java match:  
       NumResDigits = 12 - (1 + Integer( Log10( Abs( NumRes ) ) ) )  
       --Previous line dictates 12 significant figures
       NumRes12 = Round( EqValTmp, NumResDigits)  
@@ -260,7 +260,7 @@ The code proceeds as follows:
           --And replaced (05 Apr 2017) by the following block, to force VBA-Java match:  
           PratValDigits = 12 - (1 + Integer( Log10( Abs(PratVal[RatNum]) ) ) )  
           --Previous line dictates 12 significant figures
-          PratVal12 = Round( PratVal[RatNum], BodorkosPratValDigits)  
+          PratVal12 = Round( PratVal[RatNum], PratValDigits)  
           --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
           s = StR( PratVal12 ) --convert PratVal12 (type Double) to string  
 
@@ -283,14 +283,15 @@ The code proceeds as follows:
         --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
         PertVal12Str = StR( PertVal12 ) --convert NumRes12 (type Double) to string  
         PertVal = CDbl( PertVal12Str ) --reconvert 12-sig. digit string to Double     
-        --End of brand-new block
         
+        --Now the Ludwig code resumes:
         If EqValTmp = 0  
           EqValTmp = 1E-32  
         End If  
 
         fDelt = PertVal / EqValTmp - 1 --fractional difference
         --In Excel, I got better results with fDelt = (PertVal - EqValTmp) / EqValTmp  
+          
         --Ludwig: "Kludge to evade an Excel2001 bug" here - line above or lines below?  
         
         tA = InterpFerr[ScanNum, PkOrd] --from Ludwig, but this line is WRONG, because PkOrd   
@@ -312,7 +313,8 @@ The code proceeds as follows:
         --tc = fDelt * fDelt  
         --TD = (tA / tB) ^ 2 * tc  
         
-        --Bodorkos (05 Apr 2017) implemented an algebraically equivalent alternative:  
+        --Bodorkos (05 Apr 2017) implemented an alternative that algebraically equivalent  
+        --(for TD) and better scaled:  
         tc = fDelt * tA / tB  
         tD = tc * tc  
         
