@@ -72,10 +72,16 @@ In implementing the below, note that a means of identifying the background peak 
          
       MeanNetCps = average( NetCps )  
       TotCps[k] = MeanNetCps + BackgroundCps  
+      
+      --Bodorkos 2017-04-04: next line inserted to force VBA-Java match
+      TotCps[k] = SigDigStrDbl( TotCps[k], 12 ) --12 sig. digits
     Next k  
+    
+    --Bodorkos 2017-04-04: next line inserted to force VBA-Java match
+    BackgroundCps = SigDigStrDbl( BackgroundCps, 12 ) --12 sig. digits
 
 **Sanity check:** At this point, you should be able to generate an array with one row per analysis, and one column per species. Filling this array with the relevant TotCps value for each analysis-species combination _should_ yield output that matches the content of columns J to S of the StandardData and SampleData sheets (depending on whether the individual analyses are 'standards' (i.e. TEMORA2: prefix 'T' in demo XML) or not (all other prefixes in demo XML) in the originally supplied 'frozen' SQUID-book 100142_G6147_original_frozen.xls.
   
 ***  
   
-Next: **[Step 3: Calculation of interpolated ratios of measured species](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-SHRIMP:-Step-3)**  
+Next: **[Step 3: Calculation of interpolated ratios of measured species](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-3)**  
