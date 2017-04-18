@@ -46,18 +46,12 @@ b, GotUnduped, IsEq, MTcell
   
 **Values of type Integer**  
 Col1, Col2, d1, d2, j, k, MaxConsts, NdpPk, Nr, Nrn, Nrt, nt, Num1Denom2, PkOrd, q, RatCt, RatNum, Rct, RefEqNum, UndupPkOrd, VarLen  
-_plus the following added by Simon Bodorkos (05 Apr 2017):_    
-RatValDigits, PratValDigits, NumResDigits, PertValDigits, NumFerrDigits  
    
 **Values of type String**  
 CellAddr, EqRef, f0, Form, LastPertEq, PertEq, PertF, s, tForm, tmp  
-_plus the following (with suffix 'twelve as string') added by Simon Bodorkos (05 Apr 2017):_  
-NumRes12Str, PertVal12Str, NumFerr12Str  
     
 **Values of type Double**  
 fDelt, fVar, PertVal  
-_plus the following (with suffix 'twelve') added by Simon Bodorkos (05 Apr 2017):_  
-RatVal12, PratVal12, NumRes12, PertVal12, NumFerr12  
       
 **Arrays comprising values of type Boolean**  
 ErColRef  
@@ -152,17 +146,11 @@ Likewise, I intend to initially pass over the Else clause dealing with equation-
           End If  
          
           RatVal[RatCt] = Num[RatCt] / Den[RatCt]  
-          --The following Ludwig one-liner commented out (27 Mar 2017):
-          --Rat[RatCt] = StR( RatVal[RatCt] ) --convert RatVal (type Double) to string  
 
-          --And replaced (05 Apr 2017) by the following block, to force VBA-Java match:  
-          RatValDigits = 12 - (1 + Integer( Log10( Abs(RatVal[RatCt]) ) ) )  
-          --Previous line dictates 12 significant figures
-          RatVal12 = Round( RatVal[RatCt], RatValDigits)  
-          --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
-          Rat[RatCt] = StR( RatVal12 ) --convert RatVal12 (type Double) to string  
+          --Bodorkos 2017-04-04: next line inserted to force VBA-Java match:  
+          RatVal[RatCt] = SigDigStrDbl( RatVal[RatCt], 12 ) --12 sig. digits  
            
-          --Now the Ludwig code resumes:  
+          Rat[RatCt] = StR( RatVal[RatCt] )    
           s = Rat[RatCt]  
         End If  
     
@@ -192,13 +180,8 @@ The next step is to evaluate the formula, with error-trapping:
 
     If EqValTmp = 0  
       Exit Sub  
-    Else --Brand-new clause (Bodorkos inserted 05 Apr 2017), to force VBA-Java match:  
-      NumResDigits = 12 - (1 + Integer( Log10( Abs( NumRes ) ) ) )  
-      --Previous line dictates 12 significant figures
-      NumRes12 = Round( EqValTmp, NumResDigits)  
-      --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
-      NumRes12Str = StR( NumRes12 ) --convert NumRes12 (type Double) to string  
-      EqValTmp = CDbl( NumRes12Str ) --reconvert 12-sig. digit string to Double     
+    Else --Bodorkos 2017-04-04 inserted Else to force VBA-Java match:  
+      NumericRes = SigDigStrDbl( NumericRes, 12 ) --12 sig. digits     
     End If  
 
 The final step is the numerical perturbation procedure, to generate an uncertainty associated with the value. NoDupePkN is (I believe) a vector array with length equal to the total number of equations defined for the Task, and for each equation, NoDupePkN contains an integer value corresponding to the number of *distinct* species used in the 'ratios of interest' invoked in the equation. Herein, that integer is designated NdpPk (= 2 for my first two equations, and 3 for each of the final three). Note that the array EqPkUndupeOrd[EqNum, NdpPk] is a two-dimensional analogue of EqPkOrd, with one row for each equation defined for the Task, and one column for *distinct* species used in that equation, containing integer values corresponding to the indices of those species, in order of measurement. Values for my example equations are given below:
@@ -254,16 +237,10 @@ The code proceeds as follows:
         If ErColRef[RatNum] = TRUE  
           s = Range( ErColRefAddr[RatNum] ) --not immediately relevant
         Else
-          --The following Ludwig one-liner commented out (27 Mar 2017):
-          --s = StR( PratVal[RatNum] )  
-
-          --And replaced (05 Apr 2017) by the following block, to force VBA-Java match:  
-          PratValDigits = 12 - (1 + Integer( Log10( Abs(PratVal[RatNum]) ) ) )  
-          --Previous line dictates 12 significant figures
-          PratVal12 = Round( PratVal[RatNum], PratValDigits)  
-          --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
-          s = StR( PratVal12 ) --convert PratVal12 (type Double) to string  
-
+          --Bodorkos 2017-04-04: next line inserted to force VBA-Java match:  
+          PratVal[RatNum] = SigDigStrDbl( PratVal[RatNum], 12 ) --12 sig. digits  
+          
+          s = StR( PratVal[RatNum] )  
         End If
     
         PertEq = Left$(PertEq, d1 - 1) & s & Mid$(PertEq, d2 + 1)  
@@ -276,15 +253,9 @@ The code proceeds as follows:
         --Subst PertEq, scBrQL, , scBrQR    
         PertVal = Evaluate(PertEq)  --numeric result of perturbing one peak  
        
-        --Brand-new block (Bodorkos added 05 Apr 2017), to force VBA-Java match:  
-        PertValDigits = 12 - (1 + Integer( Log10( Abs( PertVal ) ) ) )  
-        --Previous line dictates 12 significant figures
-        PertVal12 = Round( PertVal12, PertValDigits)  
-        --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
-        PertVal12Str = StR( PertVal12 ) --convert NumRes12 (type Double) to string  
-        PertVal = CDbl( PertVal12Str ) --reconvert 12-sig. digit string to Double     
+        --Bodorkos 2017-04-04: next line inserted to force VBA-Java match:  
+        PertVal = SigDigStrDbl( PertVal, 12 ) --12 sig. digits     
         
-        --Now the Ludwig code resumes:
         If EqValTmp = 0  
           EqValTmp = 1E-32  
         End If  
@@ -294,7 +265,7 @@ The code proceeds as follows:
           
         --Ludwig: "Kludge to evade an Excel2001 bug" here - line above or lines below?  
         
-        tA = InterpFerr[ScanNum, PkOrd] --from Ludwig, but this line is WRONG, because PkOrd   
+        --tA = InterpFerr[ScanNum, PkOrd] --from Ludwig, but this line is WRONG, because PkOrd   
         --was (re)set above when RatNum = Nr (i.e. final RatNum). So if NdpPk (i.e. UndupPkOrd)    
         --is NOT part of that final ratio, the expression for tA CANNOT select the correct    
         --InterpFerr value. The bug affects all equations with Nr > 1 that use a species NOT    
@@ -304,7 +275,8 @@ The code proceeds as follows:
         --196 is assigned InterpFerr from 238 in formula ["238/196"]/["254/238"]^0.66  
         --238 is assigned InterpFerr from 254 in formula (0.3446*["254/238"]+0.868)*["248/254"]  
         --I believe the following line implements the calculation correctly:     
-        --tA = InterpFerr[ScanNum, UnDupPkOrd] --this line is RIGHT  
+        
+        tA = InterpFerr[ScanNum, UnDupPkOrd] --this line is RIGHT  
     
         tB = 1.0001 - 1 --note that Excel 16-bit floating binary gives 9.9999999999989E-05    
         
@@ -313,8 +285,8 @@ The code proceeds as follows:
         --tc = fDelt * fDelt  
         --TD = (tA / tB) ^ 2 * tc  
         
-        --Bodorkos (05 Apr 2017) implemented an alternative that algebraically equivalent  
-        --(for TD) and better scaled:  
+        --Bodorkos (05 Apr 2017) implemented alternative lines that are  
+        --algebraically equivalent (for TD) and better scaled:  
         tc = fDelt * tA / tB  
         tD = tc * tc  
         
@@ -325,16 +297,7 @@ The code proceeds as follows:
   
     Next NdpPk
 
-    --The following Ludwig one-liner commented out (05 Apr 2017):
-    --EqFerr = sqrt(fVar)     
-
-    --And replaced (05 Apr 2017) by the following block, to force VBA-Java match:  
-    NumFerrDigits = 12 - (1 + Integer( Log10( Abs( sqrt(fVar) ) ) ) )  
-    --Previous line dictates 12 significant figures
-    NumFerr12 = Round( sqrt(fVar), NumFerrDigits)  
-    --Here 'Round' means symmetrical half-up (*not* half-even!) rounding, to 12 sig fig. 
-    NumFerr12Str = StR( NumFerr12 ) --convert NumFerr12 (type Double) to string  
-    EqFerr = CDbl( NumFerr12Str ) --reconvert 12-sig. digit string to Double  
-
+    EqFerr = sqrt(fVar)     
+     
     End Sub
 ***
