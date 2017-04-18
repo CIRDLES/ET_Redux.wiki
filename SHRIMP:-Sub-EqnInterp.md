@@ -302,10 +302,10 @@ The next step is to evaluate the equation ('FormulaEval', documented separately)
     Bailout 3: --doesn't seem to be used, could probably be deleted
     Next ScanNum
   
-The final step is to assemble outputs EqTime, EqVal and AbsErr, and to define SigRho as input for the use of subroutine WtdLinCorr and its sub-subroutines:  
+The final step is to assemble outputs EqTime, EqVal and AbsErr (which are analogous to the 'Step 3' outputs in the foregoing 'ratio of interest' calculations), to define SigRho (as input for the use of subroutine WtdLinCorr and its sub-subroutines), and to calculate MeanEq and EqValFerr (which are analogous to the 'Step 4' outputs in the foregoing 'ratio of interest' calculations):  
   
     If InterpEqCt > 0  
-      ReDim Preserve EqTime[InterpEqCt], EqVal[1 To InterpEqCt], AbsErr[1 To InterpEqCt]
+      ReDim Preserve EqTime[1 To InterpEqCt], EqVal[1 To InterpEqCt], AbsErr[1 To InterpEqCt]
       ReDim SigRho[1 To InterpEqCt, 1 To InterpEqCt]
 
       For i = 1 To InterpEqCt
@@ -318,8 +318,8 @@ The final step is to assemble outputs EqTime, EqVal and AbsErr, and to define Si
       Next i
   
       If InterpEqCt = 1  
-        MeanEq = EqVal(1)  
-        EqValFerr = FractErr(1)  
+        MeanEq = EqVal[1]  
+        EqValFerr = FractErr[1]  
       
       ElseIf InterpEqCt > 3 And UserLinFits = TRUE    
         WtdLinCorr 2, InterpEqCt, EqVal, SigRho, MSWD, Probfit, NumRej, Intercept,  
@@ -356,35 +356,29 @@ The final step is to assemble outputs EqTime, EqVal and AbsErr, and to define Si
   
     End If
 
-    --Redefine each of EqTime, MeanEq and EqValFerr  
-    --as vectors of length InterpEqCt, preserving their contents
-
-    --Define RatEqTime, RatEqVal, RatEqErr as vectors of length  
-    --InterpEqCt and write them to the Within-Spot Ratios sheet:  
-
-    For j = 1 to InterpEqCt
-      RatEqTime[j] = EqTime[j]  
-      RatEqVal[j] = MeanEq[j]  
-      RatEqErr[j] = Abs( EqValFerr[j] * MeanEq[j] )  
-    Next j  
+    --Bodorkos 2017-04-04: next 2 lines to force VBA-Java match  
+    MeanEq = SigDigStrDbl( MeanEq, 12 ) --12 sig. digits
+    EqValFerr = SigDigStrDbl( EqValFerr, 12 ) --12 sig. digits  
     
     End Sub
 ***  
-**Sanity check:** The structure here is completely analogous to that previously used for Step 3 ('SQUID_03...') output. The rows are exactly the same, so the new columns could just be added to the right-hand end of SQUID_03... this is what SQUID does.  
-
-For each analysis/fraction, there will be sIndx (= Ndod = Nscans - 1) rows, so for the demo XML, there will be 114 analyses x (Ndod = 5) rows per analysis = 570 rows total. Four columns at left: (1) spot name, (2) date/time, (3) 'scan number' (i.e. sIndx), and (4) 'analysis type' should identify whether the analysis has been identified as being of the 206Pb/238U reference zircon (prefix 'T' in the demo XML), or not ('unknown', all other prefixes in the XML).  
-
-The new data-columns (15 in total) will constitute three sets of values for each of the 5 'example equations'. Each set of values is a vector of length sIndx, as follows:    
+**Sanity checks:** There are two associated with the output of EqnInterp: one that is analogous to that previously used for Step 3 ('SQUID_03...') output, and one that is analogous to that previously used for Step 4 ('SQUID_04...') output.  
   
-1. RatEqTime (label "Time")  
-2. RatEqVal (custom labels to begin with: "U Conc Const" when EqNum = -4; "232/238" when EqNum = -3; "206/238 Calib Const" when EqNum = -1; "Ln254/238" when EqNum = 1; Ln206/238 when EqNum = 2) 
-3. RatEqErr (label "+/- 1sig absolute") 
+**Step 3-style output:** The structure here is completely analogous to that previously used for Step 3 ('SQUID_03...') output. The rows are exactly the same, so the new columns could just be added to the right-hand end of SQUID_03... this is what SQUID does.  
+
+For each analysis/fraction, there will be InterpEqCt (mostly equivalent to sIndx = Ndod = Nscans - 1) rows, so for the demo XML, there will be 114 analyses x (Ndod = 5) rows per analysis = 570 rows total. Four columns at left: (1) spot name, (2) date/time, (3) 'scan number' (i.e. InterpEqCt), and (4) 'analysis type' should identify whether the analysis has been identified as being of the 206Pb/238U reference zircon (prefix 'T' in the demo XML), or not ('unknown', all other prefixes in the XML).  
+
+The new data-columns (15 in total) will constitute three sets of values for each of the 5 'example equations'. Each set of values is a vector of length InterpEqCt, as follows:    
+  
+1. EqTime (label "Time")  
+2. EqVal (custom labels to begin with: "U Conc Const" when EqNum = -4; "232/238" when EqNum = -3; "206/238 Calib Const" when EqNum = -1; "Ln254/238" when EqNum = 1; Ln206/238 when EqNum = 2) 
+3. AbsErr (label "+/- 1sig absolute") 
   
 Finally, we'll need some exotic sorting, to facilitate comparison with the SQUID-book:  
   
 1. 'analysis type' alphabetical ascending (or whatever is needed to ensure that all 'ref materials' precede all 'unknowns')  
 2. 'date/time' ascending (so within the 'analysis type' subdivision, analyses appear in chronological order, as per Step 1 sanity-check)  
-3. 'scan (sIndx) number' ascending (so within each analysis, interpolation-rows appear in chronological order)  
+3. 'scan (InterpEqCt) number' ascending (so within each analysis, interpolation-rows appear in chronological order)  
   
 When the rows are sorted, the contents of the 15 columns will be closely comparable to the 15 columns (starting at AF) in worksheet 'Within-Spot Ratios' in SQUID-book 100142_G6147_original_frozen.xls.  
 ***  
