@@ -83,8 +83,12 @@ In these situations, interpolated times, values and fractional errors of ratios 
           RatEqTime[1] = RatioInterpTime[1]  
           RatEqVal[1] = InterpRatVal[1]  
           RatEqErr[1] = Abs( RatValFerr[1] * InterpRatVal[1] )  
+          
+          --Bodorkos 2017-04-04: next 2 lines inserted to force VBA-Java match  
+          InterpRatVal[1] = SigDigStrDbl( InterpRatVal[1], 12 ) --12 sig. digits  
+          RatValFerr[1] = SigDigStrDbl( RatValFerr[1], 12 ) --12 sig. digits  
   
-          --[go to 'sanity check' at base of wiki page,  
+          Exit Sub --[i.e. go to 'sanity check' at base of wiki page,  
           --and exit this routine: bypass the rest of Step 3]  
             
 	End If  
