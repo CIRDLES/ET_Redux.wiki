@@ -71,8 +71,8 @@ It needs 3 'left-hand' columns to allow the rows to be identified and sorted:
 * Type = 'ref mat' or 'unknown'; analyses with prefix 'T.' to be labelled 'ref mat', all others 'unknown'   
   
 These are to be followed by 2 columns for each 'ratio of interest' (i.e. 20 columns for the demo XML):  
-* [NUM/DEN].Value = calculated decimal value for 'RatioMean' from Step 4 (labelled by looking up a list of the 'ratios of interest'), for the specified combination of analysis and 'ratio of interest'.  
-* [NUM.DEN].1SigmaPct = calculated percentage value for 'RatioMeanSig' from Step 4, for the specified combination of analysis and 'ratio of interest'.  
+* [NUM/DEN].Value = calculated decimal value for 'RatioVal' from Step 4 (labelled by looking up a list of the 'ratios of interest'), for the specified combination of analysis and 'ratio of interest'.  
+* [NUM.DEN].1SigmaPct = calculated percentage value for 'RatioFractErr' from Step 4, for the specified combination of analysis and 'ratio of interest'.  
   
 Sorting: Primary criterion = Type (ascending; 'ref mat' before 'unknown', so alphabetical would do), secondary criterion = Date (ascending).
  
