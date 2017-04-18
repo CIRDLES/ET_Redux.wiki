@@ -1,6 +1,6 @@
 **2016.06.21**
 
-### Step 4: Calculation of 'mean' ratio for each measured species for each analysis ###
+### Step 4: Calculation of 'spot-mean' for each 'ratio of interest' for each analysis ###
   
 Having derived the Ndod (= Nscans - 1) interpolated ratio values and errors in Step 3, the next step is to combine these values into a single isotopic ratio (per 'ratio of interest', per analysis), to match the values tabulated for the measured nuclide-ratios on the StandardData and SampleData sheets of the SQUID-workbook.
 
