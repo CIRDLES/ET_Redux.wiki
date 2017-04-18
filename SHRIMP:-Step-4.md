@@ -51,7 +51,11 @@ Once the WtdLinCorr subroutine has returned values of RatioMean and RatioMeanSig
       RatioFractErr = 1
     Else  
       RatioVal = RatioMean
-      RatioFractErr = Max(1E-32, RatioMeanSig) / Abs(RatioVal)
+      RatioFractErr = Max(1E-32, RatioMeanSig) / Abs(RatioVal)  
+      
+      --Bodorkos 2017-04-04: next 2 lines inserted to force VBA-Java match  
+      RatioVal = SigDigStrDbl( RatioVal, 12 ) --12 sig. digits
+      RatioFractErr = SigDigStrDbl( RatioFractErr, 12 ) --12 sig. digits
     End If  
 
 **NOTE** that all the foregoing code sits within the final "Else..." loop of the code documented in Step 3.  
