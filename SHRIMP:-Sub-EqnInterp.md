@@ -362,12 +362,12 @@ The final step is to assemble outputs EqTime, EqVal and AbsErr (which are analog
     
     End Sub
 ***  
-**Sanity checks:** There are two associated with the output of EqnInterp: one that is analogous to that previously used for Step 3 ('SQUID_03...') output, and one that is analogous to that previously used for Step 4 ('SQUID_04...') output.  
+**Sanity checks for EqnInterp:** There are two associated with the output of EqnInterp: one that is analogous to that previously used for Step 3 ('SQUID_03...') output, and one that is analogous to that previously used for Step 4 ('SQUID_04...') output.  
   
-**Step 3-style output:** The structure here is completely analogous to that previously used for Step 3 ('SQUID_03...') output. The rows are exactly the same, so the new columns could just be added to the right-hand end of SQUID_03... this is what SQUID does.  
-
+**Step 3-style output:** The structure here is completely analogous to that previously used for Step 3 ('SQUID_03...') output. The rows are exactly the same, so the new columns could just be added to the right-hand end of SQUID_03... This is what SQUID does.  
+  
 For each analysis/fraction, there will be InterpEqCt (mostly equivalent to sIndx = Ndod = Nscans - 1) rows, so for the demo XML, there will be 114 analyses x (Ndod = 5) rows per analysis = 570 rows total. Four columns at left: (1) spot name, (2) date/time, (3) 'scan number' (i.e. InterpEqCt), and (4) 'analysis type' should identify whether the analysis has been identified as being of the 206Pb/238U reference zircon (prefix 'T' in the demo XML), or not ('unknown', all other prefixes in the XML).  
-
+  
 The new data-columns (15 in total) will constitute three sets of values for each of the 5 'example equations'. Each set of values is a vector of length InterpEqCt, as follows:    
   
 1. EqTime (label "Time")  
@@ -381,4 +381,21 @@ Finally, we'll need some exotic sorting, to facilitate comparison with the SQUID
 3. 'scan (InterpEqCt) number' ascending (so within each analysis, interpolation-rows appear in chronological order)  
   
 When the rows are sorted, the contents of the 15 columns will be closely comparable to the 15 columns (starting at AF) in worksheet 'Within-Spot Ratios' in SQUID-book 100142_G6147_original_frozen.xls.  
+   
+**Sanity check: Mean ratio and percentage error, per 'ratio of interest', per analysis**  
+The structure here is completely analogous to that previously used for Step 4 ('SQUID_04...') output. The rows are exactly the same, so the new columns could just be added to the right-hand end of SQUID_04... This is what SQUID does.  
+
+This array will have one row per *analysis*, and two columns per 'ratio of interest' (mean value and percentage error). For the demo XML, the array will have 114 rows of data (one per analysis). Three 'left-hand' columns to allow the rows to be identified and sorted:  
+  
+* Title = analysis-specific text-string read from XML  
+* Date = analysis-specific date read from XML, to be expressed as YYYY-MM-DD HH24:MI:SS  
+* Type = 'ref mat' or 'unknown'; analyses with prefix 'T.' to be labelled 'ref mat', all others 'unknown'   
+  
+The new data-columns (10 in total) will constitute two values for each of the 5 'example equations', as follows:    
+  
+1. MeanEq (custom labels to begin with: "U Conc Const" when EqNum = -4; "232/238" when EqNum = -3; "206/238 Calib Const" when EqNum = -1; "Ln254/238" when EqNum = 1; Ln206/238 when EqNum = 2) 
+2. EqValFerr (label "1sigma %err"), as a percentage, with a maximum (display) value of 9999.  
+  
+Sorting: Primary criterion = Type (ascending; 'ref mat' before 'unknown', so alphabetical would do), secondary criterion = Date (ascending).
+ 
 ***  
