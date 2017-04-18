@@ -16,8 +16,7 @@ In a SQUID-book, these arrays are presented in a worksheet with a name very simi
 In brief, moving from the parsed XML file to this worksheet involves determining (on a peak by peak basis) for each set of 10 constituent integrations: 
 
 1. a robust mean value for SBM counts, and 
-2. a mean (either robust or arithmetic, depending principally on count-rate) and +/- 1sigma value for species-specific counts, incorporating a correction for deadtime in the ion counter (i.e. electron multiplier).
-
+2. a mean (either robust or arithmetic, depending principally on count-rate) and +/- 1sigma value for species-specific counts, incorporating a correction for deadtime in the ion counter (i.e. electron multiplier).  
 ***
 **For SBM data**, the treatment is invariant: "total counts SBM" (as reported in SQUID-book)
 
@@ -25,13 +24,6 @@ In brief, moving from the parsed XML file to this worksheet involves determining
 
 where BV[SBM] is the Tukey's biweight mean value of the 10 integrations, calculated with tuning factor = 6.  
   
-**05 April 2017:** In the demo XML, across the 5700 comparisons available (Nanalyses * Nspecies * Ndod = 114 * 10 * 5), there is only 1 mismatch when comparing 15-significant-digit results derived from SQUID and Calamari respectively. Nevertheless, these are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
-  
-    TotCtsSBMDigits = 12 - (1 + Integer( Log10 (Abs (10 * BV[SBM]))))) --12 sig. digits  
-    TotCtsSBM12 = Round( (10 * BV[SBM]), TotCtsSBMDigits) --'half-up' rounding  
-    TotCtsSBM12Str = StR( TotCtsSBM12 ) --force rounded value to string  
-    TotCtsSBM = CDbl( TotCtsSBM12Str ) --reconvert 12-sig. digit string to Double  
-
 ***
 **For species-specific data**, calculate the median of the 10 integrations.
   
@@ -48,24 +40,9 @@ where Deadtime is in **seconds**. Then "total counts at peak" (as reported in SQ
 
 ``TotCtsPk = BVcpsDT * count_time_sec``
   
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
-  
-    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 sig. digits  
-    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --'half-up' rounding  
-    TotCtsPk12Str = StR( TotCtsPk12 ) --force rounded value to string  
-    TotCtsPk = CDbl( TotCtsPk12Str ) --reconvert 12-sig. digit string to Double  
-  
 There are two candidates for the "+/-1sigma" associated with the "total counts at peak": BS and sqrt(BV). The larger of the two (i.e. max[ BS,sqrt(BV )] ) is chosen. Then "+/-1sigma at mass-station" (as reported in SQUID-book): 
 
 ``TotCtsPkSigma = Max[ BS,sqrt(BV) ] / sqrt(10) * BVcps * count_time_sec / BV``  
-  
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
-  
-    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 sig. digits  
-    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --'half-up' rounding  
-    TotCtsPkSigma12Str = StR( TotCtsPkSigma12 ) --force rounded value to string  
-    TotCtsPkSigma = CDbl( TotCtsPkSigma12Str ) --reconvert 12-sig. digit string to Double  
-  
 ***    
 **If median <= 100.0**, set NumInt = 10, and calculate:
 
@@ -105,13 +82,6 @@ where Deadtime is in **seconds**. Then "total counts at peak" (as reported in SQ
 
 `TotCtsPk = PeakMeancpsDT * count_time_sec`
   
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
-  
-    TotCtsPkDigits = 12 - (1 + Integer( Log10 (Abs ( TotCtsPk ))))) --12 sig. digits  
-    TotCtsPk12 = Round( TotCtsPk, TotCtsPkDigits) --'half-up' rounding  
-    TotCtsPk12Str = StR( TotCtsPk12 ) --force rounded value to string  
-    TotCtsPk = CDbl( TotCtsPk12Str ) --reconvert 12-sig. digit string to Double  
-  
 There are two candidates for the "+/-1sigma" associated with this value: SigmaPkCts and PoissonSig, defined respectively as:
 
 `SigmaPkCts = sqrt { [sumX2 – (sumX ^ 2 / NumInt)] / [NumInt – 1] }`  
@@ -120,14 +90,6 @@ There are two candidates for the "+/-1sigma" associated with this value: SigmaPk
 The larger of the two (i.e. max[ SigmaPkCts,PoissonSig ] ) is chosen. Then "+/-1sigma at peak" (as reported in SQUID-book) 
 
 `TotCtsPkSigma = Max[ SigmaPkCts,PoissonSig ] / sqrt (NumInt) * PeakMeancps * count_time_sec / PkMeanCts`
-  
-**05 April 2017:** In the demo XML, there are rare mismatches when comparing 15-significant-digit results derived from SQUID and Calamari respectively. These are best mitigated by adopting the 12-digit rounding used elsewhere in similar situations e.g.:  
-  
-    TotCtsPkSigmaDigits = 12 - (1 + Integer( Log10 (Abs (TotCtsPkSigma))))) --12 sig. digits  
-    TotCtsPkSigma12 = Round( TotCtsPkSigma, TotCtsPkSigmaDigits) --'half-up' rounding  
-    TotCtsPkSigma12Str = StR( TotCtsPkSigma12 ) --force rounded value to string  
-    TotCtsPkSigma = CDbl( TotCtsPkSigma12Str ) --reconvert 12-sig. digit string to Double  
-  
 ***  
   
 Next: **[Step 2: Background- and SBMzero-correction, and generation of 'total cps' columns](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)**  
