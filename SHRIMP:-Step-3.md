@@ -335,4 +335,4 @@ The impact of these inconsistencies is likely to be minor for isotopic ratios ca
   
 ***  
   
-Next: **[Step 4: Calculation of 'spot-mean' ratios via 'spot-average' or 'linear regression to burn midtime'](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-4)**  
+Next: **[Step 4: Calculation of 'spot-mean' for each 'ratio of interest' for each analysis](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-4)**  
