@@ -85,8 +85,8 @@ In these situations, interpolated times, values and fractional errors of ratios 
           RatEqErr[1] = Abs( RatValFerr[1] * InterpRatVal[1] )  
           
           --Bodorkos 2017-04-04: next 2 lines inserted to force VBA-Java match  
-          InterpRatVal[1] = SigDigStrDbl( InterpRatVal[1], 12 ) --12 sig. digits  
-          RatValFerr[1] = SigDigStrDbl( RatValFerr[1], 12 ) --12 sig. digits  
+          RatioVal[1] = SigDigStrDbl( RatioVal[1], 12 ) --12 sig. digits  
+          RatioFractErr[1] = SigDigStrDbl( RatioFractErr[1], 12 ) --12 sig. digits  
   
           Exit Sub --[i.e. go to 'sanity check' at base of wiki page,  
           --and exit this routine: bypass the rest of Step 3]  
@@ -272,7 +272,11 @@ Redefine each of RatioInterpTime, InterpRatVal and RatValFerr as vectors of leng
       Else  
         RatioFractErr = RatValFerr[1]  
       End If  
-      
+                
+      --Bodorkos 2017-04-04: next 2 lines inserted to force VBA-Java match  
+      RatioVal[1] = SigDigStrDbl( RatioVal[1], 12 ) --12 sig. digits  
+      RatioFractErr[1] = SigDigStrDbl( RatioFractErr[1], 12 ) --12 sig. digits  
+
     Else
       --Redefine each of RatioInterpTime, InterpRatVal and RatValFerr  
       --as vectors of length Rct, preserving their contents
