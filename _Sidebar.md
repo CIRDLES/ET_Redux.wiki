@@ -1,5 +1,6 @@
 * [__Home__](https://github.com/CIRDLES/ET_Redux/wiki)
 * __SHRIMP Development__
+  - [__RefMat-Sample Loops__](https://github.com/CIRDLES/ET_Redux/wiki/'RefMat-Sample'-Loops:-Procedural-framework-for-SQUID-2.50-arithmetic)
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Intro)
   - [__Step 1__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-1)
   - [__Step 2__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)
