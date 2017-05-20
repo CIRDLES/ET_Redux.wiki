@@ -1,5 +1,5 @@
 * [__Home__](https://github.com/CIRDLES/ET_Redux/wiki)
-* __SHRIMP Development__
+* [__SHRIMP Development__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Intro)
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Intro)
   - [__Step 1__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-1)
   - [__Step 2__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)
