@@ -12,6 +12,7 @@
   - [__Sub EqnInterp__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-EqnInterp)
     - [__Sub FormulaEval__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-FormulaEval)
   - [__Calamari Reports Documentation__](https://github.com/CIRDLES/ET_Redux/wiki/Calamari-Reports-Documentation)
-  - [__RefMat-Sample Loops__](https://github.com/CIRDLES/ET_Redux/wiki/'RefMat-Sample'-Loops:-Procedural-framework-for-SQUID-2.50-arithmetic)
+  - [__RefMat-Sample Loops__](https://github.com/CIRDLES/ET_Redux/wiki/'RefMat-Sample'-Loops:-Procedural-framework-for-SQUID-2.50-arithmetic)  
+    - [__Sub ParseRawData__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ParseRawData)  
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
