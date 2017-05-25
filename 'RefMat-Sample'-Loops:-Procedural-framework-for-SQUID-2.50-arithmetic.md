@@ -10,11 +10,49 @@ The subroutine begins by reading user-defined Preferences (predominantly Boolean
 
 This is followed by the subroutine CondenseRawData, which in its early stages invokes subroutines InhaleRawData and ParseXML. These two subroutines parse the XML file according to a static schema hard-wired in SQUID 2.50, and Jim Bowring has already developed a superior parser. The latter part of CondenseRawData is equivalent to the calculations already described herein as SHRIMP: Step 1.
 
-Returning from CondesneRawData to SquidGeochron, the next subroutine is EqnDetails, which parses the selected Task in order to identify the 'ratios of interest' and their numerator-denominator species, the peak-order for these species, and so on.
+Returning from CondenseRawData to SquidGeochron, the next subroutine is EqnDetails, which parses the selected Task in order to identify the 'ratios of interest' and their numerator-denominator species, the peak-order for these species, and so on.
   
 ## The 'Concentration' reference material
 The first directly pertinent subroutine is that which collects information about the "concentration" reference material, which is typically a natural reference mineral with a known (or nominated) abundance of either U or Th, against which the analogous abundances can be approximated for all other analyses. It is important to note that:  
 
-1. Defining a 'concentration' reference material is **optional** (and SQUID includes a user-form check-box labelled "No U or Th standard" in order to obtain user confirmation that the omission of a cdefinition for the 'concentration' reference material was deliberate, rather than accidental). It is perfectly acceptable to do U-Pb geochronology without a 'concentration' reference material, i.e. without proxies for absolute abundances of U and Th. The **ratio** 232Th/238U can be estimated with tolerable accuracy using an empirical relationship (e.g. Williams et al. 1996) that depends only on a combination of measured isotopic **ratios**, without ever needing to convert the figures into absolute abundances.  
+1. Defining a 'concentration' reference material is **optional** (and SQUID includes a user-form check-box labelled "No U or Th standard" in order to obtain user confirmation that the omission of a definition for the 'concentration' reference material was deliberate, rather than accidental). It is perfectly acceptable to do U-Pb geochronology without a 'concentration' reference material, i.e. without proxies for absolute abundances of U and Th. The **ratio** 232Th/238U can be estimated with tolerable accuracy using an empirical relationship (e.g. Williams et al. 1996) that depends only on a combination of measured isotopic **ratios**, without ever needing to convert the figures into absolute abundances.  
 2. The 'concentration' reference material can be the same as the 'primary' (i.e. 206Pb/238U, or 208Pb/232Th) reference material **or** it can be a different material. There may only be a single analysis of the material, if it serves no analytical purpose beyond 'concentration' definition (and in fact, this is the case in the demo XML).  
-3. As for the 206/238U reference material, it is identified via spot-label prefix. In the demo XML, the key one-character prefix is M.
+3. As for the 206/238U reference material, it is identified via spot-label prefix. In the demo XML, the key one-character prefix is M.  
+  
+If the user has defined a prefix (one or more characters) for analyses of the 'concentration' reference material **and** the exprerssion for EqNum = -4 is not null (i.e. there exists a Task expression to be used for evaluating a 'concentration constant'), then the main SquidGeochron routine invokes the subroutine GetConcStdData:  
+  
+    Sub GetConcStdData() --Get concentration reference material info
+
+    Dim IgnoredChangedRuntable As Boolean
+    Dim TD as String
+    Dim p1, p2, i, Sp as Integer  
+    Dim ConcStdConstSum, temp1, temp2 as Double
+      
+    ConcStdConstSum = 0  
+    piParentEleStdN = 0  
+    IgnoredChangedRuntable = False  
+
+    For i = 1 To piNumConcStdSpots  
+      Sp = piaConcStdSpots(i)  
+      ParseRawData Sp, False, IgnoredChangedRuntable, TD, False, False
+
+ParseRawData is a subroutine that, on an analysis-by-analysis basis (Sp is the index-number of the analysis of interest, assigned chronologically), examines the (already-)parsed XML file and extracts 'useful' information such as the spot-label (as string), analysis date and time (as string), analysis date 'only' (as string), analysis 'time only' (as string), the number of mass-stations (integer), and the number of scans (integer).  
+
+In addition to the spot index-number Sp, ParseRawData has a pair of Boolean inputs: FirstPass and the dreadfully-named IgnoredChangedRunTable. FirstPass is a flag that caters for the fact that although SQUID 'parses' individual sets (and subsets) of analyses multiple times, there are some aspects of this process that need only be done once. IgnoredChangedRunTable is a flag monitoring the number of peaks in the run-table of the **analysis** in comparison to the number of mass-stations specified in the governing **Task**, and as long as it remains set to FALSE, everything is all right.  
+
+      If IgnoredChangedRuntable = FALSE  
+        EqnInterp Task.EqNum[-4], -4, temp1, temp2, 1, p1, TRUE  
+        --See separate documentation of Sub EqnInterp for argument list  
+    
+        If temp1 <> 0 And temp1 <> pdcErrVal  
+          piParentEleStdN = 1 + piParentEleStdN  
+          ConcStdConstSum = ConcStdConstSum + temp1  
+        End If
+      End If
+    Next i
+
+    If piParentEleStdN > 0  
+      pdMeanParentEleA = ConcStdConstSum / piParentEleStdN
+    End If
+  
+    End Sub
