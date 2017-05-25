@@ -1,9 +1,9 @@
 ## SQUID 2.50 Sub: ParseRawData 
-_[The following is a generalised function, used and reused by SQUID 2.50 on several different occasions during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
+_[The following is a generalised function, used and reused by SQUID 2.50 multiple times during a 'typical' data-reduction. As such, the inputs and outputs of the functions have generalised names. The identities of the specific inputs and outputs are defined when the function is called.]_
 
 The subroutine examines, on an analysis-by-analysis basis, the (already-)parsed XML file and extracts 'useful' information such as the spot-label (as string), analysis date and time (as string), analysis date 'only' (as string), analysis 'time only' (as string), the number of mass-stations (integer), and the number of scans (integer). Pending the results of some test, the subroutine then proceeds to the calculations documented in SHRIMP: Step 2. The comment in the SQUID VBA code fort this subroutine reads "Extracts data for a single SHRIMP spot, correcting for background counts; assumes cursor is on the sample-name column & row of the raw data."
 
-In addition to the spot index-number Sp, ParseRawData has a pair of Boolean inputs: FirstPass and IgnoredChangedRunTable. FirstPass is a flag that caters for the fact that although SQUID 'parses' individual sets (and subsets) of analyses multiple times, there are some aspects of this process that need only be done once. IgnoredChangedRunTable is a flag monitoring the number of peaks in the run-table of the analysis in comparison to the number of mass-stations specified in the governing Task, and as long as it remains set to FALSE, everything is all right.
+In addition to the spot index-number SpotNumber, ParseRawData has a pair of mandatory Booleans: FirstPass and IgnoredChangedRunTable. FirstPass is an input that caters for the fact that although SQUID 'parses' individual sets (and subsets) of analyses multiple times, there are some aspects of this process that need only be done once. IgnoredChangedRunTable is a nominal input, as it is always explicitly set FALSE early in the subroutine. It is a flag monitoring the compatibility of each individual analysis with (a) the number of mass-stations specified in the governing Task, and (b) minimum standards for sensible data-reduction in general. Data reduction proceeds smoothly for as long as IgnoredChangedRunTable is FALSE.
 
 ### Usage  
   
@@ -12,12 +12,12 @@ ParseRawData(SpotNumber, FirstPass, IgnoredChangedRuntable, sDate, GetTrim, DelM
 ### Mandatory variables  
 **SpotNumber**: Index number of the analysis within the XML file, starting at 1 and assigned chronologically (i.e. SpotNumber = 1 is the first analysis acquired, and all analyses are time-sequenced, irrespective of whether they classify as 'standards' or 'unknowns').  
   
-**FirstPass**: Boolean input which dictates whether the 'once-only' operations of ParseRawData are to be conducted, during this particular invocation.   
+**FirstPass**: Boolean input which dictates, for each specific invocation of ParseRawData, whether the 'once-only' operations are to be conducted.   
   
-**IgnoredChangedRunTable**: Boolean operating effectively as an error-trapping measure. It is usually (perhaps universally) set to FALSE prior to invocation of ParseRawData (and during smooth data-processing, it remains FALSE throughout). It only becomes TRUE if one of a number of 'tests' are failed; these are detailed below.   
+**IgnoredChangedRunTable**: Boolean operating effectively as an error-trapping measure. It is explicitly set to FALSE early in ParseRawData, so its value as an input is inconsequential. During smooth data-processing, it remains FALSE throughout. It only becomes TRUE if a 'test' is failed; these tests are detailed below.   
    
 ### Optional variables   
-**sDate**: A string comprising the comma-separated date and time the analysis was *completed*, in the form "YYYY-MM-DD, HH24:MI:SS". Default is the blank value "".  
+**sDate**: A string comprising the comma-separated date and time the analysis was *commenced*, in the form "YYYY-MM-DD, HH24:MI:SS". Default is the blank value "".  
   
 **GetTrim**: Boolean dictating whether or not trim-mass information is collated. Default value is TRUE.  
   
@@ -40,7 +40,7 @@ BackgroundCPS, CalcBkrdCPS, CalcVariance, MeanNetCps, Seconds, StartTime, SumBkr
 BkrdCPS, count_time_sec, NetCps, TotCps 
   
 **Arrays comprising values of type Double**  
-AbsNetPkCps, NetPkCps, PkCounts, PkCps, PkFerr, SBMCounts, SBMCps, TrimMass, TrimTime, time_stamp_sec  
+AbsNetPkCps, NetPkCps, PkCounts, PkCps, PkFerr, SBMCounts, SBMCps, time_stamp_sec, TrimMass, TrimTime   
   
 **Arrays comprising values of type String**  
 psaSpotNames, psaSpotDateTime  
@@ -48,7 +48,7 @@ psaSpotNames, psaSpotDateTime
 ***  
 The function of the subroutine is paraphrased as follows:  
 
-    If SpotNumber = 0 
+    If SpotNumber < 1 
       Exit Sub  
     End If  
 
@@ -67,7 +67,7 @@ The function of the subroutine is paraphrased as follows:
     
     <<For SpotNumber, extract SpotDateTime, SpotNpeaks, SpotNscans.>>  
   
-The subroutine then runs a series of tests to see whether the analysis meets some fundamental criteria (both in itself, and by reference to the Task in use). If the tests  fail, the subroutine exits, or data-processing stops with the offending analysis selected.  
+The subroutine then runs a series of tests to see whether the analysis meets some fundamental criteria (both in itself, and by reference to the Task in use). If one of the tests fails, the subroutine exits, or data-processing stops with the offending analysis selected.  
   
     If SpotNpeaks <> Task.Npeaks  
     
@@ -98,7 +98,7 @@ The subroutine then runs a series of tests to see whether the analysis meets som
       
     End If
   
-Assuming that the subroutine has not been exited by this point, the remainder of its workings are essentially equivalent to the code previously presented as [SHRIMP: Step 2](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2). There are some minor differences (mostly additions), and these are marked in the code-blocks below with **triple-asterisks**.  
+Assuming that the subroutine has not been exited by this point, the remainder of its workings are essentially equivalent to the code previously presented as [SHRIMP: Step 2](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2). There are some minor differences (mostly additions), and these added lines are marked in the code-blocks below with **triple-asterisks** at each end.  
 ***
 For each analysis/fraction, we have thus far generated a matrix of data comprising SpotNscans (= 6 in demo XML) measurements at each of SpotNpeaks (= 10 in demo XML) nuclides, for a total of 60 "peak" measurements. For each of these peaks, the previously calculated values of interest (from [SHRIMP: Step 1](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-1)) can be defined as:
 
@@ -108,10 +108,10 @@ For each analysis/fraction, we have thus far generated a matrix of data comprisi
         PkCounts[j, k] = 'total counts at mass'[j, k]  
         SBMCounts[j, k] = 'total SBM counts'[j, k]  
         
-        ***If GetTrim = TRUE and FirstPass = TRUE  
-             TrimMass[j, k] = 'trim mass at peak'[j, k]  
-             TrimTime[j, k] = (StartTime + time_stamp_sec[j, k]) / 3600  
-           End If***
+        ***If GetTrim = TRUE and FirstPass = TRUE***  
+          ***TrimMass[j, k] = 'trim mass at peak'[j, k]***  
+          ***TrimTime[j, k] = (StartTime + time_stamp_sec[j, k]) / 3600***  
+        ***End If***
         
       Next k  
       
@@ -127,7 +127,7 @@ In implementing the below, note that a means of identifying the background peak 
       
       For k = 1 to SpotNpeaks  
         PkCps[j, k] = PkCounts[j, k] / count_time_sec[k]  
-        SBMCps[j, k] = ( SBMCounts[j, k] / count_time_sec[k] ) - SBM_zero_cps  
+        SBMCps[j, k] = (SBMCounts[j, k] / count_time_sec[k]) - SBM_zero_cps  
             
         If k = background --isolate its PkCps vector of length SpotNscans,  
                           --and maintain its sum:  
