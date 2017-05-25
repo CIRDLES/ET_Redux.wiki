@@ -7,19 +7,12 @@ In addition to the spot index-number Sp, ParseRawData has a pair of Boolean inpu
 
 ### Usage  
   
-Sub ParseRawData(ByVal SpotNumber&, ByVal FirstPass As Boolean, _
-  IgnoredChangedRuntable As Boolean, Optional sDate$ = "", _
-  Optional GetTrim As Boolean = True, Optional DelMT As Boolean = False, _
-  Optional GetTrimSigma As Boolean = False)
-' Extracts data for a single SHRIMP spot, correcting for background counts;
-'  assumes cursor is on the sample-name column & row of the raw data
-
-WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, SigmaIntercept, Bad, Slope, SigmaSlope, CovSlopeInter, X)  
+ParseRawData(SpotNumber, FirstPass, IgnoredChangedRuntable, sDate, GetTrim, DelMT, GetTrimSigma)
   
 ### Mandatory variables  
 **SpotNumber**: Index number of the analysis within the XML file, starting at 1 and assigned chronologically (i.e. SpotNumber = 1 is the first analysis acquired, and all analyses are time-sequenced, irrespective of whether they classify as 'standards' or 'unknowns').  
   
-**FirstPass**: Boolean input which dictates whether the 'once-only' operations of ParseRawData are to be conducted, during this particualr invocation.   
+**FirstPass**: Boolean input which dictates whether the 'once-only' operations of ParseRawData are to be conducted, during this particular invocation.   
   
 **IgnoredChangedRunTable**: Boolean operating effectively as an error-trapping measure. It is usually (perhaps universally) set to FALSE prior to invocation of ParseRawData (and during smooth data-processing, it remains FALSE throughout). It only becomes TRUE if one of a number of 'tests' are failed; these are detailed below.   
    
@@ -28,32 +21,29 @@ WtdLinCorr(Avg1LinRegr2, N, Y, SigRho, MSWD, Probfit, WLrej, Intercept, SigmaInt
   
 **GetTrim**: Boolean dictating whether or not trim-mass information is collated. Default value is TRUE.  
   
-**DelMT**: Boolean of uncertain purpose; not obviously used in subroutine. Default value is FALSE.  
+**DelMT**: Boolean of uncertain purpose; not used in subroutine. Default value is FALSE.  
   
-**GetTrimSigma**: Boolean of uncertain purpose; not obviously used in subroutine. Default value is FALSE.
+**GetTrimSigma**: Boolean of uncertain purpose; not used in subroutine. Default value is FALSE.
   
 ***  
 ### Definition of variables  
-**Values of type Boolean**  
-Bad, LinReg    
+**Values of type String**  
+psSpotName    
   
 **Values of type Integer**  
-i, j, MaxRej, MinIndex, Nw, Pass, WLrej  
+j, k, SpotNpeaks, SpotNscans, Task.Npeaks, SBM_zero_cps  
   
 **Values of type Double**  
-f, MaxProb, MinProb, MinMSWD, MswdRat, MswdRatToler   
+BackgroundCPS, CalcBkrdCPS, CalcVariance, MeanNetCps, Seconds, StartTime, SumBkrdCPS   
+    
+**Vectors comprising values of type Double**  
+BkrdCPS, count_time_sec, NetCps, TotCps 
   
-**Vector of length N (addressed 1 to N) comprising values of type Boolean)**  
-Rej 
+**Arrays comprising values of type Double**  
+AbsNetPkCps, NetPkCps, PkCounts, PkCps, PkFerr, SBMCounts, SBMCps, TrimMass, TrimTime, time_stamp_sec  
   
-**Vectors of length N (addressed 1 to N) comprising values of type Double**  
-x1, x2, y1, y2, SigmaY  
-  
-**Vectors of length N + 1 (addressed 0 to N) comprising values of type Double**  
-InterW, SigmaInterW, MswdW, Prob, ProbW, SlopeW, SigmaSlopeW, CovSlopeInterW  
-  
-**Arrays of size N x N (addressed [1 to N, 1 to N]) comprising values of type Double**  
-SigRho1, SigRho2  
+**Arrays comprising values of type String**  
+psaSpotNames, psaSpotDateTime  
   
 ***  
 The function of the subroutine is paraphrased as follows:  
