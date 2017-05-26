@@ -73,4 +73,10 @@ The function of the subroutine is paraphrased as follows:
       pdMeanParentEleA = ConcStdConstSum / piParentEleStdN
     End If
   
-    End Sub
+    End Sub  
+  
+Note that GetConcStdData calls two separately-documented subroutines: [ParseRawData](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ParseRawData) and [EqnInterp](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-EqnInterp). Note that ParseRawData is invoked with FirstPass = FALSE (even though this call is the first time that subroutine is used).  
+  
+The sole purpose of GetConcStdData is to calculate and store the final double-precision value **pdMeanParentEleA**. In a future segment of the code, this value [and its ratio to the reference element (usually uranium) concentration in the refernce zircon] will be used to estimate the uranium contents of sample analyses.  
+
+The next part of this series deals with the start of the first "Reference Material-Sample" loop.
