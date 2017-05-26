@@ -56,12 +56,12 @@ The function of the subroutine is paraphrased as follows:
       --Note that FirstPass = FALSE even though this is 'first occurrence' of ParseRawData
 
       If IgnoredChangedRuntable = FALSE  
-        EqnInterp Task.EqNum[-4], -4, temp1, temp2, 1, 0, TRUE  
+        EqnInterp Task.EqnAsString[-4], -4, temp1, temp2, 1, 0, TRUE  
         --See separate documentation of Sub EqnInterp for argument list  
     
         If temp1 <> 0 And temp1 <> [SQUID error value]  
           piParentEleStdN = 1 + piParentEleStdN --subset of 'conc-prefixed' spots  
-          --for which Task.EqNum[-4] can be sensibly evaluated. 
+          --for which Task.EqnAsString[-4] can be sensibly evaluated. 
           ConcStdConstSum = ConcStdConstSum + temp1  
         End If
       
