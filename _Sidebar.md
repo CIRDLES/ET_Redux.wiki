@@ -14,5 +14,7 @@
   - [__Calamari Reports Documentation__](https://github.com/CIRDLES/ET_Redux/wiki/Calamari-Reports-Documentation)
   - [__Sq2.50 Procedure Pt 1__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-1)  
     - [__Sub ParseRawData__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ParseRawData)  
+  - [__Sq2.50 Procedure Pt 2__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-2)  
+
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
