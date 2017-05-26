@@ -27,11 +27,14 @@ ParseRawData(SpotNumber, FirstPass, IgnoredChangedRuntable, sDate, GetTrim, DelM
   
 ***  
 ### Definition of variables  
+**Values of type Boolean**  
+FirstPass, GetTrim, IgnoredChangedRunTable [, DelMT, GetTrimSigma]   
+  
 **Values of type String**  
-psSpotName    
+psSpotName, sDate    
   
 **Values of type Integer**  
-j, k, SpotNpeaks, SpotNscans, Task.Npeaks, SBM_zero_cps  
+j, k, SpotNpeaks, SpotNscans, SpotNumber, Task.Npeaks, SBM_zero_cps  
   
 **Values of type Double**  
 BackgroundCPS, CalcBkrdCPS, CalcVariance, MeanNetCps, Seconds, StartTime, SumBkrdCPS   
