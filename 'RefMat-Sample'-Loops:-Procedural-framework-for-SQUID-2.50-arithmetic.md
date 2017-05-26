@@ -8,7 +8,7 @@ SquidGeochron assumes the presence of a valid Prawn Data XML file, including mea
 ## Initial steps  
 The subroutine begins by reading user-defined Preferences (predominantly Boolean), mostly related to calculation type. In terms of the options implemented in Calamari to date (April 2017), this encompasses the selection of 'linear regression' versus 'spot average' as methods for determining the 'spot-mean' of inter-scan, Dodson-interpolated ratio values.  
 
-This is followed by the subroutine CondenseRawData, which in its early stages invokes subroutines InhaleRawData and ParseXML. These two subroutines parse the XML file according to a static schema hard-wired in SQUID 2.50, and Jim Bowring has already developed a superior parser. The latter part of CondenseRawData is equivalent to the calculations already described herein as SHRIMP: Step 1.
+This is followed by the subroutine CondenseRawData, which in its early stages invokes subroutines InhaleRawData and ParseXML. These two subroutines parse the XML file according to a static schema hard-wired in SQUID 2.50, and Jim Bowring has already developed a superior parser. The latter part of CondenseRawData is equivalent to the calculations already described herein as [SHRIMP: Step 1](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-1).
 
 Returning from CondenseRawData to SquidGeochron, the next subroutine is EqnDetails, which parses the selected Task in order to identify the 'ratios of interest' and their numerator-denominator species, the peak-order for these species, and so on.
   
@@ -19,36 +19,54 @@ The first directly pertinent subroutine is that which collects information about
 2. The 'concentration' reference material can be the same as the 'primary' (i.e. 206Pb/238U, or 208Pb/232Th) reference material **or** it can be a different material. There may only be a single analysis of the material, if it serves no analytical purpose beyond 'concentration' definition (and in fact, this is the case in the demo XML).  
 3. As for the 206/238U reference material, it is identified via spot-label prefix. In the demo XML, the key one-character prefix is M.  
   
-If the user has defined a prefix (one or more characters) for analyses of the 'concentration' reference material **and** the exprerssion for EqNum = -4 is not null (i.e. there exists a Task expression to be used for evaluating a 'concentration constant'), then the main SquidGeochron routine invokes the subroutine GetConcStdData:  
-  
-    Sub GetConcStdData() --Get concentration reference material info
+If the user has defined a prefix (one or more characters) for analyses of the 'concentration' reference material **and** the expression for EqNum = -4 is not null (i.e. there exists a Task expression to be used for evaluating a 'concentration constant'), then the main SquidGeochron routine invokes the subroutine GetConcStdData to get concentration reference material info:  
 
-    Dim IgnoredChangedRuntable As Boolean
-    Dim TD as String
-    Dim p1, p2, i, Sp as Integer  
-    Dim ConcStdConstSum, temp1, temp2 as Double
-      
+***
+### Usage  
+GetConcStdData()  
+***  
+### Definition of variables  
+**Values of type Boolean**  
+IgnoredChangedRunTable   
+  
+**Values of type String**  
+TimeDate    
+  
+**Values of type Integer**  
+i, piNumConcStdSpots, piParentEleStdN, SpotNumber  
+  
+**Values of type Double**  
+ConcStdConstSum, pdMeanParentEleA, temp1, temp2   
+    
+**Vectors comprising values of type Integer**  
+piaConcStdSpots 
+***  
+The function of the subroutine is paraphrased as follows:  
+        
     ConcStdConstSum = 0  
     piParentEleStdN = 0  
-    IgnoredChangedRuntable = False  
+    IgnoredChangedRuntable = FALSE  
 
-    For i = 1 To piNumConcStdSpots  
-      Sp = piaConcStdSpots(i)  
-      ParseRawData Sp, False, IgnoredChangedRuntable, TD, False, False
+    For i = 1 To piNumConcStdSpots  --i.e. total number of 'conc-prefixed' spots  
 
-ParseRawData is a subroutine that, on an analysis-by-analysis basis (Sp is the index-number of the analysis of interest, assigned chronologically), examines the (already-)parsed XML file and extracts 'useful' information such as the spot-label (as string), analysis date and time (as string), analysis date 'only' (as string), analysis 'time only' (as string), the number of mass-stations (integer), and the number of scans (integer).  
+      SpotNumber = piaConcStdSpots[i] --vector of index numbers for 'conc-prefixed' spots  
 
-In addition to the spot index-number Sp, ParseRawData has a pair of Boolean inputs: FirstPass and the dreadfully-named IgnoredChangedRunTable. FirstPass is a flag that caters for the fact that although SQUID 'parses' individual sets (and subsets) of analyses multiple times, there are some aspects of this process that need only be done once. IgnoredChangedRunTable is a flag monitoring the number of peaks in the run-table of the **analysis** in comparison to the number of mass-stations specified in the governing **Task**, and as long as it remains set to FALSE, everything is all right.  
+      ParseRawData SpotNumber, FALSE, IgnoredChangedRuntable, TimeDate, FALSE, FALSE, FALSE  
+      --See separate documentation of Sub ParseRawData for argument list
+      --Note that FirstPass = FALSE even though this is 'first occurrence' of ParseRawData
 
       If IgnoredChangedRuntable = FALSE  
-        EqnInterp Task.EqNum[-4], -4, temp1, temp2, 1, p1, TRUE  
+        EqnInterp Task.EqNum[-4], -4, temp1, temp2, 1, 0, TRUE  
         --See separate documentation of Sub EqnInterp for argument list  
     
-        If temp1 <> 0 And temp1 <> pdcErrVal  
-          piParentEleStdN = 1 + piParentEleStdN  
+        If temp1 <> 0 And temp1 <> [SQUID error value]  
+          piParentEleStdN = 1 + piParentEleStdN --subset of 'conc-prefixed' spots  
+          --for which Task.EqNum[-4] can be sensibly evaluated. 
           ConcStdConstSum = ConcStdConstSum + temp1  
         End If
+      
       End If
+     
     Next i
 
     If piParentEleStdN > 0  
