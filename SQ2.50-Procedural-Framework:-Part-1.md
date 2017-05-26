@@ -40,6 +40,9 @@ ConcStdConstSum, pdMeanParentEleA, temp1, temp2
     
 **Vectors comprising values of type Integer**  
 piaConcStdSpots 
+    
+**Vectors comprising values of type String**  
+Task.EqnAsString[EqNum] (Vector of strings reflecting Task-expressions; referenced by EqNum).  
 ***  
 The function of the subroutine is paraphrased as follows:  
         
