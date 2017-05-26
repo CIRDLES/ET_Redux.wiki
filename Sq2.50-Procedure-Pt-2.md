@@ -1,0 +1,84 @@
+The next stage of the VBA code deals with 'looping' each spot through a set of procedures aimed at validating the analysis in itself, validating it against the governing Task, and evaluating Custom expressions and Built-in expression in a logical sequence, before proceeding to the Task-independent 'central processing of the U-Pb data.  
+
+Unfortunately, in the early sections of the code, Ludwig has made extensive use of the numeric values assigned to Booleans (**in VBA, TRUE = -1 and FALSE = 0**), as array-references (for a series of two-column, zero-addressed arrays). He sought to exploit the fact that, numerically, FALSE = -FALSE, and that -TRUE = 1. No doubt it is is extremely 'clever', but it makes the code unnecessaily difficult to read and interpret. In this wiki, the original 'Booleans-as-indices' usage has been retained (to guard against the introduction of errors during translation), but wherever possible, plain-English comments have been added in order to clarify what is going on.  
+  
+## Some Definitions  
+Most of these appear in the VBA code, although they have been extended and reworded in places, for clarity.  
+  
+* Integer piSpotNum (range from 1 to total number of spots analysed) is the index of the total vector of Spots, in time sequence.  
+* Integer vector piaNumSpots is a zero-addressed, two-element vector containing counts of the number of analyses by type. piaNumSpots[0] = number of **Sample** spots in the run (91 in demo XML); piaNumSpots[1] = number of **Reference 206/238 material** spots in the run (23 in demo XML).  
+* Integer array piaSpots is a two-row array in which the rows are zero-addressed (range 0 to 1) but the columns are not (range 1 to max(piaNumSpots) i.e. 91 in demo XML). The first row (i.e. piaSpots[0, x]) contains the index numbers (i.e piSpotNum values) for each **Sample** spot in the run; the second row (i.e. piaSpots[1, x]) contains the index numbers (i.e piSpotNum values) for each **Reference 206/238 material** spot in the run. Unused elements in the shorter of the two rows default to zero.  
+* Integer vector piaSpotIndx is a zero-addressed, two-element vector containing the index of piaSpots[w, x] of the current spot being processed. piaSpotIndx[0] = piaSpots[0, x] when a **Sample** spot is being processed, and piaSpotIndx[1] = piaSpots[1, x] when a **Reference 206/238 material** spot is being processed.  
+* Integer vector piaSpotCt is a zero-addressed, two-element vector containing counts of the number of analyses **processed so far**. piaSpotCt[0] = number of **Sample** spots processed so far; piaSpotCt[1] = number of **Reference 206/238 material** spots processed so far.
+
+## Paraphrased Code  
+    pbStd = FALSE  
+  
+"Start of Reference Material-Sample Loop":
+  
+    Do --Start of Loop A  
+      pbStd = (pbStd = FALSE) Or (pbStdsOnly = TRUE)  
+      --The first time through Loop A, this sets pbStd = TRUE,
+      --in which case integer/index "[-pbStd]" = 1  
+      
+      pbDone = FALSE  
+      
+      Do --Start of Loop B ("first loop of spots")  
+
+        Do --Start of Loop C (counting, and "basic" parsing of spot)  
+          
+          piaSpotCt[-pbStd] = 1 + piaSpotCt[-pbStd]  
+          piaSpotIndx[-pbStd] = 1 + piaSpotIndx[-pbStd]  
+          piSpotNum = piaSpots[-pbStd, piaSpotIndx[-pbStd] ]  
+          
+          ParseRawData piSpotNum, TRUE, IgnoredChangedRunTable, DateStr, TRUE, FALSE, TRUE  
+          --See separately documented subroutine ParseRawData for argument list;  
+          --Note FirstPass = TRUE here (as opposed to prior call in GetConcStdData), 
+          --and that the prior value of IgnoredChangedRunTable is not specified, but this is 
+          --ultimately irrelevant as it is set FALSE near the start of ParseRawData anyway.  
+          
+          If (IgnoredChangedRunTable = TRUE) And (SpotNscans > 1)  
+            MsgBox("Run Table changes at spot number " & StR[piSpotNum] & " -- terminating.")  
+            CrashEnd  
+          End If  
+          
+        Loop Until IgnoredChangedRunTable = FALSE --End of Loop C; usually only runs once.
+  
+Loop C usually only runs once because IgnoredChangedRunTable is usually FALSE throughout. When it does get set to TRUE (via failure of a ParseRawData test), CrashEnd is usually triggered here. Note that there seems to be a gap in the VBA code logic here, in the case where an analysis with **SpotNscans = 1** failed a ParseRawData test, resulting in IgnoredChangedRunTable = TRUE. It looks like such an analysis could never escape Loop C... but I don't have any 'real data' test for this.  
+  
+The incomplete Loop B proceeds as follows:  
+  
+        DateStr = psaSpotDateTime[piSpotNum]
+        ParseTimedate DateStr, Seconds --Convert DateStr to an integer number of Seconds
+        --elapsed since the commencement of calendar 1990; output result as Seconds
+        
+        If FirstSecond = 0
+          FirstSecond = Seconds
+        End If
+        
+        plSpotOutputRw = 1 + plSpotOutputRw
+  
+In the following, "CFs" reflects a Ludwig function best considered as "Cell Fill with String", and 'CF" reflects "Cell Fill" (with double-precision number, by default). In each case, the function appears to have three arguments: the row the cursor is to be placed in, the column the cursor is to be placed in, and the value to be placed. The incomplete Loop B proceeds as follows:  
+  
+        CFs plSpotOutputRw, 1, psSpotName
+        CFs plSpotOutputRw, piDateTimeCol, DateStr
+        CF plSpotOutputRw, piHoursCol, Excel.Fixed((Seconds - FirstSecond) / 3600, 3)
+  
+Excel.Fixed is a reference to the Excel spreadsheet function FIXED, which returns a text representation of a number rounded to a specified number of decimal places (3 here). The third of these three statements calculates the "Hours" value, as shown in the third column of processed SQUID-books, as a double-precision number (to 3 decimal places) defining the time elapsed in the analytical session since the commencement of the **first Reference 206/238 material** analysis.  
+  
+At the time the code was written, this was presumably supposed to rigorously reflect the first analysis collected, chronologically. However, at Geoscience Australia (and probably elsewhere), sessions rarely commence with an analysis of the Reference 206/238 material, with the result that a small handful of spots have negative Hours values. This is not an operational problem: the primary function of the Hours column is to provide easy chronological sorting of any set of analyses **and** to provide an easy 'axis' for time-dependent represenations and calculations (e.g. X-Y plots where X is analytical session time, and calculation of any associated X-Y regressions).  
+  
+The incomplete Loop B proceeds as follows:   
+  
+        GetRatios Ratios(), RatioFractErrs(), False, BadSbm()  
+        PlaceRawRatios plSpotOutputRw, Ratios, RatioFractErrs
+
+This pair of statements "gets and places" the "isotope ratios" for this row. In addition to the Spot Name, Spot Date/Time and Hours data placed previously by the CFs and CF statements above, this pair of statements results in the placement of:  
+  
+* All spot-specific data harvested directly from the XML file (in SQUID 2.50, these are the QT1Y and QT1Z bit-values, the StageX, StageY and Stage Z positions, and the primary beam intensity in nA).  
+* BackgroundCps and all TotCps values calculated at the end of [SHRIMP: Step 2](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)  
+* All RatioVal and RatioFractErr (the latter as percentage) values, as calculated for  each 'ratio of interest' by [SHRIMP: Step 4](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-4). Note that this does **not** include the results of any Task expressions, as these calculations have not yet been performed!  
+
+
+
+      
