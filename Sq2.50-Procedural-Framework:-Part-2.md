@@ -36,7 +36,7 @@ Most of these appear in the VBA code, although they have been extended and rewor
 See separately documented subroutine [ParseRawData](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ParseRawData) for the argument list. Note that (1) FirstPass = TRUE here (as opposed to the prior call of ParseRawData in GetConcStdData, documented in [Sq2.50 Procedure Pt 1](https://github.com/CIRDLES/ET_Redux/wiki/Sq2.50-Procedure-Pt-1), and (2) the prior value of IgnoredChangedRunTable is not specified, but this is ultimately irrelevant as it is set to FALSE near the start of ParseRawData anyway. The incomplete Loop C proceeds as follows:    
           
           If (IgnoredChangedRunTable = TRUE) And (SpotNscans > 1)  
-            MsgBox("Run Table changes at spot number " & StR[piSpotNum] & " -- terminating.")  
+            MsgBox("Run Table changes at spot number " & StR[piSpotNum] & " -- terminating.")
             CrashEnd  
           End If  
           
@@ -72,8 +72,45 @@ The incomplete Loop B proceeds as follows:
         GetRatios Ratios(), RatioFractErrs(), False, BadSbm()  
         PlaceRawRatios plSpotOutputRw, Ratios, RatioFractErrs
 
-This pair of statements 'gets and places' the 'isotope ratios' for this row. In addition to the Spot Name, Spot Date/Time and Hours data placed previously by the CFs and CF statements above, this pair of statements results in the placement of:  
+This pair of statements 'gets and places' the 'isotope ratios' for this row (i.e. in the initial instance, the first (chronological) analysis of the reference 206Pb/238U material). In addition to the Spot Name, Spot Date/Time and Hours data placed previously by the CFs and CF statements above, this pair of statements results in the placement of:  
   
-* All spot-specific data harvested directly from the XML file (in SQUID 2.50, these are the QT1Y and QT1Z bit-values, the StageX, StageY and Stage Z positions, and the primary beam intensity in nA).  
+* All spot-specific data harvested directly from the XML file (in SQUID 2.50, these are the QT1Y and QT1Z bit-values, the Stage X, Stage Y and Stage Z positions, and the primary beam intensity in nA).  
 * BackgroundCps and all TotCps values calculated at the end of [SHRIMP: Step 2](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-2)  
 * All RatioVal and RatioFractErr (the latter as percentage) values, as calculated for  each 'ratio of interest' by [SHRIMP: Step 4](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Step-4). Note that this does **not** include the results of any Task expressions, as these calculations have not yet been performed!  
+  
+The procedure then turns firstly to the *custom* expressions of the governing Task. This first pass through the expressions is (I think) primarily aimed at finding which of the 'custom' expressions requires evaluation as input to any of the 'built-in' expressions. The incomplete Loop B proceeds as follows:  
+  
+        For EqNum = 1 to Task.Neqns --Remember 'built-ins' have EqNum < 0
+
+          If Switch.LA = FALSE And Switch.SC = FALSE
+        
+            If Switch.FO = TRUE Or Switch.AR = TRUE Or piaEqnRats[EqNum] = 0
+              --Second condition is redundant, I think
+
+              Formulae Task.EqnAsString[EqNum], EqNum, pbStd, piaEqCol[pbStd, EqNum]
+              --to be documented/paraphrased separately
+              
+              If Switch.FO = FALSE
+                EqnResu = Cells[SpotOutputRw, piaEqCol[pbStd, EqNum] ]
+              End If
+          
+            Else --essentially equivalent to "If Switch.NU = TRUE"
+          
+              EqnInterp Task.EqnAsString[EqNum], EqNum, EqnRes, EqnFerr, 1, 0, TRUE  
+              --See separate documentation of Sub EqnInterp for argument list 
+          
+              EqnResu = StR( EqnRes ) --double-to-string conversion 
+              EqnFerro = StR( 100 * EqnFerr ) --formal construction of %err from Ferr
+              CFs plSpotOutputRw, piaEqCol[pbStd, EqNum], EqnResu
+              CFs plSpotOutputRw, piaEqECol[pbStd, EqNum], EqnFerro
+              --Note "piaEqCol" vs "piaEqECol" in the last two lines
+              
+            End If
+        
+          End If
+        
+        Next EqNum
+        
+      Loop Until piaSpotIndx[-pbStd] = piaNumSpots[-pbStd] --End of Loop B
+  
+This marks the end of the first loop through a set of spots (i.e either reference 206Pb/238U materials **or** samples, depending on the stage of the processing. Note that Loop A is not yet closed, and the next stage of the processing revisits the Task's **Custom** expressions, this time looking at 'single-cell' (or 'single-array') results generated from **columns** of pre-existing data.
