@@ -1,6 +1,6 @@
 The next stage of the VBA code deals with 'looping' each spot through a set of procedures aimed at validating the analysis in itself, validating it against the governing Task, and evaluating Custom expressions and Built-in expression in a logical sequence, before proceeding to the Task-independent 'central processing of the U-Pb data.  
 
-Unfortunately, in the early sections of the code, Ludwig has made extensive use of the numeric values assigned to Booleans (**in VBA, TRUE = -1 and FALSE = 0**), as array-references (for a series of two-column, zero-addressed arrays). He sought to exploit the fact that, numerically, FALSE = -FALSE, and that -TRUE = 1. No doubt this is extremely 'clever', but it makes the code unnecessaily difficult to read and interpret. In this wiki, the original 'Booleans-as-indices' usage has been retained (to guard against the introduction of errors during translation), but wherever possible, plain-English comments have been added in order to clarify what is going on.  
+Unfortunately, in the early sections of the code, Ludwig has made extensive use of the numeric values assigned to Booleans (**in VBA, TRUE = -1 and FALSE = 0**), as array-references (for a series of two-column, zero-addressed arrays). He sought to exploit the fact that, numerically, FALSE = -FALSE, and that -TRUE = 1. No doubt this is extremely 'clever', but it makes the code unnecessarily difficult to read and interpret. In this wiki, the original 'Booleans-as-indices' usage has been retained (to guard against the introduction of errors during translation), but wherever possible, plain-English comments have been added in order to clarify what is going on.  
   
 ## Some Definitions  
 Most of these appear in the VBA code, although they have been extended and reworded in places, for clarity.  
@@ -113,4 +113,38 @@ The procedure then turns firstly to the *custom* expressions of the governing Ta
         
       Loop Until piaSpotIndx[-pbStd] = piaNumSpots[-pbStd] --End of Loop B
   
-This marks the end of the first loop through a set of spots (i.e either reference 206Pb/238U materials **or** samples, depending on the stage of the processing. Note that Loop A is not yet closed, and the next stage of the processing revisits the Task's **Custom** expressions, this time looking at 'single-cell' (or 'single-array') results generated from **columns** of pre-existing data.
+This marks the end of the first loop through a set of spots (i.e either reference 206Pb/238U materials **or** samples, depending on the stage of the processing. Note that Loop A is not yet closed, and the next stage of the processing revisits the Task's **Custom** expressions, this time looking at 'single-cell' (or 'single-array') results generated from **columns** of pre-existing data. The incomplete Loop A proceeds as follows:
+  
+      plHdrRw = flHeaderRow[pbStd] 
+      --Fixed index-number of header-row: 6 for ref 206/238 material, 2 for samples
+      Frw = FirstDatRw[-pbStd]
+      --First data-row: essentially = 1 + plHdrRw 
+      --(i.e. 7 for ref 206/238 material, 3 for samples)
+      Lrw = LastDatRw[-pbStd]
+      --Last data-row: essentially = piaNumSpots[-pbStd] + plHdrRw (i.e. for demo XML,
+      --ref 206/238 material = 23 analyses, plHdrRw = 6, so Lrw = 29, and for
+      --samples = 91 analyses, plHdrRw = 2, so Lrw = 93.
+
+With Frw and Lrw defined, the next step is to place any 'single-cell' (or 'single-array') expressions for which Switch.LA (i.e. 'LAst') = FALSE. The incomplete Loop A proceeds as follows:  
+     
+      For EqNum = 1 to Task.Neqns --Custom expressions only!
+      
+        If Switch.LA = FALSE And ( (Switch.AR = TRUE And Switch.ARrows = 1) Or 
+          (Switch.SC = TRUE) ) --logic repaired from Ludwig; see below
+          
+          Formulae Task.EqnAsString[EqNum], EqNum, pbStd, Frw, piaEqCol[pbStd, EqNum]
+          --to be documented/paraphrased separately
+        End If
+      
+      Next EqNum
+  
+The above If statement incorporates repairs to the conditions originally imposed by Ludwig: his VBA code omitted "Switch.AR = TRUE And" under the assumption that this Boolean was implied by a non-zero value for Switch.ARrows. Unfortunately, a bug in the Task Editor permits the proliferation of non-zero values for Switch.ARrows and Switch.ARcols, even when Switch.AR = FALSE, and the real presence of this prohibited combination permitted expressions with Switch.AR = FALSE to satisfy the If condition (it is safe to say this was unintended!). Consequences included 're-evaluation' of NU-switched expressions as FO-switched (in the first data-row only), as observed by Jim Bowring in the 29 April 2017 iteration of the 100142_ShowcaseTask... output.  
+  
+Loop A remains unfinished, but now that the first loop through the spot-groups has been completed (via Loop B and subsequent), it is time to reset the counters and prepare for the second loop through the spots.  
+  
+    plSpotOutputRw = plHdrRw
+    piaSpotIndx[-pbStd] = piaStartSpotIndx[-pbStd] - 1
+    piaSpotCt[-pbStd] = 0
+  
+The second loop through the spot-groups encompasses the calculation and placement, row-by-row, of the Daughter-Parent ratios/constants, using the **built-in** expressions. This will be documented in Procedural Framework: Part 3.
+
