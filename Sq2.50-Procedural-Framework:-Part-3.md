@@ -1,3 +1,40 @@
+Loop A remains unfinished, but now that the first loop through the spot-groups has been completed (via Loop B and subsequent), it is time to reset the counters and prepare for the second loop through the spots. This second loop encompasses the calculation and placement, row-by-row, of the Daughter-Parent ratios/constants, using the **built-in** expressions.  
+  
+    Do --Start of Loop D ("second loop of spots": calculation and placement, row-by-row,  
+       --of the Daughter-Parent ratios/constants)  
+
+      Do --Start of Loop E (counting, and "basic" parsing of spot, as per Loop C)  
+        piaSpotCt[-pbStd] = 1 + piaSpotCt[-pbStd]  
+        piaSpotIndx[-pbStd] = 1 + piaSpotIndx[-pbStd]  
+        piSpotNum = piaSpots[-pbStd, piaSpotIndx[-pbStd] ]  
+      
+        ParseRawData piSpotNum, FALSE, IgnoredChangedRunTable 
+      Loop Until IgnoredChangedRunTable = FALSE --End of Loop E  
+  
+See separately documented subroutine ParseRawData for the argument list. Note that (1) FirstPass = FALSE here (as opposed to the prior call of ParseRawData in Sq2.50 Procedure Pt 2, and (2) the prior value of IgnoredChangedRunTable is not specified, but this is ultimately irrelevant as it is set to FALSE near the start of ParseRawData anyway. (I am not certain of the purpose of Loop E, given that every analysis that reaches this point has already been through Loop C.) 
+  
+**Task parameters:** Every Task has two fundamental Booleans that control its function and roles of its built-in expressions.
+1) "Ratio of primary interest": The choices are 206Pb/238U and 208Pb/232Th, and **exactly one** of these must be chosen
+
+
+
+
+
+The incomplete Loop D proceeds as follows:  
+  
+      plSpotOutputRw = 1 + plSpotOutputRw  
+      plOutputRw = plSpotOutputRw
+      MaxDPnum = piNumDauPar  
+      
+      If MaxDPnum = 2 AND Switch.DirectAltPD = TRUE AND Task.saEqns[-2] = ""  
+        MaxDPnum = 1  
+      End If  
+  
+
+
+
+
+
 The next stage of the VBA code deals with 'looping' each spot through a set of procedures aimed at validating the analysis in itself, validating it against the governing Task, and evaluating Custom expressions and Built-in expression in a logical sequence, before proceeding to the Task-independent 'central processing of the U-Pb data.  
 
 Unfortunately, in the early sections of the code, Ludwig has made extensive use of the numeric values assigned to Booleans (**in VBA, TRUE = -1 and FALSE = 0**), as array-references (for a series of two-column, zero-addressed arrays). He sought to exploit the fact that, numerically, FALSE = -FALSE, and that -TRUE = 1. No doubt this is extremely 'clever', but it makes the code unnecessarily difficult to read and interpret. In this wiki, the original 'Booleans-as-indices' usage has been retained (to guard against the introduction of errors during translation), but wherever possible, plain-English comments have been added in order to clarify what is going on.  
