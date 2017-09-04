@@ -13,8 +13,23 @@ Loop A remains unfinished, but now that the first loop through the spot-groups h
   
 See separately documented subroutine ParseRawData for the argument list. Note that (1) FirstPass = FALSE here (as opposed to the prior call of ParseRawData in Sq2.50 Procedure Pt 2, and (2) the prior value of IgnoredChangedRunTable is not specified, but this is ultimately irrelevant as it is set to FALSE near the start of ParseRawData anyway. (I am not certain of the purpose of Loop E, given that every analysis that reaches this point has already been through Loop C.) 
   
-**Task parameters:** Every Task has two fundamental Booleans that control its function and roles of its built-in expressions.
-1) "Ratio of primary interest": The choices are 206Pb/238U and 208Pb/232Th, and **exactly one** of these must be chosen
+**Task parameters:** Every Task has two fundamental binary switches that control its function and roles of its built-in expressions:
+1) "Ratio of primary interest": The choices are 206Pb/238U or 208Pb/232Th, and **exactly one** must be chosen.
+2) "Method for calculating secondary ratio": The choices are "Directly, via the reference zircon" or "Indirectly, via 232Th/238U", and **exactly one** must be chosen.  
+
+The first of these is self-explanatory (and 99+% of the time, it is 206Pb/238U). **Note** that 'built-in' EqNum = -1 **always** refers to the ratio of primary interest, no matter which is chosen.
+  
+The secondary ratio is simply whichever of the two candidates was not chosen as the primary ratio, and there are two ways in which it can be calculated. The first (but more rare!) is to simply determine the secondary ratio directly, via calculation of calibration constants analogous to those used for the primary ratio. In the case of zircon, this would entail calculating a '208Pb/232Th calib. constant' alongside the 206Pb/238U calib. constant we are already familiar with. The problem with this approach is usually the reference zircon: it is unusual for any material to be perfectly fit for purpose in both the U-Pb **and** Th-Pb systems, as the geochemical behaviour of U and Th are quite different in most geological environments, and properly closed U-Th-Pb systems seem to be quite difficult to maintain in nature. If (**and only if**) the 'direct' method is employed, ' built-in' EqNum = -2 **always** refers to the ratio of secondary interest, no matter which is chosen. If the 'direct' method is not selected, EqNum = -2 is null, and EqNum = -3 will be non-null (see below).   
+
+The alternative (but more common!) method of calculating the secondary ratio is indirect, and relies on the appropriate rearrangement of the general equation:  
+  
+    (208Pb/232Th) = (206Pb/238U) * (238U/232Th) * (208Pb/206Pb)  
+  
+Note that one of the first two ratios is independently accounted for (as the primary ratio of interest, via EqNum = -1), and the other is the secondary ratio we are interested in evaluating. In general, the fourth ratio is relatively easily measured, which means we can determine our target ratio **if** we have a means of evaluating the third ratio. In the case of zircon, Williams et al. (1996) formulated an empirical relationship that works well enough; it takes the (familiar) form:  
+  
+    232Th/238U = (0.03446 * ["254/238"] + 0.868) * ["248/254"]  
+  
+where the ratios in square brackets represent isotopic "ratios of interest" measured directly via SHRIMP. If (**and only if**) the 'indirect' method is employed, ' built-in' EqNum = -3 **always** refers to the expression specifically governing 232Th/238U. If the 'indirect' method is not selected, EqNum = -3 is null, and EqNum = -2 will be non-null (see above).
 
 
 
