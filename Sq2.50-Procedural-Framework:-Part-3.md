@@ -15,7 +15,7 @@ See separately documented subroutine ParseRawData for the argument list. Note th
   
 **Task parameters:** Every Task has two fundamental binary switches that control its function and roles of its built-in expressions:
 1) "Ratio of primary interest": The choices are 206Pb/238U or 208Pb/232Th, and **exactly one** must be chosen.
-2) "Method for calculating secondary ratio": The choices are "Directly, via the reference zircon" or "Indirectly, via 232Th/238U", and **exactly one** must be chosen.  
+2) "Method for calculating secondary ratio": The choices are "Directly, via the reference zircon" or "Indirectly, via 232Th/238U", and **exactly one** must be chosen. SQUID 2.50 stores this as a Boolean named Switch.DirectAltPD.  
 
 The first of these is self-explanatory (and 99+% of the time, it is 206Pb/238U). **Note** that 'built-in' EqNum = -1 **always** refers to the ratio of primary interest, no matter which is chosen.
   
@@ -29,13 +29,109 @@ Note that one of the first two ratios is independently accounted for (as the pri
   
     232Th/238U = (0.03446 * ["254/238"] + 0.868) * ["248/254"]  
   
-where the ratios in square brackets represent isotopic "ratios of interest" measured directly via SHRIMP. If (**and only if**) the 'indirect' method is employed, ' built-in' EqNum = -3 **always** refers to the expression specifically governing 232Th/238U. If the 'indirect' method is not selected, EqNum = -3 is null, and EqNum = -2 will be non-null (see above).
+where the ratios in square brackets represent isotopic "ratios of interest" measured directly via SHRIMP. If (**and only if**) the 'indirect' method is employed, ' built-in' EqNum = -3 **always** refers to the expression specifically governing 232Th/238U. If the 'indirect' method is not selected, EqNum = -3 is null, and EqNum = -2 will be non-null (see above).  
+  
+So in general, one of EqNum = -2 and EqNum = -3 will always be null, and it is possible for **both** to be null, in the special case where only one system is being investigated (e.g. U-Pb geochronology where no proxy for Th is being measured (e.g. a 'normal' zircon list of mass-stations lacking the 248 (ThO) peak).  
 
+So, there are four permutations of the two binary switches, and they are all valid in an isotopic sense:  
+* Case 1: Primary ratio = 206Pb/238U, Switch.DirectAltPD = FALSE (this is the most common in SHRIMP geochronology)
+* Case 2: Primary ratio = 206Pb/238U, Switch.DirectAltPD = TRUE  
+* Case 3: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = FALSE  
+* Case 4: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = TRUE 
 
+**Iteration-specific parameters for a Task:** The above relates to fundamental properties of an individual Task. There are a series of auxiliary settings, applied to a Task solely for a specific iteration of its use. In theory, these auxiliary settings should not interact with the fundamental Task properties... in practice, the way SQUID 2.50 is constructed, there is some overlap.  
+  
+We have already dealt with two of these 'auxiliary' settings:
+1) SBM-normalisation (on or off), and  
+2) Isotope-ratio calculation (weighted average or linear regression)
 
+A third, which unfortunately does interact with the four Cases above, is the choice of 'index isotope'. The 'index isotope' refers to the identity of the isotope of Pb used to calculate the proportion of non-radiogenic Pb present in any given analysis, and perform the appropriate correction. The two most-frequently used options are 204Pb and 207Pb, as neither are used in the fundamental daughter-parent ratios that form the basis of U-Th-Pb geochronology. SQUID 2.50 does offer a third option: 208Pb. Note, however, that this option is not available to any Task involving **direct** calculation of a 208Pb/232Th calibration constant (irrespective of whether 208Pb/232Th is the primary or secondary ratio), and this restriction rules out Cases 2-4. As a result, when index isotope is added to the permutations, there are nine valid combinations requiring consideration:  
 
+* Case 1a: Primary ratio = 206Pb/238U, Switch.DirectAltPD = FALSE, index isotope = 204Pb  
+* Case 1b: Primary ratio = 206Pb/238U, Switch.DirectAltPD = FALSE, index isotope = 207Pb  
+* **Case 1c:** Primary ratio = 206Pb/238U, Switch.DirectAltPD = FALSE, index isotope = **208Pb**  
+* Case 2a: Primary ratio = 206Pb/238U, Switch.DirectAltPD = TRUE, index isotope = 204Pb    
+* Case 2b: Primary ratio = 206Pb/238U, Switch.DirectAltPD = TRUE, index isotope = 207Pb    
+* Case 3a: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = FALSE, index isotope = 204Pb      
+* Case 3b: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = FALSE, index isotope = 207Pb      
+* Case 4a: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = TRUE, index isotope = 204Pb     
+* Case 4b: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = TRUE, index isotope = 207Pb      
+  
+Traditionally, SQUID 2.50 requires the user to select a single index isotope, and the calculations for **one** of the nine permutations above are carried out. In general, I think it would be better if, once the Case number is established from the binary switch settings, the calculations were carried out for **all** valid index isotopes for that Case. This would save the user needing to test each index isotope via sequential iterations of data reduction (as SQUID 2.50 currently requires).  
 
-The incomplete Loop D proceeds as follows:  
+The superset of calculatable parameters, identified by column-header, is given below. In all cases, these are row-by-row calculations aimed at filling cells in an array where the rows represent individual analyses, as per the StandardData sheet produced by SQUID 2.50. **Note** that no single data-reduction will ever calculate all of these: every Case will exclude some of them.  
+  
+4-corr206Pb/238Ucalibr.const  
+4-corr206Pb/238Ucalibr.const %err  
+4-corr206Pb/238U Age(Ma)  
+4-corr206Pb/238U Age(Ma) ±1s  
+7-corr206Pb/238Ucalibr.const  
+7-corr206Pb/238Ucalibr.const %err  
+7-corr206Pb/238U Age(Ma)  
+7-corr206Pb/238U Age(Ma) ±1s  
+8-corr206Pb/238Ucalibr.const  
+8-corr206Pb/238Ucalibr.const %err  
+8-corr206Pb/238U Age(Ma)  
+8-corr206Pb/238U Age(Ma) ±1s  
+
+4-corr208Pb/232Thcalibr.const  
+4-corr208Pb/232Thcalibr.const %err  
+4-corr208Pb/232Th Age(Ma)  
+4-corr208Pb/232Th Age(Ma) ±1s  
+7-corr208Pb/232Thcalibr.const  
+7-corr208Pb/232Thcalibr.const %err  
+7-corr208Pb/232Th Age(Ma)  
+7-corr208Pb/232Th Age(Ma) ±1s  
+
+4-corr%com206  
+7-corr%com206  
+8-corr%com206  
+  
+4-corr%com208  
+7-corr%com208  
+  
+4-corr208Pb*/206Pb*  
+4-corr208Pb*/206Pb* %err  
+7-corr208Pb*/206Pb*  
+7-corr208Pb*/206Pb* %err  
+  
+ppmU  
+ppmTh  
+232Th/238U  
+232Th/238U %err  
+  
+204overcts/sec(fr. 207)  
+204overcts/sec(fr. 208)  
+204/206(fr. 207)  
+204/206(fr. 207) %err  
+204/206(fr. 208)  
+7-corr206Pb/238Uconst.delta%  
+8-corr206Pb/238Uconst.delta%  
+  
+UncorrPb/Uconst  
+UncorrPb/Uconst %err  
+UncorrPb/Thconst  
+UncorrPb/Thconst %err  
+  
+4-corr207Pb/206Pbage  
+4-corr207Pb/206Pbage ±1s  
+4-corr207Pb/206Pb  
+4-corr207Pb/206Pb %err  
+4-corr207*/235  
+4-corr207*/235 %err  
+  
+4-corr206*/238  
+4-corr206*/238 %err  
+4-corr errcorr  
+7-corr206*/238  
+7-corr206*/238 %err  
+7-corr errcorr  
+8-corr206*/238  
+8-corr206*/238 %err  
+8-corr errcorr  
+  
+
+SQUID 2.50 proceeds by determining how many Daughter-Parent ratios require direct evalaution. If Switch.DirectAltPD = TRUE, then piNumDauPar = 2 (i.e. calibration constants must be calculated for both 206Pb/238U and 208Pb/232Th); otherwise, piNumDauPar = 1. SQUID 2.50 starts by eliminating the trivial case where the user has specified Switch.DirectAltPD = TRUE but provided no expression for evaluation of the calibration constant of the secondary ratio. The incomplete Loop D proceeds as follows:  
   
       plSpotOutputRw = 1 + plSpotOutputRw  
       plOutputRw = plSpotOutputRw
@@ -44,8 +140,8 @@ The incomplete Loop D proceeds as follows:
       If MaxDPnum = 2 AND Switch.DirectAltPD = TRUE AND Task.saEqns[-2] = ""  
         MaxDPnum = 1  
       End If  
-  
-
+    
+SQUID 2.50 then proceeds to evaluate as many calibration constants as are needed (at least one, via EqNum = -1, is mandatory), using the EqnInterp subroutine documented previously, and placing the result in the appropriate column. SQUID 2.50 does this slightly awkwardly, because it always stores the primary ratio calibration constant in the same place; it just applies different column-headers names to it depending on whether the primary ratio is 206Pb/238U or 208Pb/232Th. I think it would probably be a better idea to simply have all the relevant columns permanently available and named, calculate whichever values are necessary/permitted, and then designated which of the calibration constants is the primary one.
 
 
 
