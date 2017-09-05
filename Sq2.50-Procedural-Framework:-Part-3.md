@@ -1,18 +1,4 @@
-Loop A remains unfinished, but now that the first loop through the spot-groups has been completed (via Loop B and subsequent), it is time to reset the counters and prepare for the second loop through the spots. This second loop encompasses the calculation and placement, row-by-row, of the Daughter-Parent ratios/constants, using the **built-in** expressions.  
-  
-    Do --Start of Loop D ("second loop of spots": calculation and placement, row-by-row,  
-       --of the Daughter-Parent ratios/constants)  
 
-      Do --Start of Loop E (counting, and "basic" parsing of spot, as per Loop C)  
-        piaSpotCt[-pbStd] = 1 + piaSpotCt[-pbStd]  
-        piaSpotIndx[-pbStd] = 1 + piaSpotIndx[-pbStd]  
-        piSpotNum = piaSpots[-pbStd, piaSpotIndx[-pbStd] ]  
-      
-        ParseRawData piSpotNum, FALSE, IgnoredChangedRunTable 
-      Loop Until IgnoredChangedRunTable = FALSE --End of Loop E  
-  
-See separately documented subroutine ParseRawData for the argument list. Note that (1) FirstPass = FALSE here (as opposed to the prior call of ParseRawData in Sq2.50 Procedure Pt 2, and (2) the prior value of IgnoredChangedRunTable is not specified, but this is ultimately irrelevant as it is set to FALSE near the start of ParseRawData anyway. (I am not certain of the purpose of Loop E, given that every analysis that reaches this point has already been through Loop C.) 
-  
 **Task parameters:** Every Task has two fundamental binary switches that control its function and roles of its built-in expressions:
 1) "Ratio of primary interest": The choices are 206Pb/238U or 208Pb/232Th, and **exactly one** must be chosen.
 2) "Method for calculating secondary ratio": The choices are "Directly, via the reference zircon" or "Indirectly, via 232Th/238U", and **exactly one** must be chosen. SQUID 2.50 stores this as a Boolean named Switch.DirectAltPD.  
@@ -59,89 +45,113 @@ A third, which unfortunately does interact with the four Cases above, is the cho
   
 Traditionally, SQUID 2.50 requires the user to select a single index isotope, and the calculations for **one** of the nine permutations above are carried out. In general, I think it would be better if, once the Case number is established from the binary switch settings, the calculations were carried out for **all** valid index isotopes for that Case. This would save the user needing to test each index isotope via sequential iterations of data reduction (as SQUID 2.50 currently requires).  
 
-The superset of calculatable parameters, identified by column-header, is given below. In all cases, these are row-by-row calculations aimed at filling cells in an array where the rows represent individual analyses, as per the StandardData sheet produced by SQUID 2.50. **Note** that no single data-reduction will ever calculate all of these: every Case will exclude some of them.  
+The superset of calculatable parameters, identified by column-header, is given below. In all cases, these are row-by-row calculations aimed at filling cells in an array where the rows represent individual analyses, as per the StandardData sheet produced by SQUID 2.50. **Note** that no single data-reduction will ever calculate all of these: every Case will exclude some of them. The parameters are grouped in the list below, to try and highlight some of the data structure.   
   
-4-corr206Pb/238Ucalibr.const  
-4-corr206Pb/238Ucalibr.const %err  
-4-corr206Pb/238U Age(Ma)  
-4-corr206Pb/238U Age(Ma) ±1s  
-7-corr206Pb/238Ucalibr.const  
-7-corr206Pb/238Ucalibr.const %err  
-7-corr206Pb/238U Age(Ma)  
-7-corr206Pb/238U Age(Ma) ±1s  
-8-corr206Pb/238Ucalibr.const  
-8-corr206Pb/238Ucalibr.const %err  
-8-corr206Pb/238U Age(Ma)  
-8-corr206Pb/238U Age(Ma) ±1s  
+* 4-corr206Pb/238Ucalibr.const  
+* 4-corr206Pb/238Ucalibr.const %err  
+* 4-corr206Pb/238U Age(Ma)  
+* 4-corr206Pb/238U Age(Ma) ±1s  
+* 7-corr206Pb/238Ucalibr.const  
+* 7-corr206Pb/238Ucalibr.const %err  
+* 7-corr206Pb/238U Age(Ma)  
+* 7-corr206Pb/238U Age(Ma) ±1s  
+* 8-corr206Pb/238Ucalibr.const  
+* 8-corr206Pb/238Ucalibr.const %err  
+* 8-corr206Pb/238U Age(Ma)  
+* 8-corr206Pb/238U Age(Ma) ±1s  
 
-4-corr208Pb/232Thcalibr.const  
-4-corr208Pb/232Thcalibr.const %err  
-4-corr208Pb/232Th Age(Ma)  
-4-corr208Pb/232Th Age(Ma) ±1s  
-7-corr208Pb/232Thcalibr.const  
-7-corr208Pb/232Thcalibr.const %err  
-7-corr208Pb/232Th Age(Ma)  
-7-corr208Pb/232Th Age(Ma) ±1s  
+* 4-corr208Pb/232Thcalibr.const  
+* 4-corr208Pb/232Thcalibr.const %err  
+* 4-corr208Pb/232Th Age(Ma)  
+* 4-corr208Pb/232Th Age(Ma) ±1s  
+* 7-corr208Pb/232Thcalibr.const  
+* 7-corr208Pb/232Thcalibr.const %err  
+* 7-corr208Pb/232Th Age(Ma)  
+* 7-corr208Pb/232Th Age(Ma) ±1s  
 
-4-corr%com206  
-7-corr%com206  
-8-corr%com206  
+* 4-corr%com206  
+* 7-corr%com206  
+* 8-corr%com206  
   
-4-corr%com208  
-7-corr%com208  
+* 4-corr%com208  
+* 7-corr%com208  
   
-4-corr208Pb*/206Pb*  
-4-corr208Pb*/206Pb* %err  
-7-corr208Pb*/206Pb*  
-7-corr208Pb*/206Pb* %err  
+* 4-corr208Pb*/206Pb*  
+* 4-corr208Pb*/206Pb* %err  
+* 7-corr208Pb*/206Pb*  
+* 7-corr208Pb*/206Pb* %err  
   
-ppmU  
-ppmTh  
-232Th/238U  
-232Th/238U %err  
+* ppmU  
+* ppmTh  
+* 232Th/238U  
+* 232Th/238U %err  
   
-204overcts/sec(fr. 207)  
-204overcts/sec(fr. 208)  
-204/206(fr. 207)  
-204/206(fr. 207) %err  
-204/206(fr. 208)  
-7-corr206Pb/238Uconst.delta%  
-8-corr206Pb/238Uconst.delta%  
+* 204overcts/sec(fr. 207)  
+* 204overcts/sec(fr. 208)  
+* 204/206(fr. 207)  
+* 204/206(fr. 207) %err  
+* 204/206(fr. 208)  
+* 7-corr206Pb/238Uconst.delta%  
+* 8-corr206Pb/238Uconst.delta%  
   
-UncorrPb/Uconst  
-UncorrPb/Uconst %err  
-UncorrPb/Thconst  
-UncorrPb/Thconst %err  
+* UncorrPb/Uconst  
+* UncorrPb/Uconst %err  
+* UncorrPb/Thconst  
+* UncorrPb/Thconst %err  
   
-4-corr207Pb/206Pbage  
-4-corr207Pb/206Pbage ±1s  
-4-corr207Pb/206Pb  
-4-corr207Pb/206Pb %err  
-4-corr207*/235  
-4-corr207*/235 %err  
+* 4-corr207Pb/206Pbage  
+* 4-corr207Pb/206Pbage ±1s  
+* 4-corr207Pb/206Pb  
+* 4-corr207Pb/206Pb %err  
+* 4-corr207*/235  
+* 4-corr207*/235 %err  
   
-4-corr206*/238  
-4-corr206*/238 %err  
-4-corr errcorr  
-7-corr206*/238  
-7-corr206*/238 %err  
-7-corr errcorr  
-8-corr206*/238  
-8-corr206*/238 %err  
-8-corr errcorr  
+* 4-corr206*/238  
+* 4-corr206*/238 %err  
+* 4-corr errcorr  
+* 7-corr206*/238  
+* 7-corr206*/238 %err  
+* 7-corr errcorr  
+* 8-corr206*/238  
+* 8-corr206*/238 %err  
+* 8-corr errcorr  
   
+With this 'Task-anatomy' defined, we can rejoin the code. The next phase of Loop A is aimed at the evaluation of many of the columns listed above, with emphasis on the role of the Case-number in defining the exact expression used.  
+  
+Loop A remains unfinished, but now that the first loop through the spot-groups has been completed (via Loop B and subsequent), it is time to reset the counters and prepare for the second loop through the spots. This second loop encompasses the calculation and placement, row-by-row, of the Daughter-Parent ratios/constants, using the **built-in** expressions.  
+  
+    Do --Start of Loop D ("second loop of spots": calculation and placement, row-by-row,  
+       --of the Daughter-Parent ratios/constants)  
 
-SQUID 2.50 proceeds by determining how many Daughter-Parent ratios require direct evalaution. If Switch.DirectAltPD = TRUE, then piNumDauPar = 2 (i.e. calibration constants must be calculated for both 206Pb/238U and 208Pb/232Th); otherwise, piNumDauPar = 1. SQUID 2.50 starts by eliminating the trivial case where the user has specified Switch.DirectAltPD = TRUE but provided no expression for evaluation of the calibration constant of the secondary ratio. The incomplete Loop D proceeds as follows:  
+      Do --Start of Loop E (counting, and "basic" parsing of spot, as per Loop C)  
+        piaSpotCt[-pbStd] = 1 + piaSpotCt[-pbStd]  
+        piaSpotIndx[-pbStd] = 1 + piaSpotIndx[-pbStd]  
+        piSpotNum = piaSpots[-pbStd, piaSpotIndx[-pbStd] ]  
+      
+        ParseRawData piSpotNum, FALSE, IgnoredChangedRunTable 
+      Loop Until IgnoredChangedRunTable = FALSE --End of Loop E  
+  
+See separately documented subroutine ParseRawData for the argument list. Note that (1) FirstPass = FALSE here (as opposed to the prior call of ParseRawData in Sq2.50 Procedure Pt 2, and (2) the prior value of IgnoredChangedRunTable is not specified, but this is ultimately irrelevant as it is set to FALSE near the start of ParseRawData anyway. (I am not certain of the purpose of Loop E, given that every analysis that reaches this point has already been through Loop C.) 
+    
+SQUID 2.50 proceeds by determining how many Daughter-Parent ratios require direct evaluation. If Switch.DirectAltPD = TRUE, then piNumDauPar = 2 (i.e. calibration constants must be calculated for both 206Pb/238U and 208Pb/232Th); otherwise, piNumDauPar = 1. SQUID 2.50 starts by eliminating the trivial case where the user has specified Switch.DirectAltPD = TRUE but provided no expression for evaluation of the calibration constant of the secondary ratio. The incomplete Loop D proceeds as follows:  
   
       plSpotOutputRw = 1 + plSpotOutputRw  
       plOutputRw = plSpotOutputRw
       MaxDPnum = piNumDauPar  
       
-      If MaxDPnum = 2 AND Switch.DirectAltPD = TRUE AND Task.saEqns[-2] = ""  
+      If MaxDPnum = 2 AND Switch.DirectAltPD = TRUE AND Task.Eqns[-2] = ""  
         MaxDPnum = 1  
       End If  
     
-SQUID 2.50 then proceeds to evaluate as many calibration constants as are needed (at least one, via EqNum = -1, is mandatory), using the EqnInterp subroutine documented previously, and placing the result in the appropriate column. SQUID 2.50 does this slightly awkwardly, because it always stores the primary ratio calibration constant in the same place; it just applies different column-headers names to it depending on whether the primary ratio is 206Pb/238U or 208Pb/232Th. I think it would probably be a better idea to simply have all the relevant columns permanently available and named, calculate whichever values are necessary/permitted, and then designated which of the calibration constants is the primary one.
+SQUID 2.50 then proceeds to evaluate as many calibration constants as are needed (at least one, via EqNum = -1, is mandatory), using the EqnInterp subroutine documented previously, and placing the result in the appropriate column. SQUID 2.50 does this slightly awkwardly, because it always stores the primary ratio calibration constant in the same place; it just applies different column-header names depending on whether the primary ratio is 206Pb/238U or 208Pb/232Th. I think it would probably be a better idea to simply have all the relevant columns permanently available and named, calculate whichever values are necessary/permitted, and then designated which of the calibration constants is the primary one.
+  
+      For DauParNum = 1 To MaxDPnum 
+        EqnInterp Task.Eqns[-DauParNum], -DauParNum, EqnRes, EqnFerr, 1, TmpRej
+      
+      ValCol = IIf(pbStd, piaStdUnCorrAcol(DauParNum), IIf(pbCanDriftCorr, _
+                    piUnDriftCorrConstCol, piaAcol(DauParNum)))
+      
+      ErCol = IIf(pbStd, piaStdUnCorrAerCol(DauParNum), piaAeCol(DauParNum))
 
 
 
