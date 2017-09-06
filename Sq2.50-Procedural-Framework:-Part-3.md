@@ -147,17 +147,44 @@ SQUID 2.50 proceeds by determining how many Daughter-Parent ratios require direc
         MaxDPnum = 1  
       End If  
     
-SQUID 2.50 then proceeds to evaluate as many calibration constants as are needed (at least one, via EqNum = -1, is mandatory), using the EqnInterp subroutine documented previously, and placing the result in the appropriate column. SQUID 2.50 does this slightly awkwardly, because it always stores the primary ratio calibration constant in the same place; it just applies different column-header names depending on whether the primary ratio is 206Pb/238U or 208Pb/232Th. I think it would probably be a better idea to simply have all the relevant columns permanently available and named, calculate whichever values are necessary/permitted, and then designated which of the calibration constants is the primary one.
+SQUID 2.50 then proceeds to evaluate as many calibration constants as are needed (at least one, via EqNum = -1, is mandatory), using the EqnInterp subroutine documented previously, and placing the result in the appropriate column. SQUID 2.50 does this slightly awkwardly, because it always stores the primary ratio calibration constant in the same place; it just applies different column-header names depending on whether the primary ratio is 206Pb/238U or 208Pb/232Th. I think it would be a better idea to simply have all the relevant columns permanently available and named, calculate whichever values are necessary/permitted, and then designate which of the calibration constants is the primary one.  
+
+The following code-block populates at least some of UncorrPb/Uconst, UncorrPb/Uconst %err, UncorrPb/Thconst, UncorrPb/Thconst %err, depending on binary switch settings. Note that the EqnInterp-related arithmetic has already been performed (without context) in Calamari, and the result has been output under the name '206/238 Calib Const'. 
   
       For DauParNum = 1 To MaxDPnum 
         EqnInterp Task.Eqns[-DauParNum], -DauParNum, EqnRes, EqnFerr, 1, TmpRej
-      
-      ValCol = IIf(pbStd, piaStdUnCorrAcol(DauParNum), IIf(pbCanDriftCorr, _
-                    piUnDriftCorrConstCol, piaAcol(DauParNum)))
-      
-      ErCol = IIf(pbStd, piaStdUnCorrAerCol(DauParNum), piaAeCol(DauParNum))
+        
+        If pbStd = TRUE  
+          ValCol = piaStdUnCorrAcol[DauParNum]
+          ErCol = piaStdUnCorrAerCol[DauParNum]  
+        Else  
+          ErCol = piaAeCol[DauParNum]  
+          
+          If pbCanDriftCorr = TRUE  
+            ValCol = piUnDriftCorrConstCol  
+          Else  
+            ValCol = piaAcol[DauParNum]  
+          End If  
+        End If
+        
+        CFs plSpotOutputRw, ValCol, fsS(EqnRes) --corrects Ludwig's CDbl-CSng-CDbl error  
+        --fsS is a Ludwig function that converts a double-precision number to a string.  
+        --It is not obvious why fsS is employed here.  
+        
+        If EqnRes <> SQUID_Error_Value AND EqnFerr <> SQUID_Error_Value
+          CFs plSpotOutputRw, ErCol, fsS(100 * EqnFerr) --corrects Ludwig's CDbl-CSng-CDbl error  
+          --fsS is a Ludwig function that converts a double-precision number to a string.  
+          --It is not obvious why fsS is employed here.  
+        End If
+        
+        If DauParNum = 1  
+          piWLrej = TmpRej  
+        End If
+      Next DauParNum
 
-
+The next step is to populate row-by-row the concentrations of the 'primary element' ppm values. This will populate **at most one** of the columns ppmU, ppmTh:
+  
+      StdElePpm pbStd, plSpotOutputRw --subroutine documented separately
 
 
 The next stage of the VBA code deals with 'looping' each spot through a set of procedures aimed at validating the analysis in itself, validating it against the governing Task, and evaluating Custom expressions and Built-in expression in a logical sequence, before proceeding to the Task-independent 'central processing of the U-Pb data.  
