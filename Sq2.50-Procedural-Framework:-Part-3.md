@@ -23,7 +23,7 @@ So, there are four permutations of the two binary switches, and they are all val
 * Case 1: Primary ratio = 206Pb/238U, Switch.DirectAltPD = FALSE (this is the most common in SHRIMP geochronology)
 * Case 2: Primary ratio = 206Pb/238U, Switch.DirectAltPD = TRUE  
 * Case 3: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = FALSE  
-* Case 4: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = TRUE 
+* Case 4: Primary ratio = 208Pb/232Th, Switch.DirectAltPD = TRUE  
 
 **Iteration-specific parameters for a Task:** The above relates to fundamental properties of an individual Task. There are a series of auxiliary settings, applied to a Task solely for a specific iteration of its use. In theory, these auxiliary settings should not interact with the fundamental Task properties... in practice, the way SQUID 2.50 is constructed, there is some overlap.  
   
@@ -59,7 +59,7 @@ The superset of calculatable parameters, identified by column-header, is given b
 * 8-corr206Pb/238Ucalibr.const %err  
 * 8-corr206Pb/238U Age(Ma)  
 * 8-corr206Pb/238U Age(Ma) ±1s  
-
+    
 * 4-corr208Pb/232Thcalibr.const  
 * 4-corr208Pb/232Thcalibr.const %err  
 * 4-corr208Pb/232Th Age(Ma)  
