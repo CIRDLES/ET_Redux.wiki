@@ -47,7 +47,13 @@ Traditionally, SQUID 2.50 requires the user to select a single index isotope, an
 
 The superset of calculatable parameters, identified by column-header, is given below. In all cases, these are row-by-row calculations aimed at filling cells in an array where the rows represent individual analyses, as per the StandardData sheet produced by SQUID 2.50. **Note** that no single data-reduction will ever calculate all of these: every Case will exclude some of them. The parameters are grouped in the list below, to try and highlight some of the data structure.   
   
-**Pb/U calibration constants**  
+**Calibration constants uncorrected for common Pb**  
+* UncorrPb/Uconst  
+* UncorrPb/Uconst %err  
+* UncorrPb/Thconst  
+* UncorrPb/Thconst %err  
+    
+**Pb/U calibration constants corrected from common Pb**  
 * 4-corr206Pb/238Ucalibr.const
 * 4-corr206Pb/238Ucalibr.const %err
 * 4-corr206Pb/238U Age(Ma)
@@ -61,62 +67,58 @@ The superset of calculatable parameters, identified by column-header, is given b
 * 8-corr206Pb/238U Age(Ma)
 * 8-corr206Pb/238U Age(Ma) ±1s
     
-**Pb/U calibration constants**  
-* 4-corr208Pb/232Thcalibr.const  
-* 4-corr208Pb/232Thcalibr.const %err  
-* 4-corr208Pb/232Th Age(Ma)  
-* 4-corr208Pb/232Th Age(Ma) ±1s  
-* 7-corr208Pb/232Thcalibr.const  
-* 7-corr208Pb/232Thcalibr.const %err  
-* 7-corr208Pb/232Th Age(Ma)  
-* 7-corr208Pb/232Th Age(Ma) ±1s  
+**Pb/Th calibration constants corrected for common Pb**  
+* 4-corr208Pb/232Thcalibr.const
+* 4-corr208Pb/232Thcalibr.const %err
+* 4-corr208Pb/232Th Age(Ma)
+* 4-corr208Pb/232Th Age(Ma) ±1s
+* 7-corr208Pb/232Thcalibr.const
+* 7-corr208Pb/232Thcalibr.const %err
+* 7-corr208Pb/232Th Age(Ma)
+* 7-corr208Pb/232Th Age(Ma) ±1s
+    
+**Geochemical parameters**  
+* ppmU
+* ppmTh
+* 232Th/238U
+* 232Th/238U %err
+  
+**Common and radiogenic 206Pb and 208Pb**  
+* 4-corr%com206
+* 7-corr%com206
+* 8-corr%com206
+* 4-corr%com208
+* 7-corr%com208
+* 4-corr208Pb*/206Pb*
+* 4-corr208Pb*/206Pb* %err
+* 7-corr208Pb*/206Pb*
+* 7-corr208Pb*/206Pb* %err
 
-* 4-corr%com206  
-* 7-corr%com206  
-* 8-corr%com206  
+**204Pb overcounts assessed via 207Pb and 208Pb**    
+* 204overcts/sec(fr. 207)
+* 204overcts/sec(fr. 208)
+* 204/206(fr. 207)
+* 204/206(fr. 207) %err
+* 204/206(fr. 208)
+* 7-corr206Pb/238Uconst.delta%
+* 8-corr206Pb/238Uconst.delta%
   
-* 4-corr%com208  
-* 7-corr%com208  
-  
-* 4-corr208Pb*/206Pb*  
-* 4-corr208Pb*/206Pb* %err  
-* 7-corr208Pb*/206Pb*  
-* 7-corr208Pb*/206Pb* %err  
-  
-* ppmU  
-* ppmTh  
-* 232Th/238U  
-* 232Th/238U %err  
-  
-* 204overcts/sec(fr. 207)  
-* 204overcts/sec(fr. 208)  
-* 204/206(fr. 207)  
-* 204/206(fr. 207) %err  
-* 204/206(fr. 208)  
-* 7-corr206Pb/238Uconst.delta%  
-* 8-corr206Pb/238Uconst.delta%  
-  
-* UncorrPb/Uconst  
-* UncorrPb/Uconst %err  
-* UncorrPb/Thconst  
-* UncorrPb/Thconst %err  
-  
-* 4-corr207Pb/206Pbage  
-* 4-corr207Pb/206Pbage ±1s  
-* 4-corr207Pb/206Pb  
-* 4-corr207Pb/206Pb %err  
-* 4-corr207*/235  
-* 4-corr207*/235 %err  
-  
-* 4-corr206*/238  
-* 4-corr206*/238 %err  
-* 4-corr errcorr  
-* 7-corr206*/238  
-* 7-corr206*/238 %err  
-* 7-corr errcorr  
-* 8-corr206*/238  
-* 8-corr206*/238 %err  
-* 8-corr errcorr  
+**Dates and Concordia data**  
+* 4-corr207Pb/206Pbage
+* 4-corr207Pb/206Pbage ±1s
+* 4-corr207Pb/206Pb
+* 4-corr207Pb/206Pb %err
+* 4-corr207*/235
+* 4-corr207*/235 %err
+* 4-corr206*/238
+* 4-corr206*/238 %err
+* 4-corr errcorr
+* 7-corr206*/238
+* 7-corr206*/238 %err
+* 7-corr errcorr
+* 8-corr206*/238
+* 8-corr206*/238 %err
+* 8-corr errcorr
   
 With this 'Task-anatomy' defined, we can rejoin the code. The next phase of Loop A is aimed at the evaluation of many of the columns listed above, with emphasis on the role of the Case-number in defining the exact expression used.  
   
