@@ -47,19 +47,21 @@ Traditionally, SQUID 2.50 requires the user to select a single index isotope, an
 
 The superset of calculatable parameters, identified by column-header, is given below. In all cases, these are row-by-row calculations aimed at filling cells in an array where the rows represent individual analyses, as per the StandardData sheet produced by SQUID 2.50. **Note** that no single data-reduction will ever calculate all of these: every Case will exclude some of them. The parameters are grouped in the list below, to try and highlight some of the data structure.   
   
-* 4-corr206Pb/238Ucalibr.const  
-* 4-corr206Pb/238Ucalibr.const %err  
-* 4-corr206Pb/238U Age(Ma)  
-* 4-corr206Pb/238U Age(Ma) ±1s  
-* 7-corr206Pb/238Ucalibr.const  
-* 7-corr206Pb/238Ucalibr.const %err  
-* 7-corr206Pb/238U Age(Ma)  
-* 7-corr206Pb/238U Age(Ma) ±1s  
-* 8-corr206Pb/238Ucalibr.const  
-* 8-corr206Pb/238Ucalibr.const %err  
-* 8-corr206Pb/238U Age(Ma)  
-* 8-corr206Pb/238U Age(Ma) ±1s  
+**Pb/U calibration constants**  
+* 4-corr206Pb/238Ucalibr.const
+* 4-corr206Pb/238Ucalibr.const %err
+* 4-corr206Pb/238U Age(Ma)
+* 4-corr206Pb/238U Age(Ma) ±1s
+* 7-corr206Pb/238Ucalibr.const
+* 7-corr206Pb/238Ucalibr.const %err
+* 7-corr206Pb/238U Age(Ma)
+* 7-corr206Pb/238U Age(Ma) ±1s
+* 8-corr206Pb/238Ucalibr.const
+* 8-corr206Pb/238Ucalibr.const %err
+* 8-corr206Pb/238U Age(Ma)
+* 8-corr206Pb/238U Age(Ma) ±1s
     
+**Pb/U calibration constants**  
 * 4-corr208Pb/232Thcalibr.const  
 * 4-corr208Pb/232Thcalibr.const %err  
 * 4-corr208Pb/232Th Age(Ma)  
