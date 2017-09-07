@@ -154,6 +154,7 @@ The following code-block populates at least some of UncorrPb/Uconst, UncorrPb/Uc
       For DauParNum = 1 To MaxDPnum 
         EqnInterp Task.Eqns[-DauParNum], -DauParNum, EqnRes, EqnFerr, 1, TmpRej
         
+        --Next 'If' simply identifies sheets/columns for placing calculated values
         If pbStd = TRUE  
           ValCol = piaStdUnCorrAcol[DauParNum]
           ErCol = piaStdUnCorrAerCol[DauParNum]  
@@ -167,6 +168,7 @@ The following code-block populates at least some of UncorrPb/Uconst, UncorrPb/Uc
           End If  
         End If
         
+        --Now place EqnRes in ValCol, and EqnFerr (as %) in ErCol
         CFs plSpotOutputRw, ValCol, fsS(EqnRes) --corrects Ludwig's CDbl-CSng-CDbl error  
         --fsS is a Ludwig function that converts a double-precision number to a string.  
         --It is not obvious why fsS is employed here.  
