@@ -17,6 +17,7 @@
   - [__Sq2.50 Procedure Pt 2__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-2)  
   - [__Sq2.50 Procedure Pt 3__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-3)  
     - [__Sub StdElePpm__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-StdElePpm)  
+    - [__Sub ThUfromFormula__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ThUfromFormula)  
 
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
