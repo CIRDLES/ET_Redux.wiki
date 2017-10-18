@@ -1,9 +1,9 @@
 
 **Task parameters:** Every Task has two fundamental binary switches that control its function and roles of its built-in expressions:
-1) "Ratio of primary interest": The choices are 206Pb/238U or 208Pb/232Th, and **exactly one** must be chosen.
+1) "Ratio of primary interest": The choices are 206Pb/238U (i.e. Booleans pbU = TRUE, pbTh = FALSE) or 208Pb/232Th (i.e. Booleans pbU = FALSE, pbTh = TRUE), and **exactly one** of these combinations must be chosen.
 2) "Method for calculating secondary ratio": The choices are "Directly, via the reference zircon" or "Indirectly, via 232Th/238U", and **exactly one** must be chosen. SQUID 2.50 stores this as a Boolean named Switch.DirectAltPD.  
 
-The first of these is self-explanatory (and 99+% of the time, it is 206Pb/238U). **Note** that 'built-in' EqNum = -1 **always** refers to the ratio of primary interest, no matter which is chosen.
+The first of these is self-explanatory (and 99+% of the time, it is 206Pb/238U, so pbU = TRUE, and pbTh = FALSE). **Note** that 'built-in' EqNum = -1 **always** refers to the ratio of primary interest, no matter which is chosen.
   
 The secondary ratio is simply whichever of the two candidates was not chosen as the primary ratio, and there are two ways in which it can be calculated. The first (but more rare!) is to simply determine the secondary ratio directly, via calculation of calibration constants analogous to those used for the primary ratio. In the case of zircon, this would entail calculating a '208Pb/232Th calib. constant' alongside the 206Pb/238U calib. constant we are already familiar with. The problem with this approach is usually the reference zircon: it is unusual for any material to be perfectly fit for purpose in both the U-Pb **and** Th-Pb systems, as the geochemical behaviour of U and Th are quite different in most geological environments, and properly closed U-Th-Pb systems seem to be quite difficult to maintain in nature. If (**and only if**) the 'direct' method is employed, ' built-in' EqNum = -2 **always** refers to the ratio of secondary interest, no matter which is chosen. If the 'direct' method is not selected, EqNum = -2 is null, and EqNum = -3 will be non-null (see below).   
 
@@ -137,6 +137,7 @@ Loop A remains unfinished, but now that the first loop through the spot-groups h
   
 See separately documented subroutine ParseRawData for the argument list. Note that (1) FirstPass = FALSE here (as opposed to the prior call of ParseRawData in Sq2.50 Procedure Pt 2, and (2) the prior value of IgnoredChangedRunTable is not specified, but this is ultimately irrelevant as it is set to FALSE near the start of ParseRawData anyway. (I am not certain of the purpose of Loop E, given that every analysis that reaches this point has already been through Loop C.) 
     
+### Ludwig Q2    
 SQUID 2.50 proceeds by determining how many Daughter-Parent ratios require direct evaluation. If Switch.DirectAltPD = TRUE, then piNumDauPar = 2 (i.e. calibration constants must be calculated for both 206Pb/238U and 208Pb/232Th); otherwise, piNumDauPar = 1. SQUID 2.50 starts by eliminating the trivial case where the user has specified Switch.DirectAltPD = TRUE but provided no expression for evaluation of the calibration constant of the secondary ratio. The incomplete Loop D proceeds as follows:  
   
       plSpotOutputRw = 1 + plSpotOutputRw  
@@ -186,10 +187,72 @@ The following code-block populates at least some of UncorrPb/Uconst, UncorrPb/Uc
 
 The next step is to populate row-by-row the concentrations of the 'primary element' ppm values. This will populate **at most one** of the columns ppmU, ppmTh:
   
-      StdElePpm pbStd, plSpotOutputRw --subroutine documented separately
+      StdElePpm pbStd, plSpotOutputRw --subroutine documented separately  
+  
+### Ludwig Q3    
+Next is a test to see if the run-table contains **both** U-bearing peaks **and** Th-bearing peaks. If so, then it is possible (but not mandatory), based on the 'primary element' ppm values, to calculate 232Th/238U, as well as 'secondary element' ppm values.  
+  
+SQUID 2.50 uses the Booleans pbHasU and pbHasTh to represent the existence of U- and Th-bearing peaks in the run-table of interest. The values are assigned in a fairly unsophisticated way: pbHasU = TRUE if there is a mass-station in the run-table with a nominal mass of 238 (= U) and/or 254 (= UO) and/or 270 (= UO2), and likewise PbHasTh = TRUE if there is a mass-station in the run-table with a nominal mass of 232 (= Th) and/or 248 (= ThO) and/or 264 (= ThO2). These tests are a good first approximation, but should not be the sole determinant of the Boolean values (as they currently **are** in SQUID 2.50).  
+  
+A more rigorous approach for SQUID 3.0 would be to display check-boxes next to each mass-station on the run-table screen (one for 'U-bearing' and one for 'Th-bearing'), each ticked TRUE or FALSE according to the above criteria, but user-editable in case of unforeseen nominal masses for U- and/or Th-bearing mass-stations. Then pbHasU could be an aggregated Boolean i.e. set to TRUE if one or more of the mass-station-specific 'U-bearing' check-boxes was marked; likewise pbHasTh would be set to TRUE if one or more of the mass-station-specific 'Th-bearing' check-boxes was marked. Feedback to this effect could be displayed on the run-table screen.  
+  
+The incomplete Loop D proceeds:  
+  
+      If pbHasTh = TRUE AND pbHasU = TRUE  
+        
+        If piNumDauPar = 1  --"number of daughter-parents"
+        --i.e. Switch.DirectAltPD = FALSE and therefore  
+        --Secondary U-Th/Pb expression (EqNum = -2) is NULL  
+        
+          ThUfromFormula pbStd, plSpotOutputRw  
+          --calculates 232Th/238U using EqNum = -3
+          --Calamari already does this, without context
+          --subroutine documented separately  
+          
+          SecondaryParentPpmFromThU pbStd, plSpotOutputRw
+          --calculates 'secondary element' ppm value, using combination 
+          --of 'primary element' value and calculated 232Th/238U
+          --subroutine documented separately  
+  
+The 'Else' of this unfinished 'If' relates to piNumDauPar = 2, which corresponds to Switch.DirectAltPD = TRUE and therefore Secondary U-Th/Pb expression (EqNum = -2) = NOT NULL. It predominantly caters for Sample (rather than Standard) analyses, for which 'total 206/238' (as well as 'total 238/206' when pbU = TRUE) and 'total 208/232' values are calculated using the respective calibration constants.  
+  
+From there, and irrespective of whether the analysis is Standard or Sample, 232Th/238U is also calculated based on each pair of calibration constants (although Ludwig has noted these expressions need to be re-evaluated later because 'column mean' values for the calibration constants do not yet exist).  
+  
+Finally, for Sample analyses only, the 'secondary element' ppm value is calculated, using the combination of 'primary element' ppm value and calculated 232Th/238U. The incomplete 'If' statement proceeds as follows:  
+        
+        Else --i.e. if piNumDauPar = 2
+        --i.e. Switch.DirectAltPD = TRUE and therefore Secondary  
+        --U-Th/Pb expression (EqNum = -2) is NOT NULL  
+        
+          If pbStd = FALSE --i.e. sample analysis  
+            Tot68_82_fromA plSpotOutputRw  
+            --Produces calculated 232Th/238U, total 206/238, and total  
+            --208/232 from calib. constants A(206/238) and A(208/232)  
+            --subroutine documented separately  
+          End If  
+          
+          ThUfromA1A2 pbStd, plSpotOutputRw, TRUE --following from Ludwig:  
+          --NOTE: must recalc later because WtdMeanA1/2 range doesn't yet exist
+          --subroutine documented separately  
+          
+          If pbStd = FALSE --i.e. sample analysis  
+            SecondaryParentPpmFromThU pbStd, plSpotOutputRw  
+            --subroutine documented separately   
+          End If  
+          
+        End If
+  
+### Ludwig Q4    
+The next stage of the incomplete Loop D deals with Standard analyses, firstly with evaluation of 204 'overcounts' on a spot-by-spot basis, followed by correction of the calculated calibration constant value(s) for each spot for common Pb. TO COME AFTER 18 OCT.
 
 
-The next stage of the VBA code deals with 'looping' each spot through a set of procedures aimed at validating the analysis in itself, validating it against the governing Task, and evaluating Custom expressions and Built-in expression in a logical sequence, before proceeding to the Task-independent 'central processing of the U-Pb data.  
+
+
+
+
+
+
+  
 
 Unfortunately, in the early sections of the code, Ludwig has made extensive use of the numeric values assigned to Booleans (**in VBA, TRUE = -1 and FALSE = 0**), as array-references (for a series of two-column, zero-addressed arrays). He sought to exploit the fact that, numerically, FALSE = -FALSE, and that -TRUE = 1. No doubt this is extremely 'clever', but it makes the code unnecessarily difficult to read and interpret. In this wiki, the original 'Booleans-as-indices' usage has been retained (to guard against the introduction of errors during translation), but wherever possible, plain-English comments have been added in order to clarify what is going on.  
   
