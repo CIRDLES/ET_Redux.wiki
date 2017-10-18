@@ -9,7 +9,7 @@ ET_Redux is a stand-alone desktop application that supports IDTIMS and LA-ICPMS 
 
 ET_Redux has pioneered the seamless integration of automated archiving of data and results into the NSF-sponsored [GeoChron](http://geochron.org) community database. ET_Redux produces a standardized output detailing analysis results as an 'aliquot' XML file that can exported to GeoChron or stored and shared as needed.  An important contribution is ET_Redux's compilation mode where one or several aliquot files from GeoChron or elsewhere can be compiled and visualized together, giving the user instant access to large published datasets. 
 
-The integration with GeoChron requires the registration of samples through the System for Earth Sample Registration ([SESAR](http://www.geosamples.org/)), which provides unique Intgernational GeoSample Numbers ([IGSN](http://www.igsn.org/)) for each sample and aliquot.  In order for you to take advantqage of this system, you need to register once for a GeoPass as explained [here](http://cirdles.org/projects/et_redux/#what-is-geopass).
+The integration with GeoChron requires the registration of samples through the System for Earth Sample Registration ([SESAR](http://www.geosamples.org/)), which provides unique International GeoSample Numbers ([IGSN](http://www.igsn.org/)) for each sample and aliquot.  In order for you to take advantage of this system, you need to register once for a GeoPass as explained [here](http://cirdles.org/projects/et_redux/#what-is-geopass).
 
 If you are interested in contributing pleas do so here or contact
 [Jim Bowring](mailto://bowringj@cofc.edu).
