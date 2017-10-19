@@ -1,6 +1,6 @@
 
 **Task parameters:** Every Task has two fundamental binary switches that control its function and roles of its built-in expressions:
-1) "Ratio of primary interest": The choices are 206Pb/238U (i.e. Booleans pbU = TRUE, pbTh = FALSE) or 208Pb/232Th (i.e. Booleans pbU = FALSE, pbTh = TRUE), and **exactly one** of these combinations must be chosen.
+1) "Ratio of primary interest": The choices are 206Pb/238U (i.e. 'primary parent nuclide' Booleans pbU = TRUE, pbTh = FALSE) or 208Pb/232Th (i.e. pbU = FALSE, pbTh = TRUE), and **exactly one** of these combinations must be chosen.
 2) "Method for calculating secondary ratio": The choices are "Directly, via the reference zircon" or "Indirectly, via 232Th/238U", and **exactly one** must be chosen. SQUID 2.50 stores this as a Boolean named Switch.DirectAltPD.  
 
 The first of these is self-explanatory (and 99+% of the time, it is 206Pb/238U, so pbU = TRUE, and pbTh = FALSE). **Note** that 'built-in' EqNum = -1 **always** refers to the ratio of primary interest, no matter which is chosen.
@@ -220,31 +220,55 @@ From there, and irrespective of whether the analysis is Standard or Sample, 232T
   
 Finally, for Sample analyses only, the 'secondary element' ppm value is calculated, using the combination of 'primary element' ppm value and calculated 232Th/238U. The incomplete 'If' statement proceeds as follows:  
         
-        Else --i.e. if piNumDauPar = 2
-        --i.e. Switch.DirectAltPD = TRUE and therefore Secondary  
-        --U-Th/Pb expression (EqNum = -2) is NOT NULL  
+      Else --i.e. if piNumDauPar = 2
+      --i.e. Switch.DirectAltPD = TRUE and therefore Secondary  
+      --U-Th/Pb expression (EqNum = -2) is NOT NULL  
         
-          If pbStd = FALSE --i.e. sample analysis  
-            Tot68_82_fromA plSpotOutputRw  
-            --Produces calculated 232Th/238U, total 206/238, and total  
-            --208/232 from calib. constants A(206/238) and A(208/232)  
-            --subroutine documented separately  
-          End If  
-          
-          ThUfromA1A2 pbStd, plSpotOutputRw, TRUE --following from Ludwig:  
-          --NOTE: must recalc later because WtdMeanA1/2 range doesn't yet exist
+        If pbStd = FALSE --i.e. sample analysis  
+          Tot68_82_fromA plSpotOutputRw  
+          --Produces calculated 232Th/238U, total 206/238, and total  
+          --208/232 from calib. constants A(206/238) and A(208/232)  
           --subroutine documented separately  
+        End If  
           
-          If pbStd = FALSE --i.e. sample analysis  
-            SecondaryParentPpmFromThU pbStd, plSpotOutputRw  
-            --subroutine documented separately   
-          End If  
+        ThUfromA1A2 pbStd, plSpotOutputRw, TRUE --following from Ludwig:  
+        --NOTE: must recalc later because WtdMeanA1/2 range doesn't yet exist
+        --subroutine documented separately  
           
-        End If
+        If pbStd = FALSE --i.e. sample analysis  
+          SecondaryParentPpmFromThU pbStd, plSpotOutputRw  
+          --subroutine documented separately   
+        End If  
+          
+      End If
   
 ### Ludwig Q4    
-The next stage of the incomplete Loop D deals with Standard analyses, firstly with evaluation of 204 'overcounts' on a spot-by-spot basis, followed by correction of the calculated calibration constant value(s) for each spot for common Pb. TO COME AFTER 18 OCT.
-
+The next stage of the incomplete Loop D deals with Standard analyses, firstly with evaluation of 204 'overcounts' on a spot-by-spot basis, followed by correction of the calculated calibration constant value(s) for each spot for common Pb. The first part of this segments populates the following Standard columns:  
+  
+* 204overcts/sec(fr. 207)
+* 204overcts/sec(fr. 208)
+* 204/206(fr. 207)
+* 204/206(fr. 207) %err
+* 204/206(fr. 208)
+* 7-corr206Pb/238Uconst.delta%
+* 8-corr206Pb/238Uconst.delta%
+  
+The incomplete Loop D proceeds as follows:  
+  
+      If pbStd = TRUE  
+        
+        If Switch.ShowOverCtCols = TRUE --SQUID 2.50 does not offer this 
+        --Switch as a User-option; presumably set to TRUE by default  
+        
+          OvercountColumns (plSpotOutputRw)  
+          --calculates & places apparent 204 overcounts  
+          --subroutine documented separately  
+          
+        End If  
+        
+        --Next, correct 206/238 and/or 208/232 calibration constants for common Pb  
+        
+        For DauParNum = 1 to piNumDauPar --i.e. for as many calib. const. columns as you have 
 
 
 
