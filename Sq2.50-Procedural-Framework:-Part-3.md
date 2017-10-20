@@ -261,14 +261,15 @@ The incomplete Loop D proceeds as follows:
         --Switch as a User-option; presumably set to TRUE by default  
         
           OvercountColumns (plSpotOutputRw)  
-          --calculates & places apparent 204 overcounts  
+          --calculates & places apparent 204 overcount data  
           --subroutine documented separately  
           
         End If  
         
         --Next, correct 206/238 and/or 208/232 calibration constants for common Pb  
         
-        For DauParNum = 1 to piNumDauPar --i.e. for as many calib. const. columns as you have 
+        For DauParNum = 1 to piNumDauPar  
+        --i.e. for one or both of the daughter-parent combinations that can be calibrated directly 
 
 
 
