@@ -269,9 +269,25 @@ The incomplete Loop D proceeds as follows:
         --Next, correct 206/238 and/or 208/232 calibration constants for common Pb  
         
         For DauParNum = 1 to piNumDauPar  
-        --i.e. for one or both of the daughter-parent combinations that can be calibrated directly 
+        --i.e. for one or both of the daughter-parent combinations that can be calibrated directly,  
+        --firstly address the calib. const. and its %err column:
+        
+          UncorrCalibConstCol = sUncorrAcol[DauParNum]  
+          UncorrCalibConstErCol = sUncorrAecol[DauParNum]  
 
-
+          --then check to see if the system (for this iteration) is Pb/U or Pb/Th,  
+          --by setting the Boolean IsPbTh:  
+        
+          If (pbU = TRUE AND DauParNum = 2) OR (pbTh = TRUE AND DauParNum = 1)  
+            IsPbTh = TRUE  
+          Else  
+            IsPbTh = FALSE  
+          End If  
+          
+          --and assign the value of CPbRat accordingly:  
+          
+          If IsPbTh = TRUE  
+            CPbRat = sComm84
 
 
 
