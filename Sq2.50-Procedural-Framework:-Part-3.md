@@ -288,10 +288,68 @@ The incomplete Loop D proceeds as follows:
           
           If IsPbTh = TRUE  
             CPbRat = sComm84
+          Else  
+            CPbRat = sComm64  
+          End If
 
+          --Now calculate common Pb-corrected calibration constant VALUES:  
+          --piStdCorrType = 0 means '204-corrected'
+          --piStdCorrType = 1 means '207-corrected'
+          --piStdCorrType = 2 means '208-corrected'  
+          --Traditionally SQUID 2.50 requires ONE piStdCorrType value, but  
+          --I would like SQUID 3.0 to calculate ALL piStdCorrType values.  
+          --Recall that UncorrCalibConstCol is defined above.  
+          
+          If piStdCorrType = 0 -- '204-corrected'  
+          
+            If IsPbTh = TRUE  
+              FinalTerm1 = (1 - ["204/206"] / ["208/206"] * sComm84) * ["UncorrCalibConstCol"]  
+            Else  
+              FinalTerm1 = (1 - ["204/206"] * sComm64) * ["UncorrCalibConstCol"]  
+            End If  
+          
+          Elseif piStdCorrType = 1 -- '207-corrected'  
+          
+            If IsPbTh = TRUE  
+              FinalTerm1 = (1 - ["204/206(fr. 207)"] / ["208/206"] * sComm84) * ["UncorrCalibConstCol"]  
+            Else  
+              FinalTerm1 = (1 - ["204/206(fr. 207)"] * sComm64) * ["UncorrCalibConstCol"]  
+            End If  
+          
+          Elseif piStdCorrType = 2 -- '208-corrected'  
+          
+            FinalTerm1 = (1 - ["204/206(fr. 208)"] * sComm84) * ["UncorrCalibConstCol"]  
 
+          End If  
+          
+          PlaceFormulae FinalTerm1, plSpotOutputRw, piaSacol[DauParNum]
 
+          --Now calculate common Pb-corrected calibration constant ERRORS:  
+          --Recall that UncorrCalibConstErCol is defined above.  
 
+          If piStdCorrType = 0 -- '204-corrected'  
+          
+            If IsPbTh = TRUE  
+              Term1 = ["UncorrCalibConstCol"]^2 + 
+                ( sComm84 / ( ["208/206"] / ["204/206"] - sComm84 ) )^2 * ["204/206 %err"]^2 
 
-  
+CARRY ON FROM HERE 2017-10-27
+
+            Else  
+              FinalTerm1 = (1 - ["204/206"] * sComm64) * ["UncorrCalibConstCol"]  
+            End If  
+          
+          Elseif piStdCorrType = 1 -- '207-corrected'  
+          
+            If IsPbTh = TRUE  
+              FinalTerm1 = (1 - ["204/206(fr. 207)"] / ["208/206"] * sComm84) * ["UncorrCalibConstCol"]  
+            Else  
+              FinalTerm1 = (1 - ["204/206(fr. 207)"] * sComm64) * ["UncorrCalibConstCol"]  
+            End If  
+          
+          Elseif piStdCorrType = 2 -- '208-corrected'  
+          
+            FinalTerm1 = (1 - ["204/206(fr. 208)"] * sComm84) * ["UncorrCalibConstCol"]  
+
+          End If    
 
