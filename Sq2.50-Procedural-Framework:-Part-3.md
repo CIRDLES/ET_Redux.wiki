@@ -303,23 +303,36 @@ The incomplete Loop D proceeds as follows:
           If piStdCorrType = 0 -- '204-corrected'  
           
             If IsPbTh = TRUE  
-              FinalTerm1 = (1 - ["204/206"] / ["208/206"] * sComm84) * ["UncorrCalibConstCol"]  
+              
+              FinalTerm1 = (1 - ["204/206"] / ["208/206"] * sComm84) * ["UncorrPb/Thconst"]  
+              --fills column ["4-corr208Pb/232Thcalibr.const"]  
+              
             Else  
-              FinalTerm1 = (1 - ["204/206"] * sComm64) * ["UncorrCalibConstCol"]  
+              
+              FinalTerm1 = (1 - ["204/206"] * sComm64) * ["UncorrPb/Uconst"]  
+              --fills column ["4-corr206Pb/238Ucalibr.const"]  
+              
             End If  
           
           Elseif piStdCorrType = 1 -- '207-corrected'  
           
             If IsPbTh = TRUE  
-              FinalTerm1 = (1 - ["204/206(fr. 207)"] / ["208/206"] * sComm84) * ["UncorrCalibConstCol"]  
+              
+              FinalTerm1 = (1 - ["204/206(fr. 207)"] / ["208/206"] * sComm84) * ["UncorrPb/Thconst"]  
+              --fills column ["7-corr208Pb/232Thcalibr.const"]  
+              
             Else  
-              FinalTerm1 = (1 - ["204/206(fr. 207)"] * sComm64) * ["UncorrCalibConstCol"]  
+              
+              FinalTerm1 = (1 - ["204/206(fr. 207)"] * sComm64) * ["UncorrPb/Uconst"]  
+              --fills column ["7-corr206Pb/238Ucalibr.const"]  
+              
             End If  
           
-          Elseif piStdCorrType = 2 -- '208-corrected'  
+          Elseif piStdCorrType = 2 -- '208-corrected', can't use Pb/Th calibration here 
           
-            FinalTerm1 = (1 - ["204/206(fr. 208)"] * sComm84) * ["UncorrCalibConstCol"]  
-
+            FinalTerm1 = (1 - ["204/206(fr. 208)"] * sComm84) * ["UncorrPb/Uconst"]  
+            --fills column ["8-corr206Pb/238Ucalibr.const"]  
+              
           End If  
           
           PlaceFormulae FinalTerm1, plSpotOutputRw, piaSacol[DauParNum]
@@ -330,9 +343,11 @@ The incomplete Loop D proceeds as follows:
           If piStdCorrType = 0 -- '204-corrected'  
           
             If IsPbTh = TRUE  
-              Term1 = ["UncorrCalibConstCol"]^2 + 
+              
+              Term1 = ["UncorrPb/Thconst %err"]^2 + 
                 ( sComm84 / ( ["208/206"] / ["204/206"] - sComm84 ) )^2 * ["204/206 %err"]^2 
-
+              --fills column ["4-corr208Pb/232Thcalibr.const %err"]  
+ 
 CARRY ON FROM HERE 2017-10-27
 
             Else  
