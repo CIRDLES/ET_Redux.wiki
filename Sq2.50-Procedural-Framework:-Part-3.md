@@ -345,26 +345,40 @@ The incomplete Loop D proceeds as follows:
             If IsPbTh = TRUE  
               
               Term1 = ["UncorrPb/Thconst %err"]^2 + 
-                ( sComm84 / ( ["208/206"] / ["204/206"] - sComm84 ) )^2 * ["204/206 %err"]^2 
+                ( sComm84 / ( ["208/206"] / ["204/206"] - sComm84 ) )^2 * ["204/206 %err"]^2  
+              FinalTerm2 = sqrt( Term1 )
               --fills column ["4-corr208Pb/232Thcalibr.const %err"]  
- 
-CARRY ON FROM HERE 2017-10-27
-
+               
             Else  
-              FinalTerm1 = (1 - ["204/206"] * sComm64) * ["UncorrCalibConstCol"]  
+              
+              Term1 = ["UncorrPb/Uconst %err"]^2 + 
+                ( sComm64 / ( 1 / ["204/206"] - sComm64 ) )^2 * ["204/206 %err"]^2 
+              FinalTerm2 = sqrt( Term1 )
+              --fills column ["4-corr206Pb/238Ucalibr.const %err"]  
+ 
             End If  
           
           Elseif piStdCorrType = 1 -- '207-corrected'  
           
-            If IsPbTh = TRUE  
-              FinalTerm1 = (1 - ["204/206(fr. 207)"] / ["208/206"] * sComm84) * ["UncorrCalibConstCol"]  
-            Else  
-              FinalTerm1 = (1 - ["204/206(fr. 207)"] * sComm64) * ["UncorrCalibConstCol"]  
-            End If  
-          
-          Elseif piStdCorrType = 2 -- '208-corrected'  
-          
-            FinalTerm1 = (1 - ["204/206(fr. 208)"] * sComm84) * ["UncorrCalibConstCol"]  
+            If IsPbTh = TRUE
+                  
+              Term1 = ["UncorrPb/Thconst %err"]^2 +  
+                ( sComm84 / ( ["208/206"] / ["204/206(fr. 207)"] - sComm84 ) )^2 * 
+                ( ["208/206 %err"]^2 + ["204/206(fr. 207) %err"]^2 ) 
+              FinalTerm2 = sqrt( Term1 )
+              --fills column ["7-corr208Pb/232Thcalibr.const %err"]   
+              
+            Else
+                  
+              Term1 = ["UncorrPb/Uconst %err"]^2 +
+                ( sComm64 / (1 / ["204/206(fr. 207)"] - sComm64 ) )^2 *
+                ["204/206(fr. 207) %err"]^2 
+              FinalTerm2 = sqrt( Term1 )
+              --fills column ["7-corr206Pb/238Ucalibr.const %err"]   
+                  
+            End If
+CARRY ON HERE 2017-11-09
 
-          End If    
+
+
 
