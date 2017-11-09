@@ -20,6 +20,7 @@
     - [__Sub ThUfromFormula__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ThUfromFormula)  
     - [__Sub SecondaryParentPpmFromThU__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SecondaryParentPpmFromThU)  
     - [__Sub OvercountColumns__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-OvercountColumns)  
+  - [__Sq2.50 Procedure Pt 4__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-4)  
 
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
