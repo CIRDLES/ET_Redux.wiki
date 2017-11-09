@@ -1,4 +1,3 @@
-
 **Task parameters:** Every Task has two fundamental binary switches that control its function and roles of its built-in expressions:
 1) "Ratio of primary interest": The choices are 206Pb/238U (i.e. 'primary parent nuclide' Booleans pbU = TRUE, pbTh = FALSE) or 208Pb/232Th (i.e. pbU = FALSE, pbTh = TRUE), and **exactly one** of these combinations must be chosen.
 2) "Method for calculating secondary ratio": The choices are "Directly, via the reference zircon" or "Indirectly, via 232Th/238U", and **exactly one** must be chosen. SQUID 2.50 stores this as a Boolean named Switch.DirectAltPD.  
@@ -162,7 +161,7 @@ The following code-block populates at least some of UncorrPb/Uconst, UncorrPb/Uc
         Else  
           ErCol = piaAeCol[DauParNum]  
           
-          If pbCanDriftCorr = TRUE  
+          If pbCanDriftCorr = TRUE --beyond current scope of SQUID 3.0! 
             ValCol = piUnDriftCorrConstCol  
           Else  
             ValCol = piaAcol[DauParNum]  
@@ -243,7 +242,9 @@ Finally, for Sample analyses only, the 'secondary element' ppm value is calculat
       End If
   
 ### Ludwig Q4    
-The next stage of the incomplete Loop D deals with Standard analyses, firstly with evaluation of 204 'overcounts' on a spot-by-spot basis, followed by correction of the calculated calibration constant value(s) for each spot for common Pb. The first part of this segments populates the following Standard columns:  
+The next stage of the incomplete Loop D deals with Standard analyses ONLY, firstly by evaluating 204 'overcounts' on a spot-by-spot basis, and secondly by applying a 'common-Pb correction' to the calculated calibration constant value(s) for each spot (and augmenting the calibration constant %err value for each spot, to reflect the additional uncertainty associated with the 'common Pb correction').  
+
+The first part of Ludwig Q4 populates the following StandardData columns:  
   
 * 204overcts/sec(fr. 207)
 * 204overcts/sec(fr. 208)
@@ -252,6 +253,19 @@ The next stage of the incomplete Loop D deals with Standard analyses, firstly wi
 * 204/206(fr. 208)
 * 7-corr206Pb/238Uconst.delta%
 * 8-corr206Pb/238Uconst.delta%
+
+The second part of Ludwig Q4 populates the following StandardData columns:  
+  
+* 4-corr206Pb/238Ucalibr.const
+* 4-corr206Pb/238Ucalibr.const %err
+* 7-corr206Pb/238Ucalibr.const
+* 7-corr206Pb/238Ucalibr.const %err
+* 8-corr206Pb/238Ucalibr.const
+* 8-corr206Pb/238Ucalibr.const %err
+* 4-corr208Pb/232Thcalibr.const
+* 4-corr208Pb/232Thcalibr.const %err
+* 7-corr208Pb/232Thcalibr.const
+* 7-corr208Pb/232Thcalibr.const %err
   
 The incomplete Loop D proceeds as follows:  
   
@@ -262,21 +276,18 @@ The incomplete Loop D proceeds as follows:
         
           OvercountColumns (plSpotOutputRw)  
           --calculates & places apparent 204 overcount data  
-          --subroutine documented separately  
+          --subroutine documented separately
+          --first part of Ludwig Q4 completed  
           
         End If  
         
-        --Next, correct 206/238 and/or 208/232 calibration constants for common Pb  
+        --Second part of Ludwig Q4 commences:
+        --correct 206/238 and/or 208/232 calibration constants for common Pb, and  
+        --augment calibration constant %errs to reflect uncertainty related to correction  
         
         For DauParNum = 1 to piNumDauPar  
         --i.e. for one or both of the daughter-parent combinations that can be calibrated directly,  
-        --firstly address the calib. const. and its %err column:
-        
-          UncorrCalibConstCol = sUncorrAcol[DauParNum]  
-          UncorrCalibConstErCol = sUncorrAecol[DauParNum]  
-
-          --then check to see if the system (for this iteration) is Pb/U or Pb/Th,  
-          --by setting the Boolean IsPbTh:  
+        --check to see if the system (for this iteration) is Pb/U or Pb/Th, by setting Boolean IsPbTh:  
         
           If (pbU = TRUE AND DauParNum = 2) OR (pbTh = TRUE AND DauParNum = 1)  
             IsPbTh = TRUE  
@@ -284,21 +295,12 @@ The incomplete Loop D proceeds as follows:
             IsPbTh = FALSE  
           End If  
           
-          --and assign the value of CPbRat accordingly:  
-          
-          If IsPbTh = TRUE  
-            CPbRat = sComm84
-          Else  
-            CPbRat = sComm64  
-          End If
-
           --Now calculate common Pb-corrected calibration constant VALUES:  
           --piStdCorrType = 0 means '204-corrected'
           --piStdCorrType = 1 means '207-corrected'
           --piStdCorrType = 2 means '208-corrected'  
           --Traditionally SQUID 2.50 requires ONE piStdCorrType value, but  
           --I would like SQUID 3.0 to calculate ALL piStdCorrType values.  
-          --Recall that UncorrCalibConstCol is defined above.  
           
           If piStdCorrType = 0 -- '204-corrected'  
           
@@ -338,7 +340,6 @@ The incomplete Loop D proceeds as follows:
           PlaceFormulae FinalTerm1, plSpotOutputRw, piaSacol[DauParNum]
 
           --Now calculate common Pb-corrected calibration constant ERRORS:  
-          --Recall that UncorrCalibConstErCol is defined above.  
 
           If piStdCorrType = 0 -- '204-corrected'  
           
@@ -377,8 +378,36 @@ The incomplete Loop D proceeds as follows:
               --fills column ["7-corr206Pb/238Ucalibr.const %err"]   
                   
             End If
-CARRY ON HERE 2017-11-09
+          
+          Elseif piStdCorrType = 2 -- '208-corrected', can't use Pb/Th calibration here 
+          --NOTE that it is also necessary for calculated 232Th/238U and its %err to exist!  
+         
+            Term1 = ["UncorrPb/Uconst %err"]^2 +  
+              ( sComm64 * ["UncorrPb/Uconst"] * ["204/206(fr. 208)"] / ["8-corr206Pb/238Ucalibr.const"] )^2 * 
+            Term3 = ( ["208/206"] * ["208/206 %err"] / 
+              ( ["208/206"] - StdRad86fact * ["232Th/238U"] ) )^2  
+            Term4 = 1 / ( ["208/206"] - StdRad86fact * ["232Th/238U"] ) +  
+              sComm64 / ( sComm84 - sComm64 * StdRad86fact * ["232Th/238U"] )
+            Term6 = ( Term4 * StdRad86fact * ["232Th/238U"] * ["232Th/238U %err"] )^2
 
+            FinalTerm2 = sqrt( Term1 + (Term3 * Term6) )
+            --fills column ["8-corr206Pb/238Ucalibr.const %err"]   
+            
+          End If
+             
+          If FinalTerm2 <> "" --FinalTerm2 is placed in the "calib.const. %err" column
+  
+            PlaceFormulae FinalTerm2, plSpotOutputRw, piaSaEcol[DauParNum]
 
+          End If
 
-
+        Next DauParNum  
+        
+      End If --end of Ludwig Q4  
+      
+      plHdrRw = flHeaderRow[pbStd] 
+      --just returns the cursor to the top row of StandardData data, I think
+      
+    Loop Until piaSpotIndx[-pbStd] = piaEndSpotIndx[-pbStd] --End of Loop D  
+  
+Loop A still remains unfinished, but now that the second loop through the spot-groups has been completed (via Loop D and subsequent), it is time to do the rest of the simple row-by-row calculations, followed by preparations for calculation of the key "column mean" values, which are in turn used in other row-by-row expressions. The remainder of Loop A, encompassing these processes, is documented in Sq2.50 Procedural Framework: Part 4.
