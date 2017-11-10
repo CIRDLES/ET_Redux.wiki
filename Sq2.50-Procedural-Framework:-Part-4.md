@@ -143,4 +143,72 @@ The next step is to calculate all the applicable **radiogenic** 208Pb/206Pb valu
         
       End If
       
-    End If
+    End If  
+  
+The next step is to calculate some column-means, firstly a weighted mean of the common-Pb calibration constants, and then biweights of some of the other columns related to 204-overcounts. The incomplete Loop A proceeds:  
+  
+    If pbStd = TRUE  
+    
+      If piaSpotCt[-pbStd] > 1 
+      --i.e. if more than one spot-analysis corresponding to specified prefix for Standard
+      --then SQUID 2.50 assigns the name "StdHrs" to the cell range corresponding to column  
+      --"Hours" in sheet StandardData. Then:
+      
+        If pbSBMnorm = TRUE --i.e. if user requested SBM-normalisation  
+        --then ReDim the following double-precision vectors (not zero-addressed!)  \
+        
+          ReDim SbmOffs[1 to Task.Npeaks]  --number of mass-stations in Task/XML file
+          ReDim SbmOffsErr[1 to Task.Npeaks]  
+          ReDim SbmPk[1 to piaSpotCt[-pbStd] ]  --number of Standard analyses in XML file  
+          
+        End If  
+        
+        --Now calculate weighted mean calibration constants for Standard
+        --(subroutine documented separately)  
+        WtdMeanAcalc BadSbm(), Adrift(), AdriftErr()  
+        
+        --Then calculate and place robust means of 204-overcount columns:  
+        --(subroutine documented separately)  
+        OverCtMeans plaLastDatRw[-pbStd]  
+        
+      Else --i.e. piaSpotCt[-pbStd] <= 1, i.e only one analysis with prefix matching that  
+      --defined for the Standard <<string StdPrefix>>, or none at all. Processing must quit,   
+      --but SQUID 2.50 tries to construct a helpful error-message first:  
+      
+        If (pbFoundStdName = TRUE) AND (piaSpotCt[-pbStd] = 0)  
+          
+          Msg = "Unable to parse the raw-data file."
+          
+        ElseIf piaSpotCt[-pbStd] = 1  
+
+          Msg = "Only 1 spot found with label similar to <<string StdPrefix>>
+                 - did you correctly specify the Standard name?"
+        
+        Else  
+
+          Msg = "No spots found with label similar to <<string StdPrefix>>
+                 - did you correctly specify the Standard name?"
+         
+        End If
+        
+        Exit Sub --quit processing
+      
+      End If  
+      
+      --Since piaSpotCt[-pbStd] > 1, attend to StandardData SBM display:  
+      
+      If (pbSbmNorm = TRUE) AND (BadSBM[-pbStd] < piaSpotCt[-pbStd] * Task.Npeaks / 2)  
+      
+        SBMdata SbmOffs(), SbmPk(), SbmOffsErr(), pdaSbmDeltaPcnt(), CanChart
+        --subroutine to be documented separately
+
+        If CanChart = TRUE
+        
+          AddSBMchart plHdrRw, SbmOffs(), SbmOffsErr()
+          --subroutine to be documented separately
+        
+        End If --CanChart
+        
+      End If --(pbSbmNorm = TRUE, etc.)
+      
+    End if --pbStd = TRUE as per beginning of this Part 4.
