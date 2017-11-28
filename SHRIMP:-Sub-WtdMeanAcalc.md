@@ -48,10 +48,59 @@ As before, catch non-meaningful cases where NumDauPar has been set to 2, without
 Now a long 'For' loop, which runs once for each calibration-constant mean that needs to be calculated:  
 
     For DauParNum = 1 to NumDauPar 
-    --7 and 8 indicate 204 overcounts from 207Pb and 208Pb respectively  
     
-      If (k = 7) AND (piPb76col > 0) 
-      --i.e. if ratio of interest ["207/206"] exists  
+      Acol = piaSacol[DauParNum] --select appropriate column of calib. constant values  
+      Aecol = piaSaEcol[DauParNum] --select appropriate column of calib. constant uncertainties  
+      
+      s = fsS(DauParNum) --string representation of DauParNum, used for labelling purposes  
+
+      If (pbU = TRUE AND NumDauPar = 1) OR (pbTh = TRUE AND NumDauPar = 2)
+        --we are dealing specifically with a 206Pb/238U calib. constant:  
+        Lambda = pscLm8 --i.e. 238U decay constant in units of "Ma^-1"
+        Ele = "U"  
+      Else --we are dealing specifically with a 208Pb/232Th calib. constant:
+        Lambda = pscLm2 --i.e. 232Th decay constant in units of "Ma^-1"
+        Ele = "Th"  
+      End If
+    
+Next, Name and define some Ranges: SQUID 2.50 uses the Ludwig custom functions "AddName" and "frSr" for this purpose.  
+  
+"AddName" has 6 arguments (first 4 mandatory, last 2 optional) corresponding to (1) the string Name being defined, (2) a Boolean defining the sheet the Name applies to (TRUE = StandardData, FALSE = SampleData), (3) the address of the top row, (4) the address of the left column, (5) the address of the bottom row, and (6) the address of the right column, for a contiguous cell-range.  
+  
+"frSr" has only the final 4 arguments of AddName, and can accept Names as input. The For loop continues:  
+  
+      AddName "Arr_" & s, TRUE, rw1, Acol, rwn, Acol  --Name is thus "Arr_1" or "Arr_2", for single Acol 
+      AddName "Aer_" & s, TRUE, rw1, Aecol, rwn, Aecol  --Name is thus "Aer_1" or "Aer_2", for single Aecol  
+      AddName "Adat_" & s, TRUE, rw1, Acol, rwn, Aecol  --Name is thus "Adat_1" or "Adat_2", for both columns  
+
+      Set Arange = Range("Arr_" & s)  
+      Set AerRange = Range("Aer_" & s)  
+      Set AdatRange = Range ("Adat_" & s)
+
+      Npts = Count( AdatRange ) / 2 --seems indirect!  
+      ErN = Count( AerRange )
+
+      ReDim ErrVals[1 to ErN] --apparently not zero-addressed  
+  
+Now clean the uncertainty values in the Range, and the ErrVals calculation-input:  
+  
+      For i = 1 to ErN  
+        
+        If (fbIsNum( AdatRange[i, 2] ) = TRUE) AND (IsEmpty( AdatRange[i, 2] ) = FALSE)   
+        --fbIsNum is in the Ludwig Library  
+          ErrVals[i] = AdatRange[i, 2]
+        Else  
+          ErrVals[i] = 0  
+          AdatRange[i, 2] = ""  
+        End If  
+        
+      Next i  
+      
+      MedianEr = Median( AerRange ) --why clean col2 of AdatRange if not using it here?  
+      
+      GetMAD ErrVals, ErN, MedianEr, 0, 0 --GetMAD is a Ludwig Library function, I hope  
+
+### CARRY ON FROM HERE 2017-11-28
       
         t1 = ( ["207/206"] - Std_76 ) / ( sComm_74 - (Std_76 * sComm_64) )  
         --t1 will be placed in (StandardData) column ["204/206 (fr. 207)"]  
