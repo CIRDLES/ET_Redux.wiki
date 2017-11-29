@@ -98,7 +98,9 @@ Now clean the uncertainty values in the Range, and the ErrVals calculation-input
       
       MedianEr = Median( AerRange ) --why clean col2 of AdatRange if not using it here?  
       
-      GetMAD ErrVals, ErN, MedianEr, 0, 0 --GetMAD is a Ludwig Library function, I hope  
+      GetMAD ErrVals, ErN, MedianEr, 0, 0 --GetMAD is a Ludwig Library function (I hope)
+      
+      Nmadd = fdNmad( ErrVals ) --function fdNmad defined separately  
 
 ### CARRY ON FROM HERE 2017-11-28
       
