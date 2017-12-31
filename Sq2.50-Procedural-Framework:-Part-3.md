@@ -381,16 +381,17 @@ The incomplete Loop D proceeds as follows:
           
           Elseif piStdCorrType = 2 -- '208-corrected', can't use Pb/Th calibration here 
           --NOTE that it is also necessary for calculated 232Th/238U and its %err to exist!  
+          --Eqns for Term1 and FinalTerm2 corrected 2017-12-31
          
             Term1 = ["UncorrPb/Uconst %err"]^2 +  
-              ( sComm64 * ["UncorrPb/Uconst"] * ["204/206(fr. 208)"] / ["8-corr206Pb/238Ucalibr.const"] )^2 * 
+              ( sComm64 * ["UncorrPb/Uconst"] * ["204/206(fr. 208)"] / ["8-corr206Pb/238Ucalibr.const"] )^2 
             Term3 = ( ["208/206"] * ["208/206 %err"] / 
               ( ["208/206"] - StdRad86fact * ["232Th/238U"] ) )^2  
             Term4 = 1 / ( ["208/206"] - StdRad86fact * ["232Th/238U"] ) +  
               sComm64 / ( sComm84 - sComm64 * StdRad86fact * ["232Th/238U"] )
             Term6 = ( Term4 * StdRad86fact * ["232Th/238U"] * ["232Th/238U %err"] )^2
 
-            FinalTerm2 = sqrt( Term1 + (Term3 * Term6) )
+            FinalTerm2 = sqrt( Term1 * (Term3 * Term6) )
             --fills column ["8-corr206Pb/238Ucalibr.const %err"]   
             
           End If
