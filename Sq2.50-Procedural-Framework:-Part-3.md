@@ -391,7 +391,7 @@ The incomplete Loop D proceeds as follows:
               sComm64 / ( sComm84 - sComm64 * StdRad86fact * ["232Th/238U"] )
             Term6 = ( Term4 * StdRad86fact * ["232Th/238U"] * ["232Th/238U %err"] )^2
 
-            FinalTerm2 = sqrt( Term1 * (Term3 * Term6) )
+            FinalTerm2 = sqrt( Term1 * (Term3 + Term6) )
             --fills column ["8-corr206Pb/238Ucalibr.const %err"]   
             
           End If
