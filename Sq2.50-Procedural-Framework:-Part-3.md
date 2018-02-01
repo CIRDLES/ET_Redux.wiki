@@ -114,7 +114,12 @@ The superset of calculatable parameters, identified by column-header, is given b
 * 4-corr errcorr
 * 7-corr206*/238
 * 7-corr206*/238 %err
-* 7-corr errcorr
+* 8-corr207Pb/206Pbage
+* 8-corr207Pb/206Pbage ±1s
+* 8-corr207Pb/206Pb
+* 8-corr207Pb/206Pb %err
+* 8-corr207*/235
+* 8-corr207*/235 %err  
 * 8-corr206*/238
 * 8-corr206*/238 %err
 * 8-corr errcorr
