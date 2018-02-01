@@ -19,6 +19,7 @@
     - [__Sub StdElePpm__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-StdElePpm)  
     - [__Sub ThUfromFormula__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ThUfromFormula)  
     - [__Sub SecondaryParentPpmFromThU__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SecondaryParentPpmFromThU)  
+    - [__Sub Tot68_82_fromA__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-Tot68_82_fromA)  
     - [__Sub OvercountColumns__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-OvercountColumns)  
   - [__Sq2.50 Procedure Pt 4__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-4)  
     - [__Sub WtdMeanAcalc__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdMeanAcalc)  
