@@ -12,7 +12,7 @@ ThUfromA1A2(Std, SpotRow, Only1)
 **SpotRow**: Index number of the output-row, to which the value calculated by ThUfromFormula is to be written.  
   
 ### Optional variables  
-**Only1**: Boolean input which dictates, for each specific invocation of ThUfromA1A2, whether the 232Th/238U value column is to be populated with the dummy value '1', or not. DEFAULT value = FALSE.  
+**Only1**: Boolean input which dictates, for each specific invocation of ThUfromA1A2, whether the 232Th/238U value column is to be populated with the dummy value '1', or not. **DEFAULT** value = **FALSE**.  
   
 According to Ludwig, Only1 = TRUE happens when "the two WtdMeanA formulae and values have not yet been calculated, [it is necessary to] pass first time & put dummy values of 1.  Put in real formulae later." With context from both invocations, it might be possible to rework this later.   
   
