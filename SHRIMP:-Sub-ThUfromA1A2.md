@@ -1,6 +1,4 @@
 ## SQUID 2.50 Sub: ThUfromA1A2  
-ALL OF THE ENSUING TEXT NEEDS REPLACING, ONCE ThUfromA1A2 HAS ACTUALLY BEEN DECIPHERED!!
-  
   
 The subroutine evaluates, on an analysis-by-analysis basis, the 232Th/238U, by ratioing the 206Pb/238U calibration constant and the 208Pb/232Th calibration constant. Note that this subroutine only applies when Switch.DirectAltPD = TRUE, and piNumDauPar = 2 (i.e. it is essential that calibration constants for both U-Pb and Th-Pb systems have been calculated: Perm2 and Perm4).
 
@@ -110,10 +108,12 @@ Now evaluate the associated uncertainty by quadratic addition. The unfinished El
         
     End If  --(ElseIf Th2U8col > 0)
   
-Finally, place the analysis-by-analysis formulae according to the expression-strings developed above:  
+Finally, place the analysis-by-analysis formulae according to the expression-strings developed above. First, the value:  
   
     PlaceFormulae t1, SpotRow, Th2U8col
-    
+  
+And secondly, the uncertainty (if the expression has been developed):  
+  
     If t2 <> ""  
       PlaceFormulae t2, SpotRow, Th2U8ecol 
     End If
