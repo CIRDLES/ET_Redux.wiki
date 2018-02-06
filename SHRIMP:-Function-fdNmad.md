@@ -11,9 +11,6 @@ fdNmad( v )
  
 ***  
 ### Definition of variables  
-**Values of type Boolean**  
-Std   
-  
 **Values of type Integer**  
 i, N, Nn  
   
@@ -38,4 +35,8 @@ The function utilises the Excel function UBound ([http://www.excelfunctions.net/
 
     medyr2 = Median( yr2 )    
   
-    fdNmad = 1.4826 * ( 1 + 5 / (Nn - 2) ) * Sqrt( medyr2 )   
+    fdNmad = 1.4826 * ( 1 + 5 / (Nn - 2) ) * Sqrt( medyr2 )
+    
+    End Function
+  
+The magic number 1.4826 is hard-coded (by Ludwig and by most other users of MAD-related functions: this value ensures that "± MAD" encompasses 50% (i.e. between 1/4 and 3/4) of the normal cumulative distribution function (see, for example, https://en.wikipedia.org/wiki/Median_absolute_deviation).   
