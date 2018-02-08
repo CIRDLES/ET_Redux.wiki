@@ -69,9 +69,14 @@ Next, Name and define some Ranges: SQUID 2.50 uses the Ludwig custom functions "
   
 "frSr" has only the final 4 arguments of AddName, and can accept Names as input. The For loop continues:  
   
-      AddName "Arr_" & s, TRUE, rw1, Acol, rwn, Acol  --Name is thus "Arr_1" or "Arr_2", for single Acol 
-      AddName "Aer_" & s, TRUE, rw1, Aecol, rwn, Aecol  --Name is thus "Aer_1" or "Aer_2", for single Aecol  
-      AddName "Adat_" & s, TRUE, rw1, Acol, rwn, Aecol  --Name is thus "Adat_1" or "Adat_2", for both columns  
+      AddName "Arr_" & s, TRUE, rw1, Acol, rwn, Acol  
+      --Name is thus "Arr_1" or "Arr_2", for single Acol alone  
+      
+      AddName "Aer_" & s, TRUE, rw1, Aecol, rwn, Aecol  
+      --Name is thus "Aer_1" or "Aer_2", for single Aecol alone 
+      
+      AddName "Adat_" & s, TRUE, rw1, Acol, rwn, Aecol  
+      --Name is thus "Adat_1" or "Adat_2", for both columns  
 
       Set Arange = Range("Arr_" & s)  
       Set AerRange = Range("Aer_" & s)  
@@ -82,12 +87,12 @@ Next, Name and define some Ranges: SQUID 2.50 uses the Ludwig custom functions "
 
       ReDim ErrVals[1 to ErN] --apparently not zero-addressed  
   
-Now clean the uncertainty values in the Range, and the ErrVals calculation-input:  
+Now clean the uncertainty values in the Range, and the ErrVals calculation-input. Then calculate the median (and median absolute deviation) of the ErrVals, as inputs for (potential) filtering of calibration-constant value-uncertainty pairs from the eventual calculation of the weighted mean:  
   
       For i = 1 to ErN  
         
         If (fbIsNum( AdatRange[i, 2] ) = TRUE) AND (IsEmpty( AdatRange[i, 2] ) = FALSE)   
-        --fbIsNum is in the Ludwig Library  
+          --function fbIsNum is in the Ludwig Library  
           ErrVals[i] = AdatRange[i, 2]
         Else  
           ErrVals[i] = 0  
@@ -96,71 +101,83 @@ Now clean the uncertainty values in the Range, and the ErrVals calculation-input
         
       Next i  
       
-      MedianEr = Median( AerRange ) --why clean col2 of AdatRange if not using it here?  
+      MedianEr = Median( AerRange ) --why clean col2 of AdatRange if not to use it here?  
       
-      GetMAD ErrVals, ErN, MedianEr, 0, 0 --GetMAD is a Ludwig Library function (I hope)
+      GetMAD ErrVals, ErN, MedianEr, 0, 0 --GetMAD is a Ludwig Library function (I hope) 
+      --It is not obvious what (if anything) is achieved by this invocation of 
+      --subroutine GetMAD, given that function fdNmad is invoked in the next line:
       
       Nmadd = fdNmad( ErrVals ) --function fdNmad defined separately  
-
-### CARRY ON FROM HERE 2017-11-28
       
-        t1 = ( ["207/206"] - Std_76 ) / ( sComm_74 - (Std_76 * sComm_64) )  
-        --t1 will be placed in (StandardData) column ["204/206 (fr. 207)"]  
+      LargeErRegN = 0
+  
+If the user has specified that they would like SQUID to attempt 'auto-rejection' of suspect calibration-constant measurements (i.e. NoReject = FALSE; unfortunately, very many of Ludwig's logic tests are double-negatives!), the next step is to assess the **uncertainties** of the calibration-constants, in a search for anomalous-looking values. Two criteria are used for ErrVal-based rejection:  
+  
+1) ErrVals residuals (relative to MedianEr) that exceed Nmadd by more than an order of magnitude   
+2) ErrVals of 0  
+      
+The unfinished 'For DauParNum...' clause continues:  
+  
+      If NoReject = FALSE  
+        ReDim LargeErRej[1 to 99] --won't have more than 99 rejections!  
+          
+        For i = 1 to ErN  
+          
+          If ( ABS( ErrVals[i] - MedianEr > 10 * Nmadd ) OR ( ErrVals[i] = 0 )  
+            
+            --The following 'For' applies Strikethrough font to both the offending
+            --ErrVals[i] value AND the associated calibration-constant *VALUE* 
+            --in the column immediately to its left. This is significant because
+            --when SQUID invokes functions like WtdAv in a spreadsheet environment,
+            --rows with Strikethrough are *EXCLUDED* from the calculation.
+             
+            For j = 0 to 1
+              AerRange[i, j].Font.Strikethrough = TRUE
+            Next j  
+            
+            LargeErRegN = 1 + LargeErRegN  
+            
+            LargeErRej[LargeErRegN] = i  
+            
+          End If  
+          
+        Next i  
         
-        t2 = ABS( ["207/206 %err"] * ["207/206"] / (["207/206"] - Std_76) )
-        --t2 will be placed in (StandardData) column ["204/206 (fr. 207) %err"]  
+        If LargeErRegN > 0  
+          ReDim Preserve LargeErRej[1 to LargeErRegN]  
+        End If
+          
+      End If --NoReject = FALSE  
+
+SQUID 2.50 then nominates a place for the weighted mean result to be places (the two-column output array will appear directly beneath the relevant calibration-constant value-uncertainty pair of columns, with a 3-row gap in between:  
+  
+      h = 3 + rwn  
+      
+      AddName "WtdMeanA" & s, TRUE, h, Acol --names a single cell
+      AddName "WtdMeanAPerr" & s, TRUE, 1 + h, Acol 
+      --names the cell in the row directly BENEATH WtdMeanA
+  
+Now perform the actual weighted mean calculation (which might involve a detailed review of the operation of subroutine WtdAv). Remember that for the initial implementation of SQUID 3.0, we assign pbCanDriftCorr = FALSE. The unfinished 'For DauParNum...' clause continues:  
+  
+      If pbCanDriftCorr = TRUE  
+      
+        [out-of-scope stuff]  
         
-      Elseif piPb86col > 0 --i.e. if ratio of interest ["208/206"] exists
+      Else  
         
-        t1 = ( ["208/206"] - StdRad86fact * ["232Th/238U"] ) /  
-             (sComm_84 - StdRad86fact * ["232Th/238U"] * sComm_64 )
-        --t1 will be placed in (StandardData) column ["204/206 (fr. 208)"]  
-        --note that there is no corresponding expression for t2 here  
-      
-      End If  
-    
-      PlaceFormulae t1, SpotRow, piaOverCts46Col[k]  
-      
-      If k = 7  
-        PlaceFormulae t2, SpotRow, piaOverCts46ErrorCol[k]  
-      End If  
-      
-      If k = 7  
+        wW = WtdAv Adatrange, TRUE, TRUE, 1, (NOT NoReject), TRUE, 1  
+        
+The output wW of WtdAv is an array with 2 columns and **up to 7** rows. The left-hand column contains mostly numeric data (values, errors, MSWD, probability of fit, etc.), and the right-hand column contains text labels for the data in the left-hand column.  **Remember** that analyses for which Font.Strikethrough was applied (above) are **excluded** from the calculation **in advance**, and so are not assessed as part of WtdAv's "CanReject" provisions - "CanReject" data-points are separate and additional, and the two rejection-sources are amalgamated into a single list of 'rejected points' in the code below. 
 
-        t1 = ["total 204 cts/sec"] - ["Bkrd cts/sec"] -  
-             ["204/206 (fr. 207)"] * ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] )  
-        --t1 will be placed in (StandardData) column ["204 overcts/sec (fr. 207)"]  
-      
-      Else 
-
-        t1 = ["total 204 cts/sec"] - ["Bkrd cts/sec"] -  
-             ["204/206 (fr. 208)"] * ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] )  
-        --t1 will be placed in (StandardData) column ["204 overcts/sec (fr. 208)"]  
-      
-      End If  
-      
-      PlaceFormulae t1, SpotRow, piaOverCts4Col[k]  
-      
-      If k = 7  
-
-        t1 = 100 * ( (1 - sComm_64 * ["204/206"]) /   
-             (1 - sComm_64 * ["204/206 (fr. 207)"]) - 1 ) 
-        --t1 will be placed in (StandardData) column ["7-corr 206Pb/238U const. delta%"]  
-        --which should be RENAMED ["7-corr primary calib const. delta%"]. The old name  
-        --is a hangover from when all calibration constants were 206Pb/238U. 
-      
-      Else 
-
-        t1 = 100 * ( (1 - sComm_64 * ["204/206"]) /   
-             (1 - sComm_64 * ["204/206 (fr. 208)"]) - 1 ) 
-        --t1 will be placed in (StandardData) column ["8-corr 206Pb/238U const. delta%"]  
-        --which should be RENAMED ["8-corr primary calib const. delta%"]. The old name  
-        --is a hangover from when all calibration constants were 206Pb/238U. 
-      
-      End If  
-      
-      PlaceFormulae t1, SpotRow, piaCorrAdeltCol[k]  
-
-    Next k
-
-    End Sub  
+Before that, however, Ludwig out elements of the array wW and gives them variable-names. Unfortunately, this simple-looking process is complicated by the fact the the output of WtdAv is **conditional**: the third row of the 7 x 2 array does not appear if it is not applicable (which is an awful 'feature'!), so this complicates addressing of the ensuing values in what might be a 6 x 2 array. The unfinished Else continues:  
+         
+        WtdMean = wW[1, 1]  
+        WtdMeanErr = wW[2, 1]  
+  
+Assigning the remaining values depends on whether the data are so dispersed (MSWD >> 1) that the subroutine WtdAv calculated a 'constant external error' (i.e. a **constant** additional uncertainty which, when added in quadrature to *EACH* of the data-point uncertainties, would yield a weighted mean value with an MSWD of ~1). The unfinished Else continues:  
+ 
+        If wW[3, 2] = "MSWD" --then data were NOT dispersed, and NO constant
+                             --external error was calculated:
+          ExtPtSigma = 0
+          MSWD = wW[3, 1]
+          Prob = wW[5, 1]
