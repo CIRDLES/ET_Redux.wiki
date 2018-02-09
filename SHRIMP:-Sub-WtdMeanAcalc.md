@@ -181,3 +181,11 @@ Assigning the remaining values depends on whether the data are so dispersed (MSW
           ExtPtSigma = 0
           MSWD = wW[3, 1]
           Prob = wW[5, 1]
+          
+        Else --data WERE dispersed, a constant external error WAS calculated,
+             --and the addresses of subsequent array-elements is different:  
+          ExtPtSigma = wW[3, 1]  
+          MSWD = wW[4, 1]
+          Prob = wW[6, 1]         
+        
+        End If
