@@ -263,4 +263,20 @@ In SQUID 2.50, the upshot of all this is that when after the subroutine WtdAv ha
           --Finally, derive an element-dependent label-string:  
           t2 = "Wtd Mean of Std Pb/" & Ele & " calibr."  
           
-        End If --(pbCanDriftCorr = TRUE)
+        End If --(pbCanDriftCorr = TRUE)  
+
+        Set ExtPerr = Cells[h + 2, Acol] --identifies the cell to be known as ExtPerr
+        ExtPerr.Name = "ExtPerr" & s --names it ExtPerr1 or ExtPerr2, based on DauParNum
+        ExtPerr = ExtPtSigma --assigns the double-precision value calculated by WtdAv
+        
+        If pbCanDriftCorr = TRUE
+          [out-of-scope stuff]
+        End If
+        
+        If MSWD >= 100  
+          MSWD = Drnd(MSWD, 3)
+          --Drnd is a function (Isoplot3 - Pub)that takes a double-precision number 
+          --(first argument), and rounds it to a set number of significant figures  
+          --(the second argument). I don't understand the need for this If statement.
+        End If  
+        
