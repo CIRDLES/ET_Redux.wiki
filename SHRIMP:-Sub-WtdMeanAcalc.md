@@ -222,61 +222,133 @@ In SQUID 2.50, the upshot of all this is that when after the subroutine WtdAv ha
         If NtotRej > 0  
           ReDim Preserve Rejected[1 To NtotRej]
       
-            For i = (Nrej + 1) To NtotRej
-              Rejected[i] = LargeErRej[i - Nrej]
-            Next i
+          For i = (Nrej + 1) To NtotRej
+            Rejected[i] = LargeErRej[i - Nrej]
+          Next i
       
-            BubbleSort Rejected --subroutine Bubblesort is, according to Ludwig,
-            --a "quick and dirty string-sorter" which can also be used for numbers.
-            --I have not documented it; does not seem worthwhile. All that is 
-            --required here is that the elements of the vector Rejected are 
-            --rearranged into ascending order.  
+          BubbleSort Rejected --subroutine Bubblesort is, according to Ludwig,
+          --a "quick and dirty string-sorter" which can also be used for numbers.
+          --I have not documented it; does not seem worthwhile. All that is 
+          --required here is that the elements of the vector Rejected are 
+          --rearranged into ascending order.  
             
-            Nrej = NtotRej  
+          Nrej = NtotRej  
             
-            t1 = Rejected[1] --Ludwig now constructs the *COMMA*-delimited string 
-            --of index-numbers of rejected analyses, for eventual placement at the
-            --base of the "WtdMeanA" summary on StandardData sheet.
+          t1 = Rejected[1] --Ludwig now constructs the *COMMA*-delimited string 
+          --of index-numbers of rejected analyses, for eventual placement at the
+          --base of the "WtdMeanA" summary on StandardData sheet.
       
-            For i = 2 To Nrej
-              t1 = t1 & ", " & Rejected[i] --separate inex nos with "comma-space"
-            Next i
+          For i = 2 To Nrej
+            t1 = t1 & ", " & Rejected[i] --separate index nos with "comma-space"
+          Next i
       
-            wW[7, 1] = t1  
+          wW[7, 1] = t1  
             
-          Else --i.e. NtotRej = 0  
+        Else --i.e. NtotRej = 0  
           
-            t1 = "none"  
+          t1 = "none"  
             
-          End If --NtotRej > 0  
+        End If --NtotRej > 0  
 
-          --Finally, Ludwig assembles the various elements in their 'final' form, 
-          --as shown beneath the spot-rows on StandardData sheet:  
+        --Finally, Ludwig assembles the various elements in their 'final' form, 
+        --as shown beneath the spot-rows on StandardData sheet:  
 
-          Cells[h, Acol] = WtdMean  
-          Cells[h + 1, Acol] = WtdMeanErr  
-          --Assignment of Cells[h + 2, Acol] is separate, outside this Else statement
-          Cells[h + 3, Acol] = MSWD  
-          Cells[h + 4, Acol] = Prob  
-          Cells[h + 5, Acol] = wW[7, 1]  
+        Cells[h, Acol] = WtdMean  
+        Cells[h + 1, Acol] = WtdMeanErr  
+        --Assignment of Cells[h + 2, Acol] is separate, outside this Else statement
+        Cells[h + 3, Acol] = MSWD  
+        Cells[h + 4, Acol] = Prob  
+        Cells[h + 5, Acol] = wW[7, 1]  
           
-          --Finally, derive an element-dependent label-string:  
-          t2 = "Wtd Mean of Std Pb/" & Ele & " calibr."  
+        --Finally, derive an element-dependent label-string:  
+        t2 = "Wtd Mean of Std Pb/" & Ele & " calibr."  
           
-        End If --(pbCanDriftCorr = TRUE)  
+      End If --(pbCanDriftCorr = TRUE)  
 
-        Set ExtPerr = Cells[h + 2, Acol] --identifies the cell to be known as ExtPerr
-        ExtPerr.Name = "ExtPerr" & s --names it ExtPerr1 or ExtPerr2, based on DauParNum
-        ExtPerr = ExtPtSigma --assigns the double-precision value calculated by WtdAv
+      Set ExtPerr = Cells[h + 2, Acol] --identifies the cell to be known as ExtPerr
+      ExtPerr.Name = "ExtPerr" & s --names it ExtPerr1 or ExtPerr2, based on DauParNum
+      ExtPerr = ExtPtSigma --assigns the double-precision value calculated by WtdAv
         
-        If pbCanDriftCorr = TRUE
-          [out-of-scope stuff]
-        End If
+      If pbCanDriftCorr = TRUE
+        [out-of-scope stuff]
+      End If
         
-        If MSWD >= 100  
-          MSWD = Drnd(MSWD, 3)
-          --Drnd is a function (Isoplot3 - Pub)that takes a double-precision number 
-          --(first argument), and rounds it to a set number of significant figures  
-          --(the second argument). I don't understand the need for this If statement.
-        End If  
+      If MSWD >= 100  
+        MSWD = Drnd(MSWD, 3)
+        --Drnd is a function (Isoplot3 - Pub) that takes a double-precision number 
+        --(the first argument), and rounds it to a set number of significant figures  
+        --(the second argument). I don't understand the need for this If statement.
+      End If  
         
+      If pbCanDriftCorr = TRUE 
+          
+        [out-of-scope stuff]
+          
+      ElseIf Cells(h + 5, Acol).Value > 0 
+      --i.e. if there ARE some rejected spots,then show the rejected calib.-
+      --constant values with strikethrough, and colour them yellow:
+          
+        For i = 1 To Nrej
+          j = Adatrange[Rejected[i], 1].Row --selects the row
+            
+          Fonts j, Acol, , 3 + Acol, StrikeThrough=True
+          --applies StrikeThrough to four columns in that row, the leftmost of 
+          --which is the calibration-constant value column
+            
+          IntClr vbYellow, j, Acol, , 3 + Acol 
+          --applies interior colour yellow to the same range of cells
+        Next i          
+
+      End If
+  
+The next thing SQUID 2.50 does is define the cell-ranges which will contain the "Age(Ma)" data, the "Age(Ma)±1sigma" and the "Age(Ma)±2sigma". In all cases, these three columns are stored immediately to the right of their source calibration-constant value-uncertainty pairs, as defined below (recalling that rw1 and rwn are the first and last data-rows respectively on sheet StandardData):  
+  
+      AddName "Aadat" & s, TRUE, rw1, 1 + Aecol, rwn, 1 + Aecol
+      AddName "Aaerdat1_" & s, TRUE, rw1, 2 + Aecol, rwn, 2 + Aecol
+      AddName "Aaerdat2_" & s, TRUE, rw1, 3 + Aecol, rwn, 3 + Aecol
+  
+Next, assemble formulae for age-calculation, which naturally depend on the identity of the daughter-parent (i.e. 206Pb/238U or 208Pb/232Th), but also the identity of the index isotope (204-corr, 207-corr, etc.) under our "calculate everything" philosophy. So below, I have used 'X' as shorthand identifier for all 'permissible' index isotopes in a given permutation (recall the Cases outlined in the Introduction of Procedural Framework Part 3).  
+  
+      If (pbU = TRUE AND NumDauPar = 1) OR (pbTh = TRUE AND NumDauPar = 2)
+        --we are dealing specifically with a 206Pb/238U calib. constant:
+        
+        t1 = "=LN( 1 + ["X-corr206Pb/238Ucalibr.const"] / ("WtdMeanA" & s) * StdUPbRatio ) / Lambda"
+        
+        --Now fill column ["X-corr206Pb/238U Age(Ma)"]:  
+        For i = rw1 To rwn
+          PlaceFormulae t1, i, piaSAgeCol[DauParNum]  
+        Next i
+        
+        t4 = "EXP( Lambda * ["X-corr206Pb/238U Age(Ma)"] )"
+        
+        t5 = ["X-corr206Pb/238Ucalibr.const %err"] / 100 * ( t4 - 1 ) / Lambda / t4  
+
+       --Now fill columns ["X-corr206Pb/238U Age(Ma)±1sigma"] and 
+       --["X-corr206Pb/238U Age(Ma)±2sigma"]
+        For i = rw1 To rwn
+          PlaceFormulae t5, i, piaSAgeECol[DauParNum]  --±1sigma
+          PlaceFormulae "2 * t5", i, 1 + piaSAgeECol[DauParNum]  --±2sigma
+        Next i
+        
+      Else
+        --we are dealing specifically with a 208Pb/232Th calib. constant:  
+        t1 = "=LN( 1 + ["X-corr208Pb/232Thcalibr.const"] / ("WtdMeanA" & s) * StdThPbRatio ) / Lambda"
+        
+        --Now fill column ["X-corr208Pb/232Th Age(Ma)"]:  
+        For i = rw1 To rwn
+          PlaceFormulae t1, i, piaSAgeCol[DauParNum]  
+        Next i
+        
+        t4 = "EXP( Lambda * ["X-corr208Pb/232Th Age(Ma)"] )"
+        
+        t5 = ["X-corr208Pb/232Thcalibr.const %err"] / 100 * ( t4 - 1 ) / Lambda / t4  
+
+       --Now fill columns ["X-corr208Pb/232Th Age(Ma)±1sigma"] and 
+       --["X-corr208Pb/232Th Age(Ma)±2sigma"]
+        For i = rw1 To rwn
+          PlaceFormulae t5, i, piaSAgeECol[DauParNum]  --±1sigma
+          PlaceFormulae "2 * t5", i, 1 + piaSAgeECol[DauParNum]  --±2sigma
+        Next i
+        
+      End If
+          
