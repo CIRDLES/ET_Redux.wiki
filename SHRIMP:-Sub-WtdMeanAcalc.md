@@ -351,4 +351,42 @@ Next, assemble formulae for age-calculation, which naturally depend on the ident
         Next i
         
       End If
-          
+  
+The SQUID 2.50 code now embarks on a massive round of plotting and formatting, most of which seems irrelevant to the arithmetic. Buried inside it, however, is a call to the complex subroutine "ExtractGroup", which I will document separately and in detail, as it is also invoked when assessing populations of sample/unknown analyses. Its task is to find and extract the largest "statistically coherent" subgroup of analyses (i.e. with a weighted mean exceeding a specified probability-of-fit threshold), and this functionality is very useful to analysts trying to extract some sort of "rock age" from a high-n dataset complicated by lots of inherited zircon, Pb loss, etc.  
+      
+      If pbCanDriftCorr = TRUE
+      
+        [out-of-scope stuff]
+      
+      Else --i.e. pbCanDriftCorr = FALSE
+      
+        ExtractGroup TRUE, 0, UPbConst, FALSE, TRUE, 0, [NULL], DauParNum
+        --subroutine documented separately
+      
+      End If
+  
+Finally, I also found the code that manually over-rides a calculated external error that is "too small" (in the subjective opinion of the analyst) with a user-specified static minimum value. I have included some of the addressing code, because like everything else so far, this manipulation is theoretically applicable to every set of calibration-constant calculations:
+  
+      If pbCanDriftCorr = FALSE
+        
+        With Range("WtdMeanA" & s)
+          r = Range.Row
+          c = Range.Column
+        End With
+        
+      End If 
+      
+      Set extBox = frSr(r, c)
+      
+      With extBox
+        extBox.Name = "ExtPerrA" & s --note that extBox.Name is the identity
+        --of the external uncertainty that is actually propagated to 
+        --measurements of the unknowns
+        extBox.Formula = "=MAX( "User-specified minimum external 1sigma %err", ExtPerr )
+        --user-specified value is set in Preferences: GA uses 0.75% based on 
+        --long-term observations
+      End With
+      
+    Next DauParNum
+    
+    End Sub
