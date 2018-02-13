@@ -17,16 +17,31 @@ WtdMeanAcalc BadSbm(), Adrift(), AdriftErr()
 ***  
 ### Definition of variables  
 **Values of type Boolean**  
-Std   
+NoReject, NoUPbConstAutoReject, pbCanDriftCorr, pbU, pbTh, [Task]Switch.DirectAltPD   
   
 **Values of type Integer**  
-k, SpotRow  
+c,DauParNum, ErN, h, i, j, LargeErRegN, Npts, Nrej, NtotRej, NumDauPar, r, rw1, rwn  
+  
+**Values of type Double**  
+ExtPerr, ExtPtSigma, Lambda, MedianEr, MSWD, Nmadd, Prob, pscLm2, pscLm8, StdThPbRatio, StdUPbRatio, WtdMean, WtdMeanErr  
   
 **Values of type String**  
-t1, t2   
-    
+s, Ele, t1, t2, t4, t5   
+  
+**Vectors of type Integer**  
+LargeErRej, Rejected  
+  
+**Vectors of type Double**  
+Acol, Aecol, Arange, Aerange, ErrVals
+  
+**Arrays of type Double**  
+Adatrange       
+  
+**Arrays of type Variant/Mixed**  
+wW  
+  
 ***  
-The function commences with some setting up. NoUPbConstAutoReject is a user-defined Boolean that dictates whether SQUID 2.50 will be permitted to reject 'aberrant' calibration-constant values (according to its own conventions, and subject to its own rules) in order to calculate the 'best' weighted mean calibration-constant value. In practice, it is useful to allow SQUID 2.50 to identify and exclude its own rejections (i.e. user usually sets NoUPbConstAutoReject = FALSE), just to get an idea of which values it considers aberrant. Once the calculation is complete, the user has the authority to 'unreject' SQUID's outliers, and that option is frequently exercised. After all, the reference material is supposed to be isotopically homogeneous (as usually demonstrated by ID-TIMS data) and if the SHRIMP-derived population of calibration constants displays significant dispersion, then this is likely to be an instrumental effect which must be faithfully propagated to analyses of the unknowns. In some cases, rejections might be allowed to stand if there is independent evidence of (hopefully transient!) sub-optimal analytcial conditions, such as instability in the primary beam or secondary beam, or poor focus of the beam on the sample.  
+The function commences with some setting up. NoUPbConstAutoReject is a user-defined Boolean that dictates whether SQUID 2.50 will be permitted to reject 'aberrant' calibration-constant values (according to its own conventions, and subject to its own rules) in order to calculate the 'best' weighted mean calibration-constant value. In practice, it is useful to allow SQUID 2.50 to identify and exclude its own rejections (i.e. user usually sets NoUPbConstAutoReject = FALSE), just to get an idea of which values it considers aberrant. Once the calculation is complete, the user has the authority to 'unreject' SQUID's outliers, and that option is frequently exercised. After all, the reference material is supposed to be isotopically homogeneous (as usually demonstrated by ID-TIMS data) and if the SHRIMP-derived population of calibration constants displays significant dispersion, then this is likely to be an instrumental effect which must be faithfully propagated to analyses of the unknowns. In some cases, rejections might be allowed to stand if there is independent evidence of (hopefully transient!) sub-optimal analytical conditions, such as instability in the primary beam or secondary beam, or poor focus of the beam on the sample.  
   
 pbCanDriftCorr is another user-defined Boolean that (if set to TRUE) instructs SQUID 2.50 to evaluate the spot-by-spot measured values of the calibration constants in terms of when they were acquired (during the course of the analytical session, typically described as "secular drift"). In practice, this can be quite a useful thing to be able to do, but at this stage of SQUID 3.0 development, it should be considered out-of-scope, and a working value of pbCanDriftCorr = FALSE should be assumed.    
   
@@ -50,7 +65,7 @@ Now a long 'For' loop, which runs once for each calibration-constant mean that n
     For DauParNum = 1 to NumDauPar 
     
       Acol = piaSacol[DauParNum] --select appropriate column of calib. constant values  
-      Aecol = piaSaEcol[DauParNum] --select appropriate column of calib. constant uncertainties  
+      Aecol = piaSaEcol[DauParNum] --appropriate column of calib. constant uncertainties  
       
       s = fsS(DauParNum) --string representation of DauParNum, used for labelling purposes  
 
