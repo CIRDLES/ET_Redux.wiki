@@ -25,6 +25,6 @@
   - [__Sq2.50 Procedure Pt 4__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-4)  
     - [__Sub WtdMeanAcalc__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdMeanAcalc)  
     - [__Function fdNmad__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Function-fdNmad)  
-
+    - [__Sub ExtractGroup__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ExtractGroup)  
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
