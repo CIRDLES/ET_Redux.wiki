@@ -375,7 +375,7 @@ The SQUID 2.50 code now embarks on a massive round of plotting and formatting, m
       
       Else --i.e. pbCanDriftCorr = FALSE
       
-        ExtractGroup TRUE, 0, UPbConst, FALSE, TRUE, 0, [NULL], DauParNum
+        ExtractGroup TRUE, 0, UPbConst, FALSE, TRUE, 0, [NULL], DauParNum, [NULL]
         --subroutine documented separately
       
       End If
