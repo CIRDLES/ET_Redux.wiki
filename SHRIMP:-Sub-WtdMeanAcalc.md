@@ -223,7 +223,10 @@ In SQUID 2.50, the upshot of all this is that when after the subroutine WtdAv ha
           For i = 1 To Nrej
             For j = 1 To LargeErRegN
               
-              If LargeErRej[j] < Rejected[i]
+              --If LargeErRej[j] < Rejected[i] --Ludwig original, which is incorrect.
+              --The following line (Bodorkos 2018-02-25) is the correct replacement:
+              
+              If LargeErRej[j] < Rejected[i] OR LargeErRej[j] = Rejected[i]
                 Rejected[i] = 1 + Rejected[i]  
               End If
               
