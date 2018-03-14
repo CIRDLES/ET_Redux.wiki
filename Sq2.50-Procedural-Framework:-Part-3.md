@@ -230,8 +230,8 @@ Finally, for Sample analyses only, the 'secondary element' ppm value is calculat
         
         If pbStd = FALSE --i.e. sample analysis  
           Tot68_82_fromA plSpotOutputRw  
-          --Produces calculated 232Th/238U, total 206/238, and total  
-          --208/232 from calib. constants A(206/238) and A(208/232)  
+          --Produces total 206/238 and total 208/232 from  
+          --calibration constants A(206/238) and A(208/232)  
           --subroutine documented separately  
         End If  
           
