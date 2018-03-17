@@ -337,8 +337,9 @@ The incomplete Loop D proceeds as follows:
           
           Elseif piStdCorrType = 2 -- '208-corrected', can't use Pb/Th calibration here 
           
-            FinalTerm1 = (1 - ["204/206(fr. 208)"] * sComm84) * ["UncorrPb/Uconst"]  
-            --fills column ["8-corr206Pb/238Ucalibr.const"]  
+            FinalTerm1 = (1 - ["204/206(fr. 208)"] * sComm64) * ["UncorrPb/Uconst"]  
+            --fills column ["8-corr206Pb/238Ucalibr.const"]
+            --typo in original expression now corrected (2018-03-17)
               
           End If  
           
