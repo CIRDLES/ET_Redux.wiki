@@ -390,7 +390,8 @@ The incomplete Loop D proceeds as follows:
           --Eqns for Term1 and FinalTerm2 corrected 2017-12-31
           --Eqn for Term1 replaced with Term2, and FinalTerm2 RE-corrected 2018-03-19
          
-            Term2 = ( sComm64 * ["UncorrPb/Uconst"] * ["204/206(fr. 208)"] / ["8-corr206Pb/238Ucalibr.const"] )^2 
+            Term2 = ( sComm64 * ["UncorrPb/Uconst"] * ["204/206(fr. 208)"] 
+                      / ["8-corr206Pb/238Ucalibr.const"] )^2 
             Term3 = ( ["208/206"] * ["208/206 %err"] / 
               ( ["208/206"] - StdRad86fact * ["232Th/238U"] ) )^2  
             Term4 = 1 / ( ["208/206"] - StdRad86fact * ["232Th/238U"] ) +  
