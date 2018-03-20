@@ -67,15 +67,20 @@ The next step is to calculate all the applicable **radiogenic** 208Pb/206Pb valu
       FinalTerm1 = ( ["208/206"] / ["204/206"] - sComm84 ) / ( 1 / ["204/206"] - sComm64)
       
       --Second, assemble the expression for column ["4-corr208Pb*/206Pb* %err"]:
+      --Note that the following If now seems obsolete, because we are using the same 
+      --column-name ( ["4-corr208Pb*/206Pb*"] ) for 204Pb-corrected 208Pb/206Pb in both
+      --the StandardData and SampleData sheets (Ludwig did not do this):  
+
       If pbStd = TRUE  
-        
+        --Expressions for Term5 and FinalTerm2 corrected 2018-03-21:
         Term5 = ( (["208/206 %err"] / 100 * ["208/206"])^2 +
-          (StdRadPb86 * sComm64 - sComm84)^2 * (["204/206 %err"] / 100 * ["204/206"])^2 )  
-          / (1 - sComm64 * ["204/206"])  
-        FinalTerm2 = 100 * sqrt( Term5 ) / abs( StdRadPb86 )  
+          (["4-corr208Pb*/206Pb*"] * sComm64 - sComm84)^2 *  
+          (["204/206 %err"] / 100 * ["204/206"])^2 )  
+          / (1 - sComm64 * ["204/206"])^2  
+        FinalTerm2 = 100 * sqrt( Term5 ) / abs( ["4-corr208Pb*/206Pb*"] )  
         
-        --Now place the FinalTerm1 and 2 formulae for ["4-corr208Pb*/206Pb*"] and  
-        ["4-corr208Pb*/206Pb* %err"] respectively:
+        --Now place the FinalTerm1 formula for ["4-corr208Pb*/206Pb*"] and  
+        --and the FinalTerm2 formula for ["4-corr208Pb*/206Pb* %err"]:
         OutpCol = ["4-corr208Pb*/206Pb*"]
         PlaceFormulae FinalTerm1, Frw, OutpCol, Lrw 
         PlaceFormulae FinalTerm2, Frw, 1 + OutpCol, Lrw
@@ -83,8 +88,9 @@ The next step is to calculate all the applicable **radiogenic** 208Pb/206Pb valu
       Else  
         
         Term5 = ( (["208/206 %err"] / 100 * ["208/206"])^2 +
-          (["4-corr208Pb*/206Pb*"] * sComm64 - sComm84)^2 * (["204/206 %err"] / 100 * ["204/206"])^2 )  
-          / (1 - sComm64 * ["204/206"])  
+          (["4-corr208Pb*/206Pb*"] * sComm64 - sComm84)^2 * 
+          (["204/206 %err"] / 100 * ["204/206"])^2 )  
+          / (1 - sComm64 * ["204/206"])^2  
         FinalTerm2 = 100 * sqrt( Term5 ) / abs( ["4-corr208Pb*/206Pb*"] )  
         
         --Now place the FinalTerm1 and 2 formulae for ["4-corr208Pb*/206Pb*"] and  
