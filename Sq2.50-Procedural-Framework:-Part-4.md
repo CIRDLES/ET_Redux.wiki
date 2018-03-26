@@ -122,8 +122,9 @@ The next step is to calculate all the applicable **radiogenic** 208Pb/206Pb valu
       --Second, assemble the expression for column ["7-corr208Pb*/206Pb* %err"]:
       If pbStd = TRUE  
         --assemble 10 arguments for separate subroutine StdPb86radCor7per:
-        Term5 = ["208/206"],["208/206 %err"], ["207/206"],["207/206 %err"], StdRadPb86,
-          ["204/206 fr.207"], Std_76, sComm64, sComm74, sComm84  
+        --the following expression was corrected 2018-03-26:
+        Term5 = ["208/206"], ["208/206 %err"], ["207/206"], ["207/206 %err"], 
+          ["7-corr208Pb*/206Pb*"], ["204/206 fr.207"], Std_76, sComm64, sComm74, sComm84  
         FinalTerm2 = StdPb86radCor7per( Term5 )  
         --subroutine StdPb86radCor7per to be documented separately  
         
