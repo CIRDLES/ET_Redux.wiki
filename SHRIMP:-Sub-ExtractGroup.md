@@ -1,5 +1,7 @@
 ## SQUID 2.50 Sub: ExtractGroup
  
+**This documentation has been (temporarily) abandoned incomplete as of 2018-04-27, because it is not clear what effect (if any) these calculations can have on calibration constants. This subroutine and it's sub-subroutines will be revisited at the time it becomes necessary to deal with Grouping of Sample analyses**.  
+  
 This subroutine extracts a statistically coherent age group (i.e. one with probability of fit >= Mprob), and (in Excel-speak) constructs its range addresses, as well as placing the results on the active sheet. The SQUID 2.50 VBA code also constructs a weighted-average chart inset, but that aspect of its function is not documented here.  
 
 This procedure was probably written long ago; once again, it makes extensive use of Ranges in contexts where newer code-modules, executing similar operations, have explicitly defined and utilised double-precision arrays. VBA code dealing with arrays tends to be much more intelligible than that dealing with spreadsheet-ranges, but the latter is what we've got.  
@@ -198,6 +200,8 @@ How the code proceeds depends on what it is trying to do. If StdCalc = TRUE, the
     End If
   
 There follows a block of text aimed primarily at formatting (I think). Picking it up again at the point where a ±2sigma (absolute) error-column is inserted adjacent to (and to the right of) the ±1sigma (absolute) error column:  
+  
+**Code documentation temporarily abandoned at this point 2018-04-27**  
   
     If StdCalc = TRUE
       
