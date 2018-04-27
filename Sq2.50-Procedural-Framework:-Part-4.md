@@ -174,7 +174,7 @@ The next step is to calculate some column-means, firstly a weighted mean of the 
         --(subroutine documented separately)  
         WtdMeanAcalc BadSbm(), Adrift(), AdriftErr()  
         
-        --Then calculate and place robust means of 204-overcount columns:  
+        --Then calculate and place robust means of 204-overcount columns for Standard:  
         --(subroutine documented separately)  
         OverCtMeans plaLastDatRw[-pbStd]  
         
