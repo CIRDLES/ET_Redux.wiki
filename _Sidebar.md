@@ -26,5 +26,6 @@
     - [__Sub WtdMeanAcalc__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-WtdMeanAcalc)  
     - [__Function fdNmad__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Function-fdNmad)  
     - [__Sub ExtractGroup__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ExtractGroup)  
+    - [__Sub OverCtMeans__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-OverCtMeans)  
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
