@@ -203,7 +203,7 @@ The next step is to calculate some column-means, firstly a weighted mean of the 
       End If  
       
       --Since piaSpotCt[-pbStd] > 1, attend to StandardData SBM display:  
-      
+      --2018-06-12: THIS SECTION SKIPPED; GRAPHICAL OUTPUT ONLY, ATTEND TO IT LATER
       If (pbSbmNorm = TRUE) AND (BadSBM[-pbStd] < piaSpotCt[-pbStd] * Task.Npeaks / 2)  
       
         SBMdata SbmOffs(), SbmPk(), SbmOffsErr(), pdaSbmDeltaPcnt(), CanChart
@@ -218,4 +218,6 @@ The next step is to calculate some column-means, firstly a weighted mean of the 
         
       End If --(pbSbmNorm = TRUE, etc.)
       
-    End if --pbStd = TRUE as per beginning of this Part 4.
+    End if --pbStd = TRUE as per beginning of this Part 4.  
+  
+The code then proceeds to the final stretch of the incomplete Loop A that commenced at the beginning of Part 1. That code is documented in Part 5.
