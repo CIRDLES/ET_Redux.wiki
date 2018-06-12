@@ -1,0 +1,1 @@
+The final phase of Loop A "cleans up" the 232Th/238U calculations in the Perm2 and Perm4 cases (i.e. where piNumDauPar = 2): the subroutine ThUfromA1A2 can now be executed properly, because WtdMeanA1 and WtdMeanA2 now both exist.
