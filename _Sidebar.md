@@ -27,5 +27,7 @@
     - [__Function fdNmad__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Function-fdNmad)  
     - [__Sub ExtractGroup__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ExtractGroup)  
     - [__Sub OverCtMeans__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-OverCtMeans)  
+  - [__Sq2.50 Procedure Pt 5__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-5)  
+    - [__Sub SQUIDClean__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SQUIDClean)  
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
