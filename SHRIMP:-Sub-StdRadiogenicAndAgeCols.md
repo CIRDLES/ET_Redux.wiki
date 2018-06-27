@@ -1,20 +1,19 @@
 ## SQUID 2.50 Sub: StdRadiogenicAndAgeCols
  
-This subroutine (which is solely **for the Standard**) does a bit more than the name implies. Firstly it places, row-by-row, formulae to calculate the 204-corrected 207Pb/206Pb **ratio** and its 1sigma percentage uncertainty, as well as invoking (row-by-row) the relevant LudwigLibrary functions to calculate the associated 204-corrected 207Pb/206Pb **date** and its 1sigma absolute uncertainty.  
-
-Secondly, it identifies which columns can usefully have robust means calculated, performs those calculations (using LudwigLibrary function TukeysBiweight, with tuning 9) and places the output of the expression as a 3 x 1 array beneath the relevant column. The SQUID 2.50 subroutine requires the index number of the last row of analytical data as an input, so it can determine in which rows the "summary" results should be placed so that the calculated biweights appear directly beneath the input data.  
+This subroutine (which is solely **for the Standard**) places, row-by-row, formulae to calculate radiogenic (i.e. corrected for common Pb) ratios for Pb/Pb, Pb/U and Pb/Th in the StandardData sheet.  
 
 
 ### Usage  
   
-OverCtMeans plaLastDatRw  
+StdRadiogenicAndAgeCols plaFirstDatRw, plaLastDatRw  
  
   
 ### Mandatory variable  
+**plaFirstDatRw**: Integer index number of the first row containing spot-by-spot data (for the Standard).  
 **plaLastDatRw**: Integer index number of the last row containing spot-by-spot data (for the Standard).  
 
 ***  
-### Definition of variables  
+### Definition of variables NEEDS UPDATING  
 **Values of type Boolean**  
 ShowOverCtCols   
   
