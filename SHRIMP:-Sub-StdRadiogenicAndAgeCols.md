@@ -24,11 +24,87 @@ c, k, kk, plaFirstDatRw
 t0, t1, t2, t3, t4, t5   
   
 ***  
-The subroutine starts by calculating the 204Pb-corrected 207Pb/206Pb, its uncertainty, and the associated date and uncertainty.  
+The subroutine starts by setting an address for "SA", which essentially specifies in which column the row-by-row ["206Pb/238U calibr. const."] values will be found. Note that for Perm1, Perm2, and Perm4, this works exactly as would be expected, as a ["206Pb/238U calibr. const."] value is calculated in each of these scenarios. However, Perm3 does not include a direct calculation of ["206Pb/238U calibr. const."], so this code incorporates an (isotopic) "kluge" where 206Pb*/238U is approximated essentially by assuming that it is concordant with 208Pb*/232Th.
+
+Note also that all of this SQUID 2.50 code is predicated on the calculation of **no more than one of each** calibration constant (206Pb*/238U and/or 208Pb*/232Th), because in SQUID 2.50, the index isotope has already been uniquely specified by the user. This means that in due course, some of this code will require additional generalisation, with particular respect to Perm1 and catering for the possibility of 208-corrected data. The following documents the SQUID 2.50 code as written, but also points out gaps to be addressed later:   
    
-    If piaAgePb76_4Col[1] > 0 --i.e. if column ["4-corr207Pb/206Pb"] exists on StandardData: 
+    If (pbTh = TRUE) and piNumDauPar = 2 --i.e. Perm4
       
-      t0 = "=( ["207/206"] / ["204/206"] - sComm_74 ) / ( 1 / ["204/206"] - sComm_64 )"  
+      SA = " sA(2) " 
+      WtdMnA = " WtdMeanA2 "
+      sae = " sAe(2) "
+      --because 206/238 is the "secondary" calibr. const. in Perm4
+      
+    Else --Perm1, Perm2, Perm3
+      
+      SA = " sA(1) " 
+      WtdMnA = " WtdMeanA1 "
+      sae = " sAe(1) "
+      --because 206/238 is the "primary" calibr. const. in Perm1 and Perm2, and 
+      --because for Perm3, 206/238 is being "kluged" using 208/232, which is the 
+      --"primary" calibr. const. in Perm3 
+    
+    End If  
+    
+    f = plaFirstDatRw
+    L = plaLastDatRw  
+      
+    If piStdPb7U5_4col > 0 --i.e. if column 204corr 207Pb*/235U exists on StandardData
+
+      If (pi204PkOrder > 0) AND (pi207PkOrder > 0) AND (pbHasU = TRUE)  
+      --i.e. if mass stations 204Pb AND 207Pb AND at least one U-bearing mass-station
+      --(e.g. 238U, 254UO, 270UO2) have ALL been measured, then firstly define the headers:
+        
+        CFs plHdrRw, piStdPb7U5_4col, "207*|/235", -1 --header for 204corr 207Pb*/235U
+        CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204corr 207Pb*/235U %err
+        CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header for 204corr 206Pb*/238U
+        CFs plHdrRw, piStdPb6U8_4eCol, "%err", -1 --header for 204corr 206Pb*/238U %err
+        CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header for 204corr error correl.
+        
+        --Secondly, define (as strings) the cell addresses of the starting-points for
+        --placement of expressions:
+        
+        Rad75 = fsCellAddr(f, piStdPb7U5_4col) --first-row address of 204corr 207Pb*/235U
+        Rad75e = fsCellAddr(f, piStdPb7U5_4eCol) --first-row address of 204corr 207Pb*/235U %err
+        Rad68 = fsCellAddr(f, piStdPb6U8_4col) --first-row address of 204corr 206Pb*/238U
+        Rad68e = fsCellAddr(f, piStdPb6U8_4eCol) --first-row address of 204corr 206Pb*/238U %err
+        
+      End If
+      
+    End If
+  
+    If piStdPb6U8_4col > 0 --i.e. if column 204corr 206Pb*/238U exists on StandardData
+      
+      If (pbTh = TRUE) AND (piNumDauPar = 1) --i.e. Perm3
+        
+        q = "StdThPbRatio"
+      
+      Else --i.e. Perm1, Perm2, Perm4
+        
+        q = "StdUPbRatio"
+       
+      End If
+      
+      s = "=" & SA & "/" & WtdMnA & "*" & q      ' 206*/238
+      p = "=1/" & Rad68        ' 238/206*
+  PlaceFormulae s, f, piStdPb6U8_4col, L
+  
+  ' The following line places formula for ["206*/238 %err"], but contains a bug!
+  
+  ' PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L ' Ludwig original
+  PlaceFormulae "= sAe(j) ", f, 1 + piStdPb6U8_4col, L 'Bodorkos 2018-07-02 NO, REVISIT VBA
+  
+  ' When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated directly
+  ' as secondary ratio), corresponding to Perm4, Ludwig's original specifies ["206*/238"]
+  ' correctly, but incorrectly equates ["206*/238 %err"] with the %err of the 208/232 calibr.
+  ' const. This is obviously incorrect: instead, ["206*/238 %err"] should be equated with the
+  ' %err of the 206/238 calibr. const. Easily fixed using the value of j calculated near the
+  ' beginning of subroutine StdRadiogenicAndAgeCols.
+  
+End If
+
+
+t0 = "=( ["207/206"] / ["204/206"] - sComm_74 ) / ( 1 / ["204/206"] - sComm_64 )"  
       
       --Then place this formula in column ["4-corr207Pb/206Pb"] on StandardData:
       PlaceFormulae t0, plaFirstDatRw, piStdPb76_4Col, plaLastDatRw
