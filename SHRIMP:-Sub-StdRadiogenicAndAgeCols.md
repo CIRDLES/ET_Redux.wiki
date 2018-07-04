@@ -24,9 +24,11 @@ c, k, kk, plaFirstDatRw
 t0, t1, t2, t3, t4, t5   
   
 ***  
-The subroutine starts by setting an address for "SA", which essentially specifies in which column the row-by-row ["206Pb/238U calibr. const."] values will be found. Note that for Perm1, Perm2, and Perm4, this works exactly as would be expected, as a ["206Pb/238U calibr. const."] value is calculated in each of these scenarios. However, Perm3 does not include a direct calculation of ["206Pb/238U calibr. const."], so this code incorporates an (isotopic) "kluge" where 206Pb*/238U is approximated essentially by assuming that it is concordant with 208Pb*/232Th.
+The subroutine starts by determining the address of the column in which the row-by-row ["206Pb/238U calibr. const."] values will be found. In truth, this column occurs as the **primary** calibration constant for both Perm1 and Perm2, and as the **secondary** calibration constant in Perm4. However, Perm3 does not include a direct calculation of ["206Pb/238U calibr. const."], so this code incorporates an (isotopic) "kluge" where 208Pb*/232Th is substituted for 206Pb*/238U. It is important to note that this does not make sense in terms of portraying the data (e.g. on a Concordia diagram), but at the same time, it is clear that Ludwig did this Perm3-specific substitution deliberately, as will become clear from the following code.  
 
-Note also that all of this SQUID 2.50 code is predicated on the calculation of **no more than one of each** calibration constant (206Pb*/238U and/or 208Pb*/232Th), because in SQUID 2.50, the index isotope has already been uniquely specified by the user. This means that in due course, some of this code will require additional generalisation, with particular respect to Perm1 and catering for the possibility of 208-corrected data. The following documents the SQUID 2.50 code as written, but also points out gaps to be addressed later:   
+Note also that all of this SQUID 2.50 code is predicated on the calculation of **no more than one of each** calibration constant (206Pb*/238U and/or 208Pb*/232Th), because in SQUID 2.50, the index isotope has already been uniquely specified by the user. This means that in due course, some of this code will require additional generalisation, with particular respect to Perm1 and catering for the possibility of 208-corrected data. The following documents the SQUID 2.50 code as written, but also points out gaps to be addressed later.  
+     
+The following "If" incorporates bug-fixes required in the SQUID 2.50 code (and implemented by me there, dated 2018-07-02). Ludwig realised that "SA" (which is the column of ["206Pb/238U calibr. const."] values) would be located in a different column for Perm4 than is the case for Perms1-3, as described above. However, he appears not to have realised that "WtdMnA" (i.e. the **value** of the weighted mean of ["206Pb/238U calibr. const."]) and "sae" (i.e. the location of ["206Pb/238U calibr. const. %err"] both **also** required analogous Perm4-specific addressing. Instead, the Perm1-3 addresses were used universally for WtdMnA and sae, with nonsensical results in Perm4.
    
     If (pbTh = TRUE) and piNumDauPar = 2 --i.e. Perm4
       
@@ -49,6 +51,8 @@ Note also that all of this SQUID 2.50 code is predicated on the calculation of *
     f = plaFirstDatRw
     L = plaLastDatRw  
       
+Note that the following headers are not always an accurate representation of the data within the column. It is **true** that "207*/235" = ["4corr-207Pb*/235U"] always, but the same is not always true for "206*/238". In fact, for Perm1, Perm2, and Perm4, "206*/238" = ["Xcorr-206Pb*/238U"], where X denotes the (user-specified) index isotope for common-Pb correction (i.e. one of 4, 7, or (in the case of Perm1 only) 8). In the case of Perm3, "206*/238" = ["Xcorr-208Pb*/232Th"], where X denotes the (user-specified) index isotope for common-Pb correction (i.e. 4 or 7). This is definitely odd, but it seems clear in the code that it is deliberate...  
+   
     If piStdPb7U5_4col > 0 --i.e. if column 204corr 207Pb*/235U exists on StandardData
 
       If (pi204PkOrder > 0) AND (pi207PkOrder > 0) AND (pbHasU = TRUE)  
@@ -57,8 +61,8 @@ Note also that all of this SQUID 2.50 code is predicated on the calculation of *
         
         CFs plHdrRw, piStdPb7U5_4col, "207*|/235", -1 --header for 204corr 207Pb*/235U
         CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204corr 207Pb*/235U %err
-        CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header for 204corr 206Pb*/238U
-        CFs plHdrRw, piStdPb6U8_4eCol, "%err", -1 --header for 204corr 206Pb*/238U %err
+        CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header 204corr 206Pb*/238U, but see above
+        CFs plHdrRw, piStdPb6U8_4eCol, "%err", -1 --header 204corr 206Pb*/238U %err but see above
         CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header for 204corr error correl.
         
         --Secondly, define (as strings) the cell addresses of the starting-points for
@@ -85,151 +89,74 @@ Note also that all of this SQUID 2.50 code is predicated on the calculation of *
        
       End If
       
-      s = "=" & SA & "/" & WtdMnA & "*" & q      ' 206*/238
-      p = "=1/" & Rad68        ' 238/206*
-  PlaceFormulae s, f, piStdPb6U8_4col, L
+      s = "=" & SA & "/" & WtdMnA & "*" & q    
+      --so-called ["4corr-206Pb*/238U"], with Ludwig bugs repaired
+      
+      p = "=1/" & Rad68  --238/206*, but appears to be unused?
+      
+      --Now place the expression for so-called ["4corr-206Pb*/238U"]:
+      PlaceFormulae s, f, piStdPb6U8_4col, L
   
-  ' The following line places formula for ["206*/238 %err"], but contains a bug!
+      --The following line places the expression for so-called ["4corr-206*/238 %err"], 
+      --but Ludwig's code contains a bug!
   
-  ' PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L ' Ludwig original
-  PlaceFormulae "= sAe(j) ", f, 1 + piStdPb6U8_4col, L 'Bodorkos 2018-07-02 NO, REVISIT VBA
-  
-  ' When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated directly
-  ' as secondary ratio), corresponding to Perm4, Ludwig's original specifies ["206*/238"]
-  ' correctly, but incorrectly equates ["206*/238 %err"] with the %err of the 208/232 calibr.
-  ' const. This is obviously incorrect: instead, ["206*/238 %err"] should be equated with the
-  ' %err of the 206/238 calibr. const. Easily fixed using the value of j calculated near the
-  ' beginning of subroutine StdRadiogenicAndAgeCols.
-  
-End If
+      --PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L --Ludwig original
 
+      s = "=" & sae --Bodorkos 2018-07-02 addition
+      PlaceFormulae s, f, 1 + piStdPb6U8_4col, L --Bodorkos 2018-07-02 revision
 
-t0 = "=( ["207/206"] / ["204/206"] - sComm_74 ) / ( 1 / ["204/206"] - sComm_64 )"  
-      
-      --Then place this formula in column ["4-corr207Pb/206Pb"] on StandardData:
-      PlaceFormulae t0, plaFirstDatRw, piStdPb76_4Col, plaLastDatRw
-      
-      --Now calculate the associated %err:
-      t1 = "( ( ["207/206"] * ["207/206%err"] )^2 + 
-           ( ["204/206"] * ( ["4-corr207Pb/206Pb"] * sComm_64 - sComm_74) * ["204/206%err"] )^2 )"
-      t2 = "( ["207/206"] - ["204/206"] * sComm_74 )^2"
-      t3 = "=sqrt( t1 / t2 )"
-      
-      --Then place this formula in column ["4-corr207Pb/206Pb%err"] on StandardData:
-      PlaceFormulae t3, plaFirstDatRw, piStdPb76_4eCol, plaLastDatRw
-      
-      --Now invoke LudwigLibrary functions to calculate associated age and error:  
-      t4 = "=AgePb76( ["4-corr207Pb/206Pb"] )"
-      
-      --Then place this formula in column ["4-corr207Pb/206Pbage"] on StandardData:
-      PlaceFormulae t4, plaFirstDatRw, piaAgePb76_4Col, plaLastDatRw
-    
-      --Convert ["4-corr207Pb/206Pb%err"] to absolute, to calculate age error:
-      t5 = "=AgeErPb76( ["4-corr207Pb/206Pb"] , ["4-corr207Pb/206Pb"] * ["4-corr207Pb/206Pb%err"] / 100 )"
-      
-      --Then place this formula in column ["4-corr207Pb/206Pbage±1sigma"] on StandardData:
-      PlaceFormulae t5, plaFirstDatRw, piaAgePb76_4eCol, plaLastDatRw
   
+      --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated directly
+      --as secondary ratio), corresponding to Perm4, Ludwig's original incorrectly equates 
+      --["206*/238 %err"] with the %err of the 208/232 calibr. const. This is obviously incorrect:
+      --instead, ["206*/238 %err"] should be equated with the %err of the 206/238 calibr. const. 
+      --Easily fixed by properly defining "sae" near start of sub StdRadiogenicAndAgeCols.
+      
     End If
 
-The second part of the subroutine calculates the various biweight means, for the range of columns for which they are relevant. In practice, the "entry" Boolean is always TRUE, because Ludwig set the nominally user-defined Boolean ShowOverCtCols to TRUE, and then removed the relevant check-box from the user form! Note that a possibly unintended consequence of "locking in" this Boolean is that it formally requires **all* SQUID 2.50 U-Pb Geochronology Tasks to include 204Pb in the list of mass-stations.  
-  
-__(There will come a time when it is necessary for us to formally assess the absolute minimum mass-stations in order to perform U-Pb (or Th-Pb) geochronology in SQUID 3.0. My feeling is that the absolute minimum lists are as follows:  
-  
-* 206Pb/238U: 206Pb, 238U (or a proxy thereof), and ONE OF (204Pb or 207Pb)  
-* 208Pb/232Th: 208Pb, 232Th (or a proxy thereof), and ONE OF (204Pb or 207Pb)  
-  
-At present, SQUID 2.50 enforces "BOTH OF". Certainly the "alternate" daughter-isotope (i.e. 208Pb for U-Pb, 206Pb for Th-Pb) should be optional, and probably Background should be optional too (even though including 204Pb in a run-table without including Background would be terrible practice. Something to revisit later, and the stakes are relatively low: it doesn't really matter exactly what the 'bare bones' list of mass-stations is, as long as we warn SQUID 3.0 users up-front... it would be an improvement on SQUID 2.50!)__  
+    If piStdPb7U5_4col > 0 --i.e. if column 204corr 207Pb*/235U exists on StandardData
 
-The subroutine proceeds:  
-
-    If ShowOverCtCols = TRUE OR piaAgePb76_4Col[1] > 0 --i.e. if StandardData contains ["4-corr207Pb/206Pbage"]  
-    
-      If piaOverCts4Col[7] > 0 Or piaOverCts4Col[8] > 0 Or piaAgePb76_4Col[1] > 0  
-      --i.e. if ANY of the columns ["204overcts/sec(fr. 207)"], ["204overcts/sec(fr. 208)"],  
-      --["4-corr207Pb/206Pbage"] exist on the StandardData sheet, then define the extent of calculations  
-      --to be performed:  
+      --Place the expression for ["4corr-207Pb*/235U"]:
+      t = " = ["4corr-207Pb*/206Pb*] * ["4corr-206Pb*/238U"] * [Present 238U/235U] "
+      --where SQUID 2.50 specifies [Present 238U/235U] = 137.88.  
+      PlaceFormulae t, f, piStdPb7U5_4col, L
       
-        If ShowOverCtCols = TRUE  
-          kk = 1
-        Else  
-          kk = 5  
-        End If
-
-        For k = kk To 5
-    
-          Select Case k --all column-indices refer to StandardData sheet:
-            Case 1: c = piaOverCts4Col[7] --index for ["204overcts/sec(fr. 207)"]
-            Case 2: c = piaOverCts4Col[8] --index for ["204overcts/sec(fr. 208)"]
-            Case 3: c = piacorrAdeltCol[7] --index for ["7-corr206Pb/238Uconst.delta%"]
-            Case 4: c = piacorrAdeltCol[8] --index for ["8-corr206Pb/238Uconst.delta%"]
-            Case 5: c = piaAgePb76_4Col[1] --index for ["4-corr207Pb/206Pbage"]
-          End Select
+      --Place the expression for ["4corr-207Pb*/235U %err"]:
+      q = " =sqrt( ["4corr-206Pb*/238U %err"]^2 + ["4corr-207Pb*/206Pb* %err]^2 ) "
+      PlaceFormulae q, f, piStdPb7U5_4eCol, L
       
-          If c > 0  
+      --Place the expression for ["4corr-errcorr"]:
+      q = " = ["4corr-206Pb*/238U %err"] / ["4corr-207Pb*/235U %err"] "
+      PlaceFormulae q, f, 2 + piStdPb6U8_4col, L  
+      --Note that "2 + piStdPb6U8_4col" corresponds to the "err corr" column.
+
+    End If
+  
+Now all that is left in this subroutine is to perform a row-by-row assessment of the radiogenic ratios, to assess their usefulness for plotting on a Wetherill concordia diagram. Data-rows that have returned errors, or nonsensical numerical values, are marked for exclusion via application of Strikethrough font:
+  
+    If (piStdPb7U5_4col > 0) AND (piStdPb6U8_4col > 0) 
+    --i.e. if columns 204corr 207Pb*/235U and 204corr 206Pb*/238U both
+    --exist on StandardData:
+    
+      For i = f To L  --row-by-row assessment of recently calculated data
+      ---with respect to its fitness for use on a Concordia diagram 
+        Set rw1 = Cells(i, piStdPb7U5_4col) --i.e. 207*/235 value
+        Set rw2 = Cells(i, piStdPb6U8_4col) --i.e. so-called 206*/238 value
+        Set r4 = Cells(i, 2 + piStdPb6U8_4col) --i.e. err corr value
+        
+        --frSr defines 5-column range in row i:
+        With frSr(i, piStdPb7U5_4col, , 2 + piStdPb6U8_4col)
+    
+          If (IsError(rw1) = TRUE) OR (IsError(rw2) = TRUE) OR 
+          (rw1 < 1e-5) OR (rw2 < 1e-4) OR (r4 >= 1) OR (r4 <= 0)
           
-            --Define Range bw as 3 x 1, with the first row immediately following analytical data:
-            Set bw = frSr(1 + plaLastDatRw, c, 3 + plaLastDatRw) --sets Range bw = 3 rows by 1 col  
-
-            --Invoke LudwigLibrary function Biweight (tuning 9) on the data in the column above bw.
-            --Note that for k = 3 or 4, the values in this range have not yet been calculated!
-            bw.FormulaArray = "=Biweight(" & frSr(plaFirstDatRw, c, plaLastDatRw).Address & ",9)"
-        
-            --Finally, add Names (and explanatory Notes) to result-cells. These are relevant because  
-            --the Names can be used in Task-expressions, and the Notes matter because the columns are  
-            --quite abstract concepts for non-SHRIMP geochronologists (as well as SHRIMP beginners):  
-        
-            --Note that I have recast the following If to make it longer but more transparent:
-
-            If k = 1  
-              t1 = "StandardData!Pb204OverCts7corr"
-              AddName t1, TRUE, 1 + plaLastDatRw, c --Name for the Biweight Value element
-              t2 = "StandardData!Pb204OverCts7corrEr"
-              AddName t2, TRUE, 3 + plaLastDatRw, c --Name for the Biweight 95% conf. element
-              t3 = "Robust avg 204 overcts assuming 206Pb/238U-207Pb/235U age concordance"
-            ElseIf k = 2  
-              t1 = "StandardData!Pb204OverCts8corr"
-              AddName t1, TRUE, 1 + plaLastDatRw, c --Name for the Biweight Value element
-              t2 = "StandardData!Pb204OverCts8corrEr"
-              AddName t2, TRUE, 3 + plaLastDatRw, c --Name for the Biweight 95% conf. element
-              t3 = "Robust avg 204 overcts assuming 206Pb/238U-208Pb/232Th age concordance"
-            ElseIf k = 3  
-              t1 = "OverCtsDeltaP7corr"
-              AddName t1, TRUE, 1 + plaLastDatRw, c --Name for the Biweight Value element
-              t2 = "OverCtsDeltaP7corrEr"
-              AddName t2, TRUE, 3 + plaLastDatRw, c --Name for the Biweight 95% conf. element
-              t3 = "Robust avg of diff. between 207-corr. and 204-corr. calibr. const."
-            ElseIf k = 4  
-              t1 = "OverCtsDeltaP8corr"
-              AddName t1, TRUE, 1 + plaLastDatRw, c --Name for the Biweight Value element
-              t2 = "OverCtsDeltaP8corrEr"
-              AddName t2, TRUE, 3 + plaLastDatRw, c --Name for the Biweight 95% conf. element
-              t3 = "Robust avg of diff. between 208-corr. and 204-corr. calibr. const."
-            Else --interestingly, SQUID 2.50 does not assign Names (t1, t2) to the Biweight 
-              --elements calculated for the ["4-corr207Pb/206Pbage"] column. Probably an oversight!
-              t3 = "Robust average of 204-corrected 207/206 age"
-            End If --k = 1 to 5
-              
-            --Now VBA function "Note" to add text t3 as Comment on the Biweight Value element:
-            Note 1 + plaLastDatRw, c, t3  
-        
-            --Corresponding Comment on the Biweight 95% conf. element is context-sensitive:  
-            If k = 3 OR k = 4
-              t3 = "95%-conf. error in above difference"
-            Else  
-              t3 = "95%-conf. error in above"
-            End If
-        
-            Note 3 + plaLastDatRw, c, t3  
+            Font.Strikethrough = TRUE
           
-          End If --c > 0
-        
-        Next k
+          End If
       
-      End If --piaOverCts4Col[7] > 0 Or piaOverCts4Col[8] > 0 Or piaAgePb76_4Col[1] > 0
-  
-      ClearObj bw 
+        End With
+      Next i
+        
+    End If
     
-    End If --ShowOverCtCols = TRUE OR piaAgePb76_4Col[1] > 0
-
     End Sub
