@@ -59,11 +59,13 @@ Note that the following headers are not always an accurate representation of the
       --i.e. if mass stations 204Pb AND 207Pb AND at least one U-bearing mass-station
       --(e.g. 238U, 254UO, 270UO2) have ALL been measured, then define the headers:
         
-        CFs plHdrRw, piStdPb7U5_4col, "207*|/235", -1 --header for 204c 207Pb*/235U
-        CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204c 207Pb*/235U %err
-        CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header 204c 206Pb*/238U, but see above
-        CFs plHdrRw, piStdPb6U8_4eCol, "%err", -1 --header 204corr 206Pb*/238U %err but see above
-        CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header 204c err corr but see above
+        CFs plHdrRw, piStdPb7U5_4col, "207*|/235", -1 --header for 204corr 207Pb*/235U
+        CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204corr 207Pb*/235U %err 
+        
+        --The following are so-called 204corr 206*/238 (and err corr) but see above!
+        CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header for 204corr 206Pb*/238U
+        CFs plHdrRw, piStdPb6U8_4eCol, "%err", -1 --header 204corr 206Pb*/238U %err
+        CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header 204corr err correl.
         
       End If
       
@@ -98,11 +100,12 @@ Note that the following headers are not always an accurate representation of the
       PlaceFormulae s, f, 1 + piStdPb6U8_4col, L --Bodorkos 2018-07-02 revision
 
   
-      --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated directly
-      --as secondary ratio), corresponding to Perm4, Ludwig's original incorrectly equates 
-      --["206*/238 %err"] with the %err of the 208/232 calibr. const. This is obviously incorrect:
-      --instead, ["206*/238 %err"] should be equated with the %err of the 206/238 calibr. const. 
-      --Easily fixed by properly defining "sae" near start of sub StdRadiogenicCols.
+      --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated 
+      --directly as secondary ratio), corresponding to Perm4, Ludwig's original incorrectly
+      -- equates ["206*/238 %err"] with the %err of the 208/232 calibr. const. This is 
+      --obviously wrong: instead, ["206*/238 %err"] should be equated with the %err of the 
+      --206/238 calibr. const. Easily fixed via Perm-dependent definition of "sae" near the
+      --start of sub StdRadiogenicCols.
       
     End If
 
