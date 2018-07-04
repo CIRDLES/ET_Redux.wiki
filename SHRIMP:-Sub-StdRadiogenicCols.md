@@ -1,11 +1,11 @@
-## SQUID 2.50 Sub: StdRadiogenicAndAgeCols
+## SQUID 2.50 Sub: StdRadiogenicCols
  
-This subroutine (which is solely **for the Standard**) places, row-by-row, formulae to calculate radiogenic (i.e. corrected for common Pb) ratios for Pb/Pb, Pb/U and Pb/Th in the StandardData sheet.  
+This subroutine (which is solely **for the Standard**) places, row-by-row, formulae to calculate radiogenic (i.e. corrected for common Pb) ratios for Pb/U (and Pb/Th, as a proxy) in the StandardData sheet.  
 
 
 ### Usage  
   
-StdRadiogenicAndAgeCols plaFirstDatRw, plaLastDatRw  
+StdRadiogenicCols plaFirstDatRw, plaLastDatRw  
  
   
 ### Mandatory variable  
@@ -57,21 +57,13 @@ Note that the following headers are not always an accurate representation of the
 
       If (pi204PkOrder > 0) AND (pi207PkOrder > 0) AND (pbHasU = TRUE)  
       --i.e. if mass stations 204Pb AND 207Pb AND at least one U-bearing mass-station
-      --(e.g. 238U, 254UO, 270UO2) have ALL been measured, then firstly define the headers:
+      --(e.g. 238U, 254UO, 270UO2) have ALL been measured, then define the headers:
         
-        CFs plHdrRw, piStdPb7U5_4col, "207*|/235", -1 --header for 204corr 207Pb*/235U
-        CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204corr 207Pb*/235U %err
-        CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header 204corr 206Pb*/238U, but see above
+        CFs plHdrRw, piStdPb7U5_4col, "207*|/235", -1 --header for 204c 207Pb*/235U
+        CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204c 207Pb*/235U %err
+        CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header 204c 206Pb*/238U, but see above
         CFs plHdrRw, piStdPb6U8_4eCol, "%err", -1 --header 204corr 206Pb*/238U %err but see above
-        CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header for 204corr error correl.
-        
-        --Secondly, define (as strings) the cell addresses of the starting-points for
-        --placement of expressions:
-        
-        Rad75 = fsCellAddr(f, piStdPb7U5_4col) --first-row address of 204corr 207Pb*/235U
-        Rad75e = fsCellAddr(f, piStdPb7U5_4eCol) --first-row address of 204corr 207Pb*/235U %err
-        Rad68 = fsCellAddr(f, piStdPb6U8_4col) --first-row address of 204corr 206Pb*/238U
-        Rad68e = fsCellAddr(f, piStdPb6U8_4eCol) --first-row address of 204corr 206Pb*/238U %err
+        CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header 204c err corr but see above
         
       End If
       
@@ -110,7 +102,7 @@ Note that the following headers are not always an accurate representation of the
       --as secondary ratio), corresponding to Perm4, Ludwig's original incorrectly equates 
       --["206*/238 %err"] with the %err of the 208/232 calibr. const. This is obviously incorrect:
       --instead, ["206*/238 %err"] should be equated with the %err of the 206/238 calibr. const. 
-      --Easily fixed by properly defining "sae" near start of sub StdRadiogenicAndAgeCols.
+      --Easily fixed by properly defining "sae" near start of sub StdRadiogenicCols.
       
     End If
 
@@ -160,3 +152,7 @@ Now all that is left in this subroutine is to perform a row-by-row assessment of
     End If
     
     End Sub
+  
+Note that this subroutine makes no attempt to calculate 208corr 207Pb*/235U (as could be legitimately required by Perm1 where index isotope = 208Pb, nor (by analogy) 208corr 207Pb*/206Pb*. Similarly, for the radiogenic daughter-parent pair, the focus is exclusively on 206Pb*/238U, whereas in Perm2 and Perm4, there ought to be an analogous calculation for 208Pb*/232Th (it's possible that this is done later, but there isn't much code left!). Furthermore, in Perm3, we see the calculation for 208Pb*/232Th (as the **sole** daughter-parent pair) deliberately inserted into the column labelled "206*/238", which really shouldn't happen, although I can see why Ludwig found it expedient.  
+
+So at some future point, it will be necessary to revisit these calculations to ensure that **all** the relevant calculations for each Perm are performed and tabulated. This should not require the invention of new arithmetic; it should rather just involve a wider range of analogous calculations in each Perm.
