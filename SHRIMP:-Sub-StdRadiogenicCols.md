@@ -91,7 +91,7 @@ Note that the following headers are not always an accurate representation of the
       --Now place the expression for so-called ["4corr-206Pb*/238U"]:
       PlaceFormulae s, f, piStdPb6U8_4col, L
   
-      --The following line places the expression for so-called ["4corr-206*/238 %err"], 
+      --The following line places the expression for so-called ["4corr-206*/238 %err"],
       --but Ludwig's code contains a bug!
   
       --PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L --Ludwig original
@@ -99,11 +99,10 @@ Note that the following headers are not always an accurate representation of the
       s = "=" & sae --Bodorkos 2018-07-02 addition
       PlaceFormulae s, f, 1 + piStdPb6U8_4col, L --Bodorkos 2018-07-02 revision
 
-  
-      --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated 
+      --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated
       --directly as secondary ratio), corresponding to Perm4, Ludwig's original wrongly
-      --equates ["206*/238 %err"] with the %err of the 208/232 calibr. const. This is 
-      --obviously bad: instead, ["206*/238 %err"] should be equated with %err of the 
+      --equates ["206*/238 %err"] with the %err of the 208/232 calibr. const. This is
+      --obviously bad: instead, ["206*/238 %err"] should be equated with %err of the
       --206/238 calibr. const. Easily fixed via Perm-dependent definition of "sae" near
       --the start of sub StdRadiogenicCols.
       
