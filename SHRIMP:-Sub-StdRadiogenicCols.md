@@ -8,21 +8,24 @@ This subroutine (which is solely **for the Standard**) places, row-by-row, formu
 StdRadiogenicCols plaFirstDatRw, plaLastDatRw  
  
   
-### Mandatory variable  
+### Mandatory variables  
 **plaFirstDatRw**: Integer index number of the first row containing spot-by-spot data (for the Standard).  
 **plaLastDatRw**: Integer index number of the last row containing spot-by-spot data (for the Standard).  
 
 ***  
 ### Definition of variables NEEDS UPDATING  
 **Values of type Boolean**  
-ShowOverCtCols   
+pbTh, pbU   
   
 **Values of type Integer**  
-c, k, kk, plaFirstDatRw  
+f, L, piNumDauPar  
   
 **Values of type String**  
-t0, t1, t2, t3, t4, t5   
+q, s, SA, sae, t, WtdMnA   
   
+**Values of type Range**  
+rw1, rw2, r4  
+   
 ***  
 The subroutine starts by determining the address of the column in which the row-by-row ["206Pb/238U calibr. const."] values will be found. In truth, this column occurs as the **primary** calibration constant for both Perm1 and Perm2, and as the **secondary** calibration constant in Perm4. However, Perm3 does not include a direct calculation of ["206Pb/238U calibr. const."], so this code incorporates an (isotopic) "kluge" where 208Pb*/232Th is substituted for 206Pb*/238U. It is important to note that this does not make sense in terms of portraying the data (e.g. on a Concordia diagram), but at the same time, it is clear that Ludwig did this Perm3-specific substitution deliberately, as will become clear from the following code.  
 
@@ -71,6 +74,8 @@ Note that the following headers are not always an accurate representation of the
       
     End If
      
+The next step is to specify the IDTIMS-determined reference isotopic ratio for the Standard (part of the Standard-specific "model", and derived in SQUID 2.50 simply by converting the reference "age" of the Standard (206Pb*/238U, or 208Pb*/232Th, or both) to the corresponding isotopic ratio value. As described previously, those age-specific reference isotopic ratios are stored as StdUPbRatio (206Pb*/238U), StdThPbRatio (208Pb*/232Th), and Std_76 (207Pb*/206Pb*), respectively. The code continues:  
+  
     If piStdPb6U8_4col > 0 --i.e. if column 204corr 206Pb*/238U exists on StandardData
       
       If (pbTh = TRUE) AND (piNumDauPar = 1) --i.e. Perm3
@@ -84,9 +89,7 @@ Note that the following headers are not always an accurate representation of the
       End If
       
       s = "=" & SA & "/" & WtdMnA & "*" & q    
-      --so-called ["4corr-206Pb*/238U"], with Ludwig bugs repaired
-      
-      p = "=1/" & Rad68  --238/206*, but appears to be unused?
+      --so-called ["4corr-206Pb*/238U"], with Ludwig bugs repaired.
       
       --Now place the expression for so-called ["4corr-206Pb*/238U"]:
       PlaceFormulae s, f, piStdPb6U8_4col, L
