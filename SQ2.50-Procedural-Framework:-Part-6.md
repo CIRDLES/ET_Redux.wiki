@@ -41,9 +41,9 @@ The code now turns to the corresponding calculations on the SampleData sheet. It
         plOutputRw = plSpotOutputRw
 
         If piaSpotCt[0] > 0 --i.e. if there are ANY Sample analyses
-        --then do SamRadiogenicAndAgeCols from first to last row on SampleData
+        --then do SamRadiogenicCols from first to last row on SampleData
 
-          SamRadiogenicAndAgeCols plaFirstDatRw[0], plaLastDatRw[0]
+          SamRadiogenicCols plaFirstDatRw[0], plaLastDatRw[0]
           --subroutine being documented separately
       
         End If
@@ -51,5 +51,6 @@ The code now turns to the corresponding calculations on the SampleData sheet. It
       End If
       
       LastEquations FALSE, TRUE
+      --This invocation calculates LA-switched expression on SampleData only.
       
     End If --pbStdsOnly = FALSE
