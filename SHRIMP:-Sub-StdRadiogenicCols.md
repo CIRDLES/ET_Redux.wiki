@@ -54,7 +54,7 @@ The following "If" incorporates bug-fixes required in the SQUID 2.50 code (and i
 Note that the following headers are not always an accurate representation of the data within the column. It is **true** that "207*/235" = ["4corr-207Pb*/235U"] always, but the same is not always true for "206*/238". In fact, for Perm1, Perm2, and Perm4, "206*/238" = ["Xcorr-206Pb*/238U"], where X denotes the (user-specified) index isotope for common-Pb correction (i.e. one of 4, 7, or (in the case of Perm1 only) 8). In the case of Perm3, "206*/238" = ["Xcorr-208Pb*/232Th"], where X denotes the (user-specified) index isotope for common-Pb correction (i.e. 4 or 7). This is definitely odd, but it seems clear in the code that it is deliberate...  
    
     If piStdPb7U5_4col > 0 --i.e. if column 204corr 207Pb*/235U exists on StandardData
-
+      
       If (pi204PkOrder > 0) AND (pi207PkOrder > 0) AND (pbHasU = TRUE)  
       --i.e. if mass stations 204Pb AND 207Pb AND at least one U-bearing mass-station
       --(e.g. 238U, 254UO, 270UO2) have ALL been measured, then define the headers:
@@ -70,7 +70,7 @@ Note that the following headers are not always an accurate representation of the
       End If
       
     End If
-  
+     
     If piStdPb6U8_4col > 0 --i.e. if column 204corr 206Pb*/238U exists on StandardData
       
       If (pbTh = TRUE) AND (piNumDauPar = 1) --i.e. Perm3
@@ -90,15 +90,15 @@ Note that the following headers are not always an accurate representation of the
       
       --Now place the expression for so-called ["4corr-206Pb*/238U"]:
       PlaceFormulae s, f, piStdPb6U8_4col, L
-  
+      
       --The following line places the expression for so-called 
       --["4corr-206*/238 %err"], but Ludwig's code contains a bug!
-  
+      
       --PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L --Ludwig original
-
+      
       s = "=" & sae --Bodorkos 2018-07-02 addition
       PlaceFormulae s, f, 1 + piStdPb6U8_4col, L --Bodorkos 2018-07-02 revision
-
+       
       --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated
       --directly as secondary ratio), corresponding to Perm4, Ludwig's original code
       --wrongly equates ["206*/238 %err"] with the %err of the 208/232 calibr. const.
@@ -107,9 +107,9 @@ Note that the following headers are not always an accurate representation of the
       --"sae" near the start of sub StdRadiogenicCols.
       
     End If
-
+     
     If piStdPb7U5_4col > 0 --i.e. if column 204corr 207Pb*/235U exists on StandardData
-
+      
       --Place the expression for ["4corr-207Pb*/235U"]:
       t = " = ["4corr-207Pb*/206Pb*] * ["4corr-206Pb*/238U"] * [Present 238U/235U] "
       --where SQUID 2.50 specifies [Present 238U/235U] = 137.88.  
@@ -123,7 +123,7 @@ Note that the following headers are not always an accurate representation of the
       q = " = ["4corr-206Pb*/238U %err"] / ["4corr-207Pb*/235U %err"] "
       PlaceFormulae q, f, 2 + piStdPb6U8_4col, L  
       --Note that "2 + piStdPb6U8_4col" corresponds to the "err corr" column.
-
+     
     End If
   
 Now all that is left in this subroutine is to perform a row-by-row assessment of the radiogenic ratios, to assess their usefulness for plotting on a Wetherill concordia diagram. Data-rows that have returned errors, or nonsensical numerical values, are marked for exclusion via application of Strikethrough font:
