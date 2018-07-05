@@ -13,7 +13,7 @@ StdRadiogenicCols plaFirstDatRw, plaLastDatRw
 **plaLastDatRw**: Integer index number of the last row containing spot-by-spot data (for the Standard).  
 
 ***  
-### Definition of variables NEEDS UPDATING  
+### Definition of variables  
 **Values of type Boolean**  
 pbTh, pbU   
   
