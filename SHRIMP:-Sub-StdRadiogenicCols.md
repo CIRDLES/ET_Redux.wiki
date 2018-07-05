@@ -60,7 +60,7 @@ Note that the following headers are not always an accurate representation of the
       --(e.g. 238U, 254UO, 270UO2) have ALL been measured, then define the headers:
         
         CFs plHdrRw, piStdPb7U5_4col, "207*|/235", -1 --header for 204corr 207Pb*/235U
-        CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204corr 207Pb*/235U %err 
+        CFs plHdrRw, piStdPb7U5_4eCol, "%err", -1 --header for 204cor 207Pb*/235U %err 
         
         --The following are so-called 204corr 206*/238 (and err corr) but see above!
         CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header for 204corr 206Pb*/238U
