@@ -91,8 +91,8 @@ Note that the following headers are not always an accurate representation of the
       --Now place the expression for so-called ["4corr-206Pb*/238U"]:
       PlaceFormulae s, f, piStdPb6U8_4col, L
   
-      --The following line places the expression for so-called ["4corr-206*/238 %err"],
-      --but Ludwig's code contains a bug!
+      --The following line places the expression for so-called 
+      --["4corr-206*/238 %err"], but Ludwig's code contains a bug!
   
       --PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L --Ludwig original
 
