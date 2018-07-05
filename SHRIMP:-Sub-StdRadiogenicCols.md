@@ -65,7 +65,7 @@ Note that the following headers are not always an accurate representation of the
         --The following are so-called 204corr 206*/238 (and err corr) but see above!
         CFs plHdrRw, piStdPb6U8_4col, "206*|/238", -1 --header for 204corr 206Pb*/238U
         CFs plHdrRw, piStdPb6U8_4eCol, "%err", -1 --header 204corr 206Pb*/238U %err
-        CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header 204corr err correl.
+        CFs plHdrRw, piStdPb7U5Pb6U8_4rhoCol, "err|corr", -1 --header 204cor err correl.
         
       End If
       
