@@ -100,11 +100,11 @@ Note that the following headers are not always an accurate representation of the
       PlaceFormulae s, f, 1 + piStdPb6U8_4col, L --Bodorkos 2018-07-02 revision
 
       --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated
-      --directly as secondary ratio), corresponding to Perm4, Ludwig's original wrongly
-      --equates ["206*/238 %err"] with the %err of the 208/232 calibr. const. This is
-      --obviously bad: instead, ["206*/238 %err"] should be equated with %err of the
-      --206/238 calibr. const. Easily fixed via Perm-dependent definition of "sae" near
-      --the start of sub StdRadiogenicCols.
+      --directly as secondary ratio), corresponding to Perm4, Ludwig's original code
+      --wrongly equates ["206*/238 %err"] with the %err of the 208/232 calibr. const.
+      --This is obviously bad: instead, ["206*/238 %err"] should be equated with %err
+      --of the 206/238 calibr. const. Easily fixed via Perm-dependent definition of
+      --"sae" near the start of sub StdRadiogenicCols.
       
     End If
 
