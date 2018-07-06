@@ -51,27 +51,90 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
       If ( (i = 1) AND (pbU = TRUE) ) OR ( (i = 2) AND (pbTh = TRUE) ) 
       -- first part of the If covers Perm1 and Perm2; the second part covers Perm4
         
-        m = piPb6U8_totCol --index number for ["Total 206Pb/238"] column
+        m = piPb6U8_totCol --index number for ["Total 206Pb/238U"] column
         --NOTE that SQUID 3.0 will need to key this to index-isotope, no matter how
-        --counter intuitive that seems CARRY ON FORMATTING OF ELSEIF
+        --counter-intuitive that seems!
         
-      ElseIf (i = 1 And pbTh) Or (i = 2 And pbU) Then
-    m = piPb8Th2_totCol
-  Else
-    m = 0
-  End If
+      ElseIf ( (i = 1) AND (pbTh = TRUE) ) OR ( (i = 2) AND (pbU = TRUE) ) 
+      -- first part of the If covers Perm3 and Perm4; the second part covers Perm2
+        
+        m = piPb8Th2_totCol --index number for ["Total 208Pb/232Th"] column
+        --NOTE that SQUID 3.0 will need to key this to index-isotope, no matter how
+        --counter-intuitive that seems!
+        
+      Else
+      
+        m = 0 --should never happen
+
+      End If
   
-  If m > 0 Then
-    ' 206t/238 or 208t/232
-    Col1 = fsS(i)
-    rw2 = "WtdMeanA" & Col1
-    rw1 = phStdSht.Range(rw2).Address
-    r3 = "Std" & IIf(m = piPb6U8_totCol, "U", "Th") & "PbRatio"
-    r4 = "Extperra" & Col1
-    PlaceFormulae "= A(" & Col1 & ") /" & pscStdShtNot & rw2 & "*" _
-                  & pscStdShtNot & r3, f, m, L
-    PlaceFormulae "=SQRT( Ae(" & Col1 & ") ^2+" & pscStdShtNot & r4 & _
-                  "^2)", f, m + 1, L
-  End If
-  
-Next i
+      --Now place formulae for so-called ["Total 206Pb/238U"] and/or so-called 
+      --["Total 208Pb/232Th"]. Note that in SQUID 3.0, because we are performing
+      --calculations for ALL candidate index-isotopes, these calculations need to
+      --be generalised to give results like ["Xcorr Tot 206Pb/238U"] (where X can
+      --be 4 or 7 (Perm1,2,4) or 8 (Perm1 only)), or ["Ycorr Total 208Pb/232Th"]
+      --(where Y can be 4 or 7 (Perm2,3,4)).
+      
+      --We will need to evaluate the Xcorr... results carefully, because it seems
+      --to me that there should not be much variation, and it occurs to me that
+      --the calculation would be more efficently AND more correctly done by direct
+      --reference to our ["Uncorr Pb/U const."] and/or [Uncorr Pb/Th const."]
+      --columns that we calculated long ago (note that this approach would also 
+      --yield the intuitively expected "single" ["Total 206Pb/238U"] and/or 
+      --["Total 208Pb/232Th"]). But for the present, I will document Ludwig's 
+      --calculations in SQUID 2.50.
+
+      --Calculate ["Total 206Pb/238U"] or ["Total 208Pb/232Th"]
+      If m = piPb6U8_totCol --Place row-by-row expression for ["Total 206Pb/238U"]
+      
+        If i = 1 --Perm1 and Perm2
+          
+          PlaceFormulae " = ["Xcorr 206Pb/238U calibr. const."] / WtdMeanA1 *
+            StdUPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          
+          PlaceFormulae " = SQRT( ["Xcorr 206Pb/238U calibr. const. %err"]^2
+            + ExtPerrA1 ^ 2 ) ", f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+            --Recall that ExtPerrA is defined as max(R, S) where S is the ExtPerr
+            --value (at 1-sigma, as a percentage) returned by the relevant 
+            --WtdMeanAcalc, and R is an arbitrary "minimum" value for S (R = 0.75% 
+            --at Geoscience Australia, by convention). There is more detail on this
+            --at the very end of the documentation of subroutine WtdMeanAcalc: it 
+            --is described under extBox.
+            
+        ElseIf i = 2 --Perm4
+          
+          PlaceFormulae " = ["Xcorr 206Pb/238U calibr. const."] / WtdMeanA2 *
+            StdUPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          
+          PlaceFormulae " = SQRT( ["Xcorr 206Pb/238U calibr. const. %err"]^2
+            + ExtPerrA2 ^ 2 ) ", f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+          
+        End If --i = 1 or 2
+        
+      ElseIf m = piPb8Th2_totCol --Place expression for ["Total 208Pb/232Th"]
+      
+        If i = 1 --Perm3 and Perm4
+          
+          PlaceFormulae " = ["Xcorr 208Pb/232Th calibr. const."] / WtdMeanA1 *
+            StdThPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          
+          PlaceFormulae " = SQRT( ["Xcorr 208Pb/232Th calibr. const. %err"]^2
+            + ExtPerrA1 ^ 2 ) ", f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+            
+        ElseIf i = 2 --Perm2
+          
+          PlaceFormulae " = ["Xcorr 208Pb/232Th calibr. const."] / WtdMeanA2 *
+            StdThPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          
+          PlaceFormulae " = SQRT( ["Xcorr 208Pb/232Th calibr. const. %err"]^2
+            + ExtPerrA2 ^ 2 ) ", f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+          
+        End If --i = 1 or 2
+        
+      End If --m = pi...col
+      
+    Next i
