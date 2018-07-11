@@ -226,46 +226,150 @@ With this in mind, the SQUID 2.50 code populates each of these 5 column in turn:
       
     End If
   
-If column ["4corr 206*/238"] exists, calculate 204Pb-corrected 206Pb*/238U values (and their uncertainties), and place them in columns ["4corr 206*/238"] and ["4corr 206*/238 %err"], along with their corresponding dates, which are placed in columns ["204corr 206Pb/238U Age"] and ["204corr 206Pb/238U Age 1serr"]. Strictly, these calculations are predicated on the presence of the column ["204/206"], but this code permits the calculation to proceed even if ["204/206"] does not exist (albeit by instead calculating an ["Uncorr 206Pb/238U Age"]):  
+If column ["4corr 206*/238"] exists, calculate 204Pb-corrected 206Pb*/238U values (and their uncertainties), and place them in columns ["4corr 206*/238"] and ["4corr 206*/238 %err"], along with their corresponding dates, which are placed in columns ["204corr 206Pb/238U Age"] and ["204corr 206Pb/238U Age 1serr"]. Strictly, these calculations are predicated on the presence of the column ["204/206"], but this code permits the calculation to proceed even if ["204/206"] does not exist (albeit by instead calculating an ["Total 206Pb/238U Age"]):  
   
     If piPb6U8_4col > 0 --i.e. if column ["4corr 206*/238"] exists
     
       --Populate column ["4corr 206*/238"]:
       PlaceFormulae = " = ["Total 206Pb/238U"] * ["radd6"] ", f, piPb6U8_4col, L
       
-      --Now populate column ["4corr 206*/238 %err"]. Ludwig has commented the expression:
+      --Now populate column ["4corr 206*/238 %err"]. Ludwig commented the expression:
       --Var(Rad6/8) = Var(Tot6/8) + (sComm_64/(Alpha-sComm_64))^2 * Var(Alpha)
-      --and this seems to be correct in detail, although easier to read if rearranged:
+      --which is correct in detail, although easier to read if rearranged:
       --Var(Rad6/8) = Var(Tot6/8) + Var(Alpha) * ( (sComm_64/(Alpha-sComm_64))^2 )
-      --The expression for t1 (i.e. sqrt[Var(Rad6/8)]) is a bit easier to read:
+      --Defining ["4corr 206*/238 %err"] = t1 = sqrt[Var(Rad6/8)]:
       
       t1 = " = SQRT( ["Total 206Pb/238U %err"]^2 + ( sComm_64 * ["204/206 %err"] / 
-           (1 / ["204/206"] - sComm_64) )^2 )" _
+           (1 / ["204/206"] - sComm_64) )^2 )" 
       PlaceFormulae t1, f, piPb6U8_4ecol, L
   
-  If piU8Pb6_4col > 0 Then
-    ' 238U/206Pb*
-    PlaceFormulae "=1/ Pb6U8_4 ", f, piU8Pb6_4col, L
-    PlaceFormulae "= Pb6U8_4e ", f, piU8Pb6_4ecol, L
+      If piU8Pb6_4col > 0 --i.e. if column ["4corr 238/206*"] exists
+      
+        --Populate column ["4corr 238/206*"] via simple inversion:
+        PlaceFormulae " = 1 / ["4corr 206*/238"] ", f, piU8Pb6_4col, L
+        
+        --Populate column ["4corr 238/206* %err"]:
+        PlaceFormulae "= ["4corr 206*/238 %err"] ", f, piU8Pb6_4ecol, L
+        
+      End If
+  
+      --Now populate column ["204corr 206Pb/238U Age"]:
+      PlaceFormulae " = LN( 1 + ["4corr 206*/238"] ) / Lambda238Ma, 
+        f, piAgePb6U8_4col, L
+      --where Lambda238Ma has units "Ma^-1", so Age will be in Ma.
+      
+      --Now calculate and populate column ["204corr 206Pb/238U Age 1serr"]:
+      
+      d1 = ( ["NetAlpha"] * ["Total 206Pb/238U %err"] / 100 )^2
+      d3 = ( ["204/206 %err"] * sComm_64 / 100 )^2
+      d4 = ( ["Total 206Pb/238U"] * ["204/206"] )^2
+      d5 = ( 1 / Lambda238Ma / 
+             EXP( Lambda238Ma * ["204corr 206Pb/238U Age"] ) )^2
+      --where Lambda238Ma has units "Ma^-1", so d2 will be in Ma.
+      
+      tmp = ["d5"] * ["d4"] * ( ["d1 "] + ["d3"] )
+      d2 = " = SQRT( ["tmp"] )"
+      PlaceFormulae d2, f, piAgePb6U8_4ecol, L
+  
+    ElseIf (piPb46col = 0) AND (piAgePb6U8_4col > 0) --this curious ElseIf
+    --covers the possibility that a column ["204corr 206Pb/238U Age"] might
+    --exist even in the absence of column ["204/206"], which would
+    --ordinarily be a prerequisite for the calculation. In this scenario,
+    --Ludwig simply calculates the Age from the **uncorrected** 206/238,
+    --and modifies the relevant column-header accordingly.
+    
+      --Populate the column **designated** ["204corr 206Pb/238U Age"] with
+      --an expression **reflecting** ["Total 206Pb/238U Age 1serr"]:
+      PlaceFormulae " = LN( 1 + ["Total 206Pb/238U"] ) / Lambda238Ma, 
+        f, piAgePb6U8_4col, L
+      --where Lambda238Ma has units "Ma^-1", so Age will be in Ma.
+      
+      --...and then change its header to ["Total 206Pb/238U Age"]!!
+      CFs plHdrRw, piAgePb6U8_4col, "total|206Pb|/238U|age", TRUE
+      
+      --Now populate column **designated** ["204corr 206Pb/238U Age 1serr"]
+      --with an expression **reflecting** ["Total 206Pb/238U Age 1serr"]:
+      PlaceFormulae " = ["Total 206Pb/238U"] / Lambda238Ma / 
+        (1 + ["Total 206Pb/238U"] ) * ["Total 206Pb/238U %err"] / 100 ", 
+        f, piAgePb6U8_4ecol, L
+      --where Lambda238Ma has units "Ma^-1", so Age 1serr will be in Ma.
+
+    End If --piPb6U8_4col > 0 --i.e. if column ["4corr 206*/238"] exists.
+  
+The next step is to perform the superset of calculations enabled by the measurement of ["207/206"]. These start with 4corr 207*/206* analogous to the 206*/238 calculations described above, but also encompass 4corr 207*/235, plus 207Pb-corrected 206*/238. The code continues:    
+  
+    If piPb76col > 0 --i.e. if column ["207/206"] exists
+
+      If piU8Pb6_totCol > 0 --i.e. if column ["Total 238U/206Pb"] exists
+      
+        --Place ["Total 207/206"]; used for Tera-Wasserburg plots and calculations
+        PlaceFormulae "= ["207/206"] ", f, piPb76_totCol, L
+        
+        --Place ["Total 207/206 %err"]
+        PlaceFormulae " = ["207/206 %err"] ", f, piPb76_totEcol, L
+          
+      End If --column ["Total 238U/206Pb"] exists
+  
+      If (piPb46col > 0) AND (piU8Pb6_4col > 0) --i.e. if BOTH columns
+      --["204/206"] and ["4corr 238/206*"] exist
+      
+        --Populate column ["4corr 207*/206*"]
+        PlaceFormulae " ABS( ["NetBeta"] / ["NetAlpha"] ") ", 
+          f, piPb76_4col, L
+        
+        --Populate column ["4corr 207*/206* %err"] 2018-07-12
+        ' 207*/206* (T-W) %ERR
+    t1 = "(( Pb76 -  Pb76_4 )* Pb46e /100/ Pb46 )^2"
+    t3 = "( Pb76e / Pb46 /100* Pb76 )^2"
+    t5 = NetAlpha
+    tmp = "=ABS(SQRT(" & t1 & "+" & t3 & ")/" _
+           + t5 & "*100/  Pb76_4 )"
+    PlaceFormulae tmp, f, piPb76_4eCol, L
+    
+    If piaAgePb76_4Col(0) Then
+      r3 = IIf(piPb46col > 0, " Pb76_4", psTwbName & "Pb76")
+      r4 = IIf(piPb46col > 0, " Pb76_4e", "Pb76e")
+      On Error Resume Next
+' Pb-7/6 age - total or rad
+      PlaceFormulae "=AgePb76( " & r3 & " )", f, piaAgePb76_4Col(0), L
+      PlaceFormulae "=AgeErPb76( " & r3 & " , " & r4 & " ,,,,true)", _
+                    f, piaAgePb76_4eCol(0), L   ' Pb-7/6 age-err
+      If piPb46col = 0 Then CFs plHdrRw, piaAgePb76_4Col(0), _
+                            "total|207Pb|/206Pb|age", True
+      On Error GoTo 0
+    End If
+    
+    If piPb7U5_4col > 0 And piPb6U8_4col > 0 Then
+' 207*/235
+      tmp = "=  Pb76_4 * Pb6U8_4 *" & fsS(pdcUrat)
+      PlaceFormulae tmp, f, piPb7U5_4col, L
+      rw1 = fsRa(f, piU8Pb6_4ecol): rw2 = fsRa(f, piU8Pb6_4ecol)
+' 207*/235 %err
+      PlaceFormulae "=SQRT( Pb6U8_4e ^2+ Pb76_4e ^2)", f, piPb7U5_4ecol, L
+' rho
+      PlaceFormulae "= Pb6U8_4e / Pb7U5_4e ", f, piPb7U5Pb6U8_4rhoCol, L
+    End If
+        
   End If
   
-  ' 204-corr 206*238 age
-  PlaceFormulae "=LN(1+ Pb6U8_4 )/" & pscLm8, f, piAgePb6U8_4col, L
-' 4-corr206/238 age-err
-  t1 = fsRa(f, piAgePb6U8_4col)
-  d1 = "(" & NetAlpha & "*.01* Pb6U8_totE )^2"
-  d3 = "(.01* Pb46eCol *" & psaC64(0) & ")^2"
-  d4 = "( Pb6U8_tot * Pb46 )^2"
-  d5 = "(1/" & pscLm8 & "/Exp(" & pscLm8 & "* AgePb6U8_4 ))^2"
-  tmp = d5 & "*" & d4 & "*(" & d1 & "+" & d3 & ")"
-  tmp = "=SQRT(" & tmp & ")"
-  PlaceFormulae tmp, f, piAgePb6U8_4ecol, L
+  If piDiscordCol > 0 And piPb46col > 0 Then
+   ' better - difference between obs. 6/8 ratio and 6/8 ratio for the 7/6 age
+     PlaceFormulae "=100*(1- Pb6U8_4 /(" & pscEx8 & " AgePb76_4(0) )-1))", _
+                    f, piDiscordCol, L
+  End If
   
-ElseIf piPb46col = 0 And piAgePb6U8_4col > 0 Then
-' age from ucorr 206/238
-  PlaceFormulae "=LN(1+ Pb6U8_tot )/" & pscLm8, f, piAgePb6U8_4col, L
-  CFs plHdrRw, piAgePb6U8_4col, "total|206Pb|/238U|age", True
-  PlaceFormulae "= Pb6U8_tot /" & pscLm8 & "/(1+ Pb6U8_tot )* Pb6U8_totE /100", _
-                f, piAgePb6U8_4ecol, L
-End If ' If piPb6U8_4col > 0
-
+  If piAgePb6U8_7col > 0 Then
+' 207-corr 206/238 age
+    On Error Resume Next
+    PlaceFormulae "=Age7corr( Pb6U8_tot , Pb76 ," & psaC76(0) & ")", _
+                  f, piAgePb6U8_7col, L
+    On Error GoTo 0
+    rw1 = fsRa(f, piAgePb6U8_7col)
+    t1 = "=AgeEr7corr( AgePb6U8_7 , Pb6U8_tot , Pb6U8_tote /100* Pb6U8_tot "
+    t2 = ", Pb76 , Pb76e /100* Pb76 ," & psaC76(0) & ",0)"
+    PlaceFormulae t1 & t2, f, piAgePb6U8_7ecol, L    ' 207-corrected age-err
+  End If
+  
+End If ' If piPb76col > 0
+  
+    
