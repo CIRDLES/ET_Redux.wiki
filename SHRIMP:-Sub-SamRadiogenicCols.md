@@ -405,7 +405,10 @@ The next step is to perform the superset of calculations enabled by the measurem
       End If --BOTH columns ["204corr Discordance"] and ["204/206"] exist
       
       --Now calculate and place ["207corr 206Pb/238U Age"] and its uncertainty.
-      --Note that this code does *NOT* encompass the ["7corr 206*/238"] RATIO!
+      --Note that this code does *NOT* encompass the ["7corr 206*/238"] RATIO, but it
+      --SHOULD; the relevant code is misplaced a little further along. Below I have
+      --marked the spot at which ["7corr 206*/238"] and ["7corr 206*/238 %err"]
+      --SHOULD be evaluated!
        
       If piAgePb6U8_7col > 0 --i.e. if column ["207corr 206Pb/238U Age"] exists
           
@@ -413,8 +416,8 @@ The next step is to perform the superset of calculations enabled by the measurem
         PlaceFormulae " = Age7corr( ["Total 206Pb/238U"], ["207/206"], sComm_76 ) ", 
           f, piAgePb6U8_7col, L
           
-        --Place LudwigLibrary expression for ["207corr 206Pb/238U Age"], noting that
-        --Ludwig function AgeEr7corr has a total of seven arguments. Two of these 
+        --Place LudwigLibrary expression for ["207corr 206Pb/238U Age 1serr"], noting
+        --that Ludwig function AgeEr7corr has a total of seven arguments. Two of these 
         --arguments are *ABSOLUTE* uncertainties, which I have evaluated in advance,
         --for clarity. Calculate TotPb6U8AbsErr and TotPb76AbsErr as:
 
@@ -425,8 +428,155 @@ The next step is to perform the superset of calculations enabled by the measurem
           ["Total 206Pb/238U"], TotPb6U8AbsErr, ["207/206"], TotPb76AbsErr, 
           sComm_76, 0 ) ", f, piAgePb6U8_7ecol, L
 
+        --This is the spot at which ["7corr 206*/238"] and ["7corr 206*/238 %err"]
+        --SHOULD be evaluated! The relevant lines are marked in the next code-block.
+
       End If --piAgePb6U8_7col > 0 --i.e. if ["207corr 206Pb/238U Age"] exists
   
     End If --piPb76col > 0 --i.e. if column ["207/206"] exists
   
+The next step is to calculate Xcorr 208Pb/232Th ratios, dates and uncertainties (where X = 4 or 7). The 204Pb-corrected calculations are analogous to those for 206*/238 and 207*/206*. Note also that the following code contains an out-of-place block relating to ["7corr 206*/238"] and ["7corr 206*/238 %err"]. This is undesirable at two levels: (1) it should have been evaluated in the previous code-block, subject to the If conditions that are relevant to the calculation, and (2) The If conditions employed below are not appropriate to the calculation: they could result in the evaluation being skipped for no good reason. The code continues:  
+  
+    If (piPb8Th2_totCol > 0) AND (piPb86col > 0) --i.e. if BOTH columns
+    --["Total 208Pb/232Th"] and ["208/206"] exist
+
+      If piPb46col > 0 --i.e. if column ["204/206"] exists
+      
+        --Place the expression for ["4corr 208*/232"]:
+        PlaceFormulae " = ["Total 208Pb/232Th"] * radd8 ", f, piPb8Th2_4col, L
+      
+        --Place the expression for ["4corr 208*/232 %err"]. Ludwig notes that this
+        --expression "neglects the 208/206 error":
+        PlaceFormulae " = SQRT( ["Total 208Pb/232Th %err"]^2 + 
+          ( sComm_84 / NetGamma )^2 * ["204/206 %err"]^2 )", f, piPb8Th2_4eCol, L
+       
+      End If
+
+      If piPb46col > 0 --i.e. if column ["204/206"] exists
+          
+        --Place expression for ["204corr 208Pb/232Th Age"]:
+        PlaceFormulae " = LN( 1 + ["4corr 208*/232"] ) / Lambda232Ma ",
+          f, piAgePb8Th2_4col, L
+        --where Lambda232Ma has units "Ma^-1", so Age will be in Ma.
+
+        --Place expression for ["204corr 208Pb/232Th Age 1serr"]:
+         PlaceFormulae " = ["4corr 208*/232"] ) / Lambda232Ma / 
+           (1 + ["4corr 208*/232"] ) * ["4corr 208*/232 %err"] / 100 ", 
+           f, piAgePb8Th2_4eCol, L  
+        --where Lambda232Ma has units "Ma^-1", so Age 1serr will be in Ma.
+
+      Else --i.e. if column ["204/206"] does *NOT* exist
+          
+        --Place expression for ["Total 208Pb/232Th Age"] in the column
+        --**designated** ["204corr 208Pb/232Th Age"]...
+        PlaceFormulae " = LN( 1 + ["Total 208Pb/232Th"] ) / Lambda232Ma ",
+          f, piAgePb8Th2_4col, L
+              
+        --...and then change the column-header to reflect the contents!
+        CFs plHdrRw, piAgePb8Th2_4col, ["Total 208Pb/232Th Age"], TRUE
+            
+        --Place expression for ["Total 208Pb/232Th Age 1serr"] in the column 
+        --**designated** ["204corr 208Pb/232Th Age 1serr"]:
+        PlaceFormulae " = ["Total 208Pb/232Th"] ) / Lambda232Ma / 
+           (1 + ["Total 208Pb/232Th"] ) * ["Total 208Pb/232Th %err"] / 100 ", 
+           f, piAgePb8Th2_4eCol, L  
+            
+      End If --piPb46col > 0 --i.e. if column ["204/206"] exists
+            
+      --Ludwig's next If block is superfluous: it repeats the evaluation of 
+      --["4corr 208*/232 %err"], adding an unnecessary Boolean, and an absolute
+      --value of NetGamma, which is moot as the NetGamma-bearing term is squared
+      --anyway. So I have commented-out the following lines:
+      --
+      --If (pbTh = TRUE) AND (piPb46col > 0) --i.e. if (Perm3 or Perm4) AND column
+      ----["204/206"] exists:  
+      --
+      --  PlaceFormulae " = SQRT( ["Total 208Pb/232Th %err"]^2 + 
+      --    ( sComm_84 / ABS( NetGamma ) )^2 * ["204/206 %err"]^2 )", 
+      --    f, piPb8Th2_4eCol, L
+      --
+      --End If
+      
+      --Ludwig's next If block is OUT OF PLACE; it should have appeared at the base
+      --of the previous code-block, in the location I have marked there. I have 
+      --included the code below
+  If piAgePb6U8_7col > 0 Then
+    t1 = "=" & pscEx8 & " AgePb6U8_7 )-1"                   ' /
+    PlaceFormulae t1, f, piPb6U8_7col, L                    '| ' 09/06/22 added
+'    t1 = "=" & pscLm2 & "*" & pscEx8 & " AgePb6U8_7 " & ")" '| 7-corr 206*/238 & err
+'    Previous line is Ludwig's original: incorrerctly used pscLM2 (should be pscLm8).
+'    The next line has this error fixed (Bodorkos 2017-05-16).
+    t1 = "=" & pscLm8 & "*" & pscEx8 & " AgePb6U8_7 " & ")" '| 7-corr 206*/238 & err
+    t2 = "* AgePb6U8_7e / Pb6u8_7 *100"                     '|
+    t3 = t1 & t2                                            '|
+    PlaceFormulae t3, f, piPb6U8_7ecol, L                   ' \
+  End If
+  
+  If piAgePb8Th2_7col > 0 Then
+    t1 = "=Age7corrPb8Th2( Pb6U8_tot , Pb8Th2_tot , Pb86 , Pb76 ,sComm0_64," & _
+         "sComm0_76,sComm0_86)"
+    PlaceFormulae t1, f, piAgePb8Th2_7col, L
+    t1 = "=AgeErr7corrPb8Th2( Pb6U8_tot ,  Pb6U8_tote , Pb8Th2_tot , Pb8Th2_tote "
+    t2 = ", Pb76 , Pb76e , Pb86 , Pb86e ,sComm0_64,sComm0_76,sComm0_86)"
+    PlaceFormulae t1 & t2, f, piAgePb8Th2_7ecol, L
+    t1 = "=" & pscEx2 & " AgePb8Th2_7 )-1"                   ' /
+    PlaceFormulae t1, f, piPb8Th2_7col, L                    '| ' 09/06/22 added
+    t1 = "=" & pscLm2 & "*" & pscEx2 & " AgePb8Th2_7 " & ")" '| 7-corr 208*/232 & err
+    t2 = "* AgePb8Th2_7e / Pb8Th2_7 *100"                    '|
+    t3 = t1 & t2                                             '|
+    PlaceFormulae t3, f, piPb8Th2_7ecol, L                   ' \
+  End If
+  
+  If piPb46col > 0 Then  ' 208-corr 206*/238 age
+    rw1 = fsRa(f, piaTh2U8col(0))
+    t1 = " ,1/" & psaC86(0)
+    tmp = "=Age8Corr( Pb6U8_tot , Pb8Th2_tot , th2u8(0)" & t1 & ")"
+    On Error Resume Next
+    PlaceFormulae tmp, f, piAgePb6U8_8col, L
+    tmp = "=AgeEr8Corr( AgePb6U8_8 , Pb6U8_tot , Pb6U8_totE /100* Pb6U8_tot ,"
+    tmp = tmp & " Pb8Th2_tot , Pb8Th2_tote /100* Pb8Th2_tot , th2u8(0) ,0" & t1 & ",0)"
+' 208-corr 206*/238 age %err
+     PlaceFormulae tmp, f, piAgePb6U8_8ecol, L
+    On Error GoTo 0
+  End If
+  
+  If pbCalc8corrConcPlotRats And piAgePb6U8_8col > 0 Then
+        
+    If piU8Pb6_8col > 0 Then
+      PlaceFormulae "=Pb206U238rad( AgePb6U8_8 )", f, piPb6U8_8col, L
+      PlaceFormulae "=" & pscLm8 & "*(1+ Pb6U8_8 )* AgePb6U8_8e *100/ Pb6U8_8 ", _
+                     f, piPb6U8_8ecol, L
+      PlaceFormulae "=1/ Pb6U8_8 ", f, piU8Pb6_8col, L
+      PlaceFormulae "= Pb6U8_8e ", f, piU8Pb6_8ecol, L
+    End If
+  
+    If piPb7U5_8col > 0 Then
+      t1 = "=Rad8corPb7U5( AgePb6U8_8 , Pb6U8_tot , Pb76 ,sComm0_76)"
+      PlaceFormulae t1, f, piPb7U5_8col, L
+      
+      t1 = " Pb6U8_tot , Pb6U8_totE , Pb6U8_8 , Pb6U8_tot * Pb76 /137.88, Th2U8(0) , Th2U8e(0) "
+      t2 = ", Pb76 , Pb76e , Pb86 , Pb86e ,scomm0_76,scomm0_86"
+      t3 = "=Rad8corPb7U5perr(" & t1 & t2 & ")"
+      PlaceFormulae t3, f, piPb7U5_8ecol, L
+          
+      t1 = "( Pb6U8_tot , Pb6U8_totE , Pb6U8_8 , Th2U8(0) , Th2U8e(0) , Pb76 ," & _
+           " Pb76e , Pb86 , Pb86e ,scomm0_76,scomm0_86)"
+      t2 = "=Rad8corConcRho" & t1
+  
+      PlaceFormulae t2, f, piPb7U5Pb6U8_8rhoCol, L
+    End If
+  
+    If piPb76_8col > 0 Then
+      PlaceFormulae "= Pb7U5_8 / Pb6U8_8 /137.88", f, piPb76_8col, L
+      tmp = "=sqrt( Pb7U5_8e ^2+ Pb6U8_8e ^2-2* Pb7U5_8e * Pb6U8_8e * Pb7U5Pb6U8_8rho )"
+      PlaceFormulae tmp, f, piPb76_8ecol, L
+    End If
     
+    If piAgePb76_8col > 0 Then
+      PlaceFormulae "=AgePb76( Pb76_8 )", f, piAgePb76_8col, L
+      PlaceFormulae "=AgeErPb76( Pb76_8 , Pb76_8e ,,,,true)", f, piAgePb76_8ecol, L
+    End If
+  
+  End If
+
+End If ' If piPb8Th2_totCol > 0 And piPb86col > 0   
