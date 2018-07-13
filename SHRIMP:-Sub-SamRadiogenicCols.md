@@ -499,33 +499,70 @@ The next step is to calculate Xcorr 208Pb/232Th ratios, dates and uncertainties 
       
       --Ludwig's next If block is OUT OF PLACE; it should have appeared at the base
       --of the previous code-block, in the location I have marked there. I have 
-      --included the code below
-  If piAgePb6U8_7col > 0 Then
-    t1 = "=" & pscEx8 & " AgePb6U8_7 )-1"                   ' /
-    PlaceFormulae t1, f, piPb6U8_7col, L                    '| ' 09/06/22 added
-'    t1 = "=" & pscLm2 & "*" & pscEx8 & " AgePb6U8_7 " & ")" '| 7-corr 206*/238 & err
-'    Previous line is Ludwig's original: incorrerctly used pscLM2 (should be pscLm8).
-'    The next line has this error fixed (Bodorkos 2017-05-16).
-    t1 = "=" & pscLm8 & "*" & pscEx8 & " AgePb6U8_7 " & ")" '| 7-corr 206*/238 & err
-    t2 = "* AgePb6U8_7e / Pb6u8_7 *100"                     '|
-    t3 = t1 & t2                                            '|
-    PlaceFormulae t3, f, piPb6U8_7ecol, L                   ' \
-  End If
-  
-  If piAgePb8Th2_7col > 0 Then
-    t1 = "=Age7corrPb8Th2( Pb6U8_tot , Pb8Th2_tot , Pb86 , Pb76 ,sComm0_64," & _
-         "sComm0_76,sComm0_86)"
-    PlaceFormulae t1, f, piAgePb8Th2_7col, L
-    t1 = "=AgeErr7corrPb8Th2( Pb6U8_tot ,  Pb6U8_tote , Pb8Th2_tot , Pb8Th2_tote "
-    t2 = ", Pb76 , Pb76e , Pb86 , Pb86e ,sComm0_64,sComm0_76,sComm0_86)"
-    PlaceFormulae t1 & t2, f, piAgePb8Th2_7ecol, L
-    t1 = "=" & pscEx2 & " AgePb8Th2_7 )-1"                   ' /
-    PlaceFormulae t1, f, piPb8Th2_7col, L                    '| ' 09/06/22 added
-    t1 = "=" & pscLm2 & "*" & pscEx2 & " AgePb8Th2_7 " & ")" '| 7-corr 208*/232 & err
-    t2 = "* AgePb8Th2_7e / Pb8Th2_7 *100"                    '|
-    t3 = t1 & t2                                             '|
-    PlaceFormulae t3, f, piPb8Th2_7ecol, L                   ' \
-  End If
+      --included the code below, but I have inserted some comments of my own.
+      --**NOTE ALSO** that Ludwig's code below also contained an arithmetical bug:
+      --he used the wrong Lambda at one point, which results the value being too small
+      --by a factor of about 3!!
+      
+      If piAgePb6U8_7col > 0 --i.e. if column ["207corr 206Pb/238U Age"] exists. This
+      --criterion on its own is appropriate for the following calculation, and it is
+      --also consistent with the If criterion already in place at the proper 
+      --destination (shown in the previous code-block) for the following expressions.
+      --But note that this criterion is **NOT** appropriate in combination with the 
+      --2-column If criteria applied at the top of the current code-block. As written,
+      --the following calculation would not be performed if ["208/206"] was not
+      --measured, which is ridiculous.
+          
+        --CODE TO BE TRANSPLANTED TO PREVIOUS CODE-BLOCK STARTS **HERE**
+        --Place expression for ["7corr 206*/238"]:
+        PlaceFormulae " = EXP ( Lambda238Ma * ["207corr 206Pb/238U Age"] ) - 1 ",
+          f, piPb6U8_7col, L
+        --where Lambda238Ma has units "Ma^-1".
+          
+        --Place expression for ["7corr 206*/238 %err"]. Ludwig's code contains a bug
+        --in the following line (commented out), where his expression incorrectly
+        --commences with Lambda232Ma:
+        --PlaceFormulae " = Lambda232Ma * EXP( Lambda238Ma * ["207corr 206Pb/238U Age"] ) *
+        --  ["207corr 206Pb/238U Age 1serr"] / ["7corr 206*/238"] * 100 ",
+        --  f, piPb6U8_7ecol, L
+        
+        --The corrected expression commences with Lambda238Ma:
+        PlaceFormulae " = Lambda238Ma * EXP( Lambda238Ma * ["207corr 206Pb/238U Age"] ) *
+          ["207corr 206Pb/238U Age 1serr"] / ["7corr 206*/238"] * 100 ", f, piPb6U8_7ecol, L
+        --CODE TO BE TRANSPLANTED TO PREVIOUS CODE-BLOCK ENDS **HERE**
+
+      End If --piAgePb6U8_7col > 0 i.e. if column ["207corr 206Pb/238U Age"] exists.
+      --Code transplantation should result in abolition of the previous If.
+      
+      --Now perform calculations related to ["7corr 208*/232"]: 
+      If piAgePb8Th2_7col > 0 --i.e. if column ["207corr 208Pb/232Th Age"] exists:
+      
+        --Place LudwigLibrary expression for ["207corr 208Pb/232Th Age"], which has a
+        --total of 7 arguments:
+        PlaceFormulae " = Age7corrPb8Th2( ["Total 206Pb/238"], ["Total 208Pb/232Th"],
+          ["208/206"], ["207/206"], sComm_64, sComm_76, sComm_86 ) ",
+          f, piAgePb8Th2_7col, L
+      
+        --Place LudwigLibrary expression for ["207corr 208Pb/232Th Age 1serr"], which
+        --has a total of 11 arguments (i.e. includes %err values for the first four
+        --arguments of the previuus function). Note also that the input order of
+        --["207/206"] and ["208/206"] is *REVERSED* in this second function!
+        PlaceFormulae " = AgeErr7corrPb8Th2( ["Total 206Pb/238"], 
+          ["Total 206Pb/238 %err"],["Total 208Pb/232Th"], ["Total 208Pb/232Th %err"],
+          ["207/206"], ["207/206 %err"], ["208/206"], ["208/206 %err"], sComm_64, 
+          sComm_76, sComm_86 ) ", f, piAgePb8Th2_7ecol, L
+        
+        --Place expression for ["7corr 208*/232"]:
+        PlaceFormulae " = EXP ( Lambda232Ma * ["207corr 208Pb/232Th Age"] ) - 1 ",
+          f, piPb8Th2_7col, L
+        --where Lambda232Ma has units "Ma^-1".
+        
+        --Place expression for ["7corr 208*/232 %err"]:
+        PlaceFormulae " = Lambda232Ma * EXP( Lambda232Ma * ["207corr 208Pb/232Th Age"] ) *
+          ["207corr 208Pb/232Th Age 1serr"] / ["7corr 208*/232"] * 100 ", 
+          f, piPb8Th2_7ecol, L
+
+      End If --piAgePb8Th2_7col > 0 i.e. if column ["207corr 208Pb/232Th Age"] exists
   
   If piPb46col > 0 Then  ' 208-corr 206*/238 age
     rw1 = fsRa(f, piaTh2U8col(0))
