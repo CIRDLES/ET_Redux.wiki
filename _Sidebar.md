@@ -31,5 +31,6 @@
     - [__Sub SQUIDClean__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SQUIDClean)  
   - [__Sq2.50 Procedure Pt 6__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-6)  
     - [__Sub StdRadiogenicCols__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-StdRadiogenicCols)  
+    - [__Sub SamRadiogenicCols__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SamRadiogenicCols)  
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
