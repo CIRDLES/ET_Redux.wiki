@@ -13,18 +13,18 @@ SamRadiogenicCols plaFirstDatRw, plaLastDatRw
 **plaLastDatRw**: Integer index number of the last row containing spot-by-spot data (for the Standard).  
 
 ***  
-### Definition of variables NEEDS UPDATING  
+### Definition of variables  
 **Values of type Boolean**  
-pbTh, pbU   
+pbCalc8corrConcPlotRats, pbTh, pbU, Switch.DirectAltPD   
   
 **Values of type Integer**  
-f, L, piNumDauPar  
+f, L, m, piNumDauPar  
   
 **Values of type String**  
-q, s, SA, sae, t, WtdMnA   
+d2, t5   
   
-**Values of type Range**  
-rw1, rw2, r4  
+**Values of type Double**  
+Alpha, Beta, Gamma, d1, d3, d4, d5, NetAlpha, NetBeta, NetGamma, radd6, radd8, sComm_68, t1, t3, TotPb6U8AbsErr, TotPb76AbsErr, TotPb8Th2AbsErr  
    
 ***  
 The subroutine starts by calculating the Pb-isotope ratios used for the common-Pb correction. Note that these are not predicated on the user having specified "the right" numerator-denominator combinations as part of their Task definition: rather, SQUID 2.50 mandates that ratios ["204/206"], ["207/206"] and ["208/206"] are **always** calculated if the relevant mass-stations are present in the run-table, even if the user did not specifically request those ratios (i.e. they are evaluated 'in the background'). Remembering that SQUID 2.50 constructs its formulae as strings, define row-by-row values of Alpha, Beta and Gamma:  
