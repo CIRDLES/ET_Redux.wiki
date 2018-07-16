@@ -27,7 +27,7 @@ d2, t5
 Alpha, Beta, Gamma, d1, d3, d4, d5, NetAlpha, NetBeta, NetGamma, radd6, radd8, sComm_68, t1, t3, TotPb6U8AbsErr, TotPb76AbsErr, TotPb8Th2AbsErr  
    
 ***  
-The subroutine starts by calculating the Pb-isotope ratios used for the common-Pb correction. Note that these are not predicated on the user having specified "the right" numerator-denominator combinations as part of their Task definition: rather, SQUID 2.50 mandates that ratios ["204/206"], ["207/206"] and ["208/206"] are **always** calculated if the relevant mass-stations are present in the run-table, even if the user did not specifically request those ratios (i.e. they are evaluated 'in the background'). Remembering that SQUID 2.50 constructs its formulae as strings, define row-by-row values of Alpha, Beta and Gamma:  
+The subroutine starts by calculating the Pb-isotope ratios used for the common-Pb correction. Note that these are not predicated on the user having specified "the right" numerator-denominator combinations as part of their Task definition: rather, SQUID 2.50 mandates that ratios ["204/206"], ["207/206"] and ["208/206"] are **always** calculated if the relevant mass-stations are present in the run-table, even if the user did not specifically request those ratios (i.e. they are evaluated 'in the background'). Define row-by-row values of Alpha, Beta and Gamma:  
 
     Alpha = 1 / ["204/206"] --measured ["206/204"], i.e. total 206/204
     Beta = ["207/206"] / ["204/206"] --measured ["207/204"], i.e. total 207/204
@@ -39,7 +39,7 @@ In each case, the measured (or total) Pb-isotope ratio can be considered as the 
     NetBeta = Beta - sComm_74 --i.e. R74r = R74m - R74c
     NetGamma = Gamma - sComm_68 --i.e. R84r = R84m - R84c
 
-For the daughter isotopes of calibration-related interest (i.e 206Pb and 208Pb), it is possible to define, row-by-row, proportionality factors describing the radiogenic component as a fraction of the total measured value. The calucated values of radd6 and radd8 are used late in this subroutine:  
+For the daughter isotopes of calibration-related interest (i.e 206Pb and 208Pb), it is possible to define, row-by-row, proportionality factors describing the radiogenic component as a fraction of the total measured value. The calculated values of radd6 and radd8 are used later in this subroutine:  
     
     radd6 = NetAlpha / Alpha --i.e. R64r / R64m
     radd8 = NetGamma / Gamma --i.e. R84r / R84m
@@ -77,7 +77,7 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
       
       --We will need to evaluate the Xcorr... results carefully, because it seems
       --to me that there should not be much variation, and it occurs to me that
-      --the calculation would be more efficently AND more correctly done by direct
+      --the calculation would be more efficiently AND more correctly done by direct
       --reference to our ["Uncorr Pb/U const."] and/or [Uncorr Pb/Th const."]
       --columns that we calculated long ago (note that this approach would also 
       --yield the intuitively expected "single" ["Total 206Pb/238U"] and/or 
@@ -89,9 +89,11 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
       
         If i = 1 --Perm1 and Perm2
           
+          --Place row-by-row expression for ["Total 206Pb/238U"]
           PlaceFormulae " = ["Xcorr 206Pb/238U calibr. const."] / WtdMeanA1 *
             StdUPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
           
+          --Place row-by-row expression for ["Total 206Pb/238U %err"]
           PlaceFormulae " = SQRT( ["Xcorr 206Pb/238U calibr. const. %err"]^2
             + ExtPerrA1 ^ 2 ) ", f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
@@ -104,9 +106,11 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
             
         ElseIf i = 2 --Perm4
           
+          --Place row-by-row expression for ["Total 206Pb/238U"]
           PlaceFormulae " = ["Xcorr 206Pb/238U calibr. const."] / WtdMeanA2 *
             StdUPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
           
+          --Place row-by-row expression for ["Total 206Pb/238U %err"]
           PlaceFormulae " = SQRT( ["Xcorr 206Pb/238U calibr. const. %err"]^2
             + ExtPerrA2 ^ 2 ) ", f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
@@ -117,25 +121,29 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
       
         If i = 1 --Perm3 and Perm4
           
+          --Place row-by-row expression for ["Total 208Pb/232Th"]
           PlaceFormulae " = ["Xcorr 208Pb/232Th calibr. const."] / WtdMeanA1 *
             StdThPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
           
+          --Place row-by-row expression for ["Total 208Pb/232Th %err"]
           PlaceFormulae " = SQRT( ["Xcorr 208Pb/232Th calibr. const. %err"]^2
             + ExtPerrA1 ^ 2 ) ", f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
             
         ElseIf i = 2 --Perm2
           
+          --Place row-by-row expression for ["Total 208Pb/232Th"]
           PlaceFormulae " = ["Xcorr 208Pb/232Th calibr. const."] / WtdMeanA2 *
             StdThPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
           
+          --Place row-by-row expression for ["Total 208Pb/232Th %err"]
           PlaceFormulae " = SQRT( ["Xcorr 208Pb/232Th calibr. const. %err"]^2
             + ExtPerrA2 ^ 2 ) ", f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
           
         End If --i = 1 or 2
         
-      End If --m = pi...col
+      End If --m = piPb8Th2_totCol
       
     Next i
   
@@ -147,11 +155,11 @@ Now calculate the corresponding ["Total 238U/206Pb"], via simple inversion:
       PlaceFormulae " = 1 / ["Total 206Pb/238U"] ", f, piU8Pb6_totCol, L  
       
       --Fill column ["Total 238U/206Pb %err"]:
-      PlaceFormulae " = ["Total 238U/206Pb"] ", f, piU8Pb6_TotEcol, L
+      PlaceFormulae " = ["Total 206Pb/238U %err"] ", f, piU8Pb6_TotEcol, L
       
     End If
   
-Now calculate the "secondary" daughter-parent isotopic ratio, for the permutations where no calibration constant is available. Specifically, this means calculating ["Total 208Pb/232Th"] for Perm1, and ["Total 206Pb/238U"] for Perm3. Note that the previously documented analogue of this subroutine for Standard data (Sub StdRadiogenicCols in SQUID 2.50) does **not** contain this step, but Squid3 should probably be revised to include it.  
+Now calculate the "secondary" daughter-parent isotopic ratio, for the permutations where no calibration constant is available. Specifically, this means calculating ["Total 208Pb/232Th"] for Perm1, and ["Total 206Pb/238U"] for Perm3. Note that the previously documented analogue of this subroutine for Standard data (Sub StdRadiogenicCols in SQUID 2.50) does **not** contain this step, but Squid3 should be revised to include it.  
   
     If (pbU = TRUE) AND (Switch.DirectAltPD = FALSE) --i.e. Perm1 only
       
@@ -226,7 +234,7 @@ With this in mind, the SQUID 2.50 code populates each of these 5 column in turn:
       
     End If
   
-If column ["4corr 206*/238"] exists, calculate 204Pb-corrected 206Pb*/238U values (and their uncertainties), and place them in columns ["4corr 206*/238"] and ["4corr 206*/238 %err"], along with their corresponding dates, which are placed in columns ["204corr 206Pb/238U Age"] and ["204corr 206Pb/238U Age 1serr"]. Strictly, these calculations are predicated on the presence of the column ["204/206"], but this code permits the calculation to proceed even if ["204/206"] does not exist (albeit by instead calculating an ["Total 206Pb/238U Age"]):  
+If column ["4corr 206*/238"] exists, calculate 204Pb-corrected 206Pb*/238U values (and their uncertainties), and place them in columns ["4corr 206*/238"] and ["4corr 206*/238 %err"], along with their corresponding dates, which are placed in columns ["204corr 206Pb/238U Age"] and ["204corr 206Pb/238U Age 1serr"]. Strictly, these calculations are predicated on the presence of the column ["204/206"], but this code permits the calculation to proceed even if ["204/206"] does not exist (albeit by instead calculating an ["Total 206Pb/238U Age"]). Squid3 could (and probably should) calculate BOTH ["204corr 206Pb/238U Age"] and ["Total 206Pb/238U Age"] as a matter of course, just because we can:  
   
     If piPb6U8_4col > 0 --i.e. if column ["4corr 206*/238"] exists
     
@@ -237,11 +245,10 @@ If column ["4corr 206*/238"] exists, calculate 204Pb-corrected 206Pb*/238U value
       --Var(Rad6/8) = Var(Tot6/8) + (sComm_64/(Alpha-sComm_64))^2 * Var(Alpha)
       --which is correct in detail, although easier to read if rearranged:
       --Var(Rad6/8) = Var(Tot6/8) + Var(Alpha) * ( (sComm_64/(Alpha-sComm_64))^2 )
-      --Defining ["4corr 206*/238 %err"] = t1 = sqrt[Var(Rad6/8)]:
+      --Defining ["4corr 206*/238 %err"] = sqrt[Var(Rad6/8)]:
       
-      t1 = " = SQRT( ["Total 206Pb/238U %err"]^2 + ( sComm_64 * ["204/206 %err"] / 
-           (1 / ["204/206"] - sComm_64) )^2 )" 
-      PlaceFormulae t1, f, piPb6U8_4ecol, L
+      PlaceFormulae " = SQRT( ["Total 206Pb/238U %err"]^2 + ( sComm_64 *  
+        ["204/206 %err"] / ( 1 / ["204/206"] - sComm_64) )^2 ) ", f, piPb6U8_4ecol, L
   
       If piU8Pb6_4col > 0 --i.e. if column ["4corr 238/206*"] exists
       
@@ -254,7 +261,7 @@ If column ["4corr 206*/238"] exists, calculate 204Pb-corrected 206Pb*/238U value
       End If
   
       --Now populate column ["204corr 206Pb/238U Age"]:
-      PlaceFormulae " = LN( 1 + ["4corr 206*/238"] ) / Lambda238Ma, 
+      PlaceFormulae " = LN( 1 + ["4corr 206*/238"] ) / Lambda238Ma ", 
         f, piAgePb6U8_4col, L
       --where Lambda238Ma has units "Ma^-1", so Age will be in Ma.
       
@@ -265,10 +272,9 @@ If column ["4corr 206*/238"] exists, calculate 204Pb-corrected 206Pb*/238U value
       d4 = ( ["Total 206Pb/238U"] * ["204/206"] )^2
       d5 = ( 1 / Lambda238Ma / 
              EXP( Lambda238Ma * ["204corr 206Pb/238U Age"] ) )^2
-      --where Lambda238Ma has units "Ma^-1", so d2 will be in Ma.
+      --where Lambda238Ma has units "Ma^-1".
       
-      d2 = " = SQRT( d5 * d4 * (d1 + d3) )"
-      PlaceFormulae d2, f, piAgePb6U8_4ecol, L
+      PlaceFormulae " = SQRT( d5 * d4 * (d1 + d3) ) ", f, piAgePb6U8_4ecol, L
   
     ElseIf (piPb46col = 0) AND (piAgePb6U8_4col > 0) --this curious ElseIf
     --covers the possibility that a column ["204corr 206Pb/238U Age"] might
@@ -322,9 +328,9 @@ The next step is to perform the superset of calculations enabled by the measurem
         t1 = ( ( ["207/206"] - ["4corr 207*/206*"] ) * ["204/206 %err"] 
                / 100 / ["204/206"] )^2
         t3 = ( ["207/206 %err"] / ["204/206"] / 100 * ["207/206"] )^2
-        t5 = " = ABS( SQRT( t1 + t3 ) / NetAlpha * 100 / ["4corr 207*/206*"] "
            
-        PlaceFormulae t5, f, piPb76_4eCol, L
+        PlaceFormulae " = ABS( SQRT( t1 + t3 ) / NetAlpha * 100 / ["4corr 207*/206*"] ) ",
+           f, piPb76_4eCol, L
     
         If piaAgePb76_4Col > 0 --i.e. if column ["204corr 207Pb/206Pb Age"] exists,
         --the form of the next calculations depend on whether column ["204/206"] 
@@ -340,7 +346,7 @@ The next step is to perform the superset of calculations enabled by the measurem
             
             --Place LudwigLibrary expression for ["204corr 207Pb/206Pb Age 1serr"]:
             PlaceFormulae " = AgeErPb76( ["4corr 207*/206*"],["4corr 207*/206* %err"] 
-              ,,,,TRUE ) ", f, piaAgePb76_4eCol, L  
+              ,,,, TRUE ) ", f, piaAgePb76_4eCol, L  
              
           Else --i.e. if column ["204/206"] does *NOT* exist. Note that this Else
           --appears to be redundant, as this If loop cannot be traversed unless BOTH
@@ -358,7 +364,7 @@ The next step is to perform the superset of calculations enabled by the measurem
             --Place LudwigLibrary expression for ["Total 207Pb/206Pb Age 1serr"]
             --in the column **designated** ["204corr 207Pb/206Pb Age 1serr"]:
             PlaceFormulae " = AgeErPb76( ["Total 207*/206*"],["Total 207*/206* %err"] 
-              ,,,,TRUE ) ", f, piaAgePb76_4eCol(0), L  
+              ,,,,TRUE ) ", f, piaAgePb76_4eCol, L  
             
           End If --piPb46col > 0 --i.e. if column ["204/206"] exists
             
@@ -379,7 +385,7 @@ The next step is to perform the superset of calculations enabled by the measurem
         
           --Calculate and place rho (error correlation) value ["4corr err corr"]:
           PlaceFormulae " = ["4corr 206*/238 %err"] / ["4corr 207*/235 %err"] ",
-            f, piPb7U5_4ecol, L
+            f, piPb7U5Pb6U8_4rhoCol, L
 
         End If --BOTH columns ["4corr 207*/235"] and ["4corr 206*/238"] exist
         
@@ -566,7 +572,7 @@ The next step is to calculate Xcorr 208Pb/232Th ratios, dates and uncertainties 
   
 The next thing SQUID 2.50 does is calculate ["208corr 206Pb/238U Age"] and its uncertainty. As for the 207corr equivalent, this is a hangover from SQUID 1, where these two ages and their errors were presented *without* the actual source ratios! SQID 2.50 rectifies that, but only "in reverse" (i.e. it still calculates the Age first, and then derives the ratios from the Ages). *Note* that the following If condition seems irrelevant at best (incorrect at worst), as neither ["204/206"] nor any of its dependents are required in order to perform the LudwigLibrary calculations 'Age8Corr' or 'AgeEr8Corr'. I think it is possible that the condition should read "If piPb86col > 0" (i.e. if column ["208/206"] exists), because that would make more sense, but *note* that piPb86col > 0 is already a precondition of the entire loop, and so would be redundant here. 
 
-After some deliberation, I have left the If condition (piPb4col > 0) as it was specified by Ludwig. One possibility is that The If condition should be removed entirely; perhaps these particular calculations should be mandatory if the foregoing If conditions have been satisfied.    
+After some deliberation, I have left the If condition (piPb4col > 0) as it was specified by Ludwig. One possibility is that the If condition should be removed entirely; perhaps these particular calculations should be mandatory if the foregoing If conditions have been satisfied.    
   
 For use as arguments in ensuing LudwigLibrary functions, first define sComm_68 as the inverse of sComm_86, and TotPb8Th2AbsErr as the Th-Pb equivalent of the previously defined TotPb6U8AbsErr, and then proceed:  
    
@@ -587,7 +593,7 @@ For use as arguments in ensuing LudwigLibrary functions, first define sComm_68 a
         
       End If --piPb46col > 0 --i.e. if ["204/206"] exists.
   
-SQUID 2.50 has a user-controlled Boolean pbCalc8corrConcPlotRats which controls whether the 208corr isotopic ratios required for Wetherill and Tera-Wasserburg concordia plots are calculated (possibly because they frequently give results that are ridiculous or impossible in the case of high-Th analyses). But in Squid3, I would think that errors in calculations would be handled separately, and that this Boolena ought to at least be TRUE by default, if not hard-coded TRUE. Then, if column ["208corr 206Pb/238U Age"] exists, the code continues:  
+SQUID 2.50 has a user-controlled Boolean (pbCalc8corrConcPlotRats) which controls whether the 208corr isotopic ratios required for Wetherill and Tera-Wasserburg concordia plots are calculated (possibly because they frequently give results that are ridiculous or impossible in the case of high-Th analyses). But in Squid3, I would think that errors in calculations would be handled separately, and that this Boolean ought to at least be TRUE by default, if not hard-coded TRUE. Then, if column ["208corr 206Pb/238U Age"] exists, the code continues:  
   
       If (pbCalc8corrConcPlotRats = TRUE) AND (piAgePb6U8_8col > 0)
       --i.e. if user has requested 208corr Concordia ratios AND the column
@@ -638,7 +644,7 @@ SQUID 2.50 has a user-controlled Boolean pbCalc8corrConcPlotRats which controls 
           
         End If --piPb7U5_8col > 0  --i.e. if column ["8corr 207*/235"] exists
   
-The final step in this loop is to evaluate ["8corr 207*/206* and its uncertainty, and then use those to generate ["208corr 207Pb/206Pb Age"] and its error:  
+The final step in this loop is to evaluate ["8corr 207*/206*"] and its uncertainty, and then use those to generate ["208corr 207Pb/206Pb Age"] and its error:  
   
         If piPb76_8col > 0 --i.e. if column ["8corr 207*/206*"] exists
         
@@ -662,6 +668,10 @@ The final step in this loop is to evaluate ["8corr 207*/206* and its uncertainty
           --Place LudwigLibrary expression for ["208corr 207Pb/206Pb Age 1serr"]:      
           PlaceFormulae " = AgeErPb76( ["8corr 207*/206*"], ["8corr 207*/206* %err"]
             ,,,, TRUE ) ", f, piAgePb76_8ecol, L
+          
+          --PLACE EXPRESSION FOR 208CORR DISCORDANCE (SQUID 2.50 DOES NOT EVALUATE IT)
+          --INSERT IDENTICAL EXPRESSION TO 204CORR DISCORDANCE, BUIT WITH 8CORR RATIOS
+          --AND AGES SUBSTITUTED!
         
         End If --piAgePb76_8col > 0 --i.e. column ["208corr 207Pb/206Pb Age"] exists
   
@@ -676,3 +686,4 @@ The final step in this loop is to evaluate ["8corr 207*/206* and its uncertainty
     --the Uranium concentration reference material pale yellow.
     
     End Sub
+  
