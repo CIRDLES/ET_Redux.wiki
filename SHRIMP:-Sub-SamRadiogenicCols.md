@@ -37,7 +37,7 @@ In each case, the measured (or total) Pb-isotope ratio can be considered as the 
   
     NetAlpha = Alpha - sComm_64 --i.e. R64r = R64m - R64c
     NetBeta = Beta - sComm_74 --i.e. R74r = R74m - R74c
-    NetGamma = Gamma - sComm_68 --i.e. R84r = R84m - R84c
+    NetGamma = Gamma - sComm_84 --i.e. R84r = R84m - R84c
 
 For the daughter isotopes of calibration-related interest (i.e 206Pb and 208Pb), it is possible to define, row-by-row, proportionality factors describing the radiogenic component as a fraction of the total measured value. The calculated values of radd6 and radd8 are used later in this subroutine:  
     
@@ -90,12 +90,12 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
         If i = 1 --Perm1 and Perm2
           
           --Place row-by-row expression for ["Total 206Pb/238U"]
-          PlaceFormulae " = ["Xcorr 206Pb/238U calibr. const."] / WtdMeanA1 *
-            StdUPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          PlaceFormulae " = ["Uncorr Pb/U const"] / WtdMeanA1 * StdUPbRatio ", f, m, L 
+          --i.e. place expression in col m, rows f to L  
           
           --Place row-by-row expression for ["Total 206Pb/238U %err"]
-          PlaceFormulae " = SQRT( ["Xcorr 206Pb/238U calibr. const. %err"]^2
-            + ExtPerrA1 ^ 2 ) ", f, m + 1, L 
+          PlaceFormulae " = SQRT( ["Uncorr Pb/U const %err"]^2 + ExtPerrA1 ^ 2 ) ",
+            f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
             --Recall that ExtPerrA is defined as max(R, S) where S is the ExtPerr
             --value (at 1-sigma, as a percentage) returned by the relevant 
@@ -107,12 +107,12 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
         ElseIf i = 2 --Perm4
           
           --Place row-by-row expression for ["Total 206Pb/238U"]
-          PlaceFormulae " = ["Xcorr 206Pb/238U calibr. const."] / WtdMeanA2 *
-            StdUPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          PlaceFormulae " = ["Uncorr Pb/U const"] / WtdMeanA2 * StdUPbRatio ", f, m, L
+            --i.e. place expression in col m, rows f to L  
           
           --Place row-by-row expression for ["Total 206Pb/238U %err"]
-          PlaceFormulae " = SQRT( ["Xcorr 206Pb/238U calibr. const. %err"]^2
-            + ExtPerrA2 ^ 2 ) ", f, m + 1, L 
+          PlaceFormulae " = SQRT( ["Uncorr Pb/U const %err"]^2 + ExtPerrA2 ^ 2 ) ",
+            f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
           
         End If --i = 1 or 2
@@ -122,23 +122,23 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
         If i = 1 --Perm3 and Perm4
           
           --Place row-by-row expression for ["Total 208Pb/232Th"]
-          PlaceFormulae " = ["Xcorr 208Pb/232Th calibr. const."] / WtdMeanA1 *
-            StdThPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          PlaceFormulae " = ["Uncorr Pb/Th const"] / WtdMeanA1 * StdThPbRatio ", f, m, L 
+          --i.e. place expression in col m, rows f to L  
           
           --Place row-by-row expression for ["Total 208Pb/232Th %err"]
-          PlaceFormulae " = SQRT( ["Xcorr 208Pb/232Th calibr. const. %err"]^2
-            + ExtPerrA1 ^ 2 ) ", f, m + 1, L 
+          PlaceFormulae " = SQRT( ["Uncorr Pb/Th const %err"]^2 + ExtPerrA1 ^ 2 ) ",
+            f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
             
         ElseIf i = 2 --Perm2
           
           --Place row-by-row expression for ["Total 208Pb/232Th"]
-          PlaceFormulae " = ["Xcorr 208Pb/232Th calibr. const."] / WtdMeanA2 *
-            StdThPbRatio ", f, m, L --i.e. place expression in col m, rows f to L  
+          PlaceFormulae " = ["Uncorr Pb/Th const"] / WtdMeanA2 * StdThPbRatio ", f, m, L
+          --i.e. place expression in col m, rows f to L  
           
           --Place row-by-row expression for ["Total 208Pb/232Th %err"]
-          PlaceFormulae " = SQRT( ["Xcorr 208Pb/232Th calibr. const. %err"]^2
-            + ExtPerrA2 ^ 2 ) ", f, m + 1, L 
+          PlaceFormulae " = SQRT( ["Uncorr Pb/Th const %err"]^2 + ExtPerrA2 ^ 2 ) ",
+            f, m + 1, L 
             --i.e. place expression in col m + 1, rows f to L
           
         End If --i = 1 or 2
@@ -147,17 +147,7 @@ Start by calculating one or both of ["Total 206Pb/238U"] and/or ["Total 208Pb/23
       
     Next i
   
-Now calculate the corresponding ["Total 238U/206Pb"], via simple inversion: 
-  
-    If piPb6U8_totCol > 0 --i.e. if ["Total 206Pb/238U"] exists
-      
-      --Fill column ["Total 238U/206Pb"]:
-      PlaceFormulae " = 1 / ["Total 206Pb/238U"] ", f, piU8Pb6_totCol, L  
-      
-      --Fill column ["Total 238U/206Pb %err"]:
-      PlaceFormulae " = ["Total 206Pb/238U %err"] ", f, piU8Pb6_TotEcol, L
-      
-    End If
+The next step in the SQUID 2.50 involves the calculation of ["Total 238U/206Pb"] by simple inversion. However, that calculation is premature, as its precursor ["Total 206Pb/238U"] has not yet been calculated for Perm3. Therefore, I have switched the order of those successive If loops, so the calculation of the "secondary" daughter-parent isotopic ratio (for the permutations where no calibration constant is available) happens first, and the inversion happens second:  
   
 Now calculate the "secondary" daughter-parent isotopic ratio, for the permutations where no calibration constant is available. Specifically, this means calculating ["Total 208Pb/232Th"] for Perm1, and ["Total 206Pb/238U"] for Perm3. Note that the previously documented analogue of this subroutine for Standard data (Sub StdRadiogenicCols in SQUID 2.50) does **not** contain this step, but Squid3 should be revised to include it.  
   
@@ -178,16 +168,28 @@ Now calculate the "secondary" daughter-parent isotopic ratio, for the permutatio
     ElseIf (pbTh = TRUE) AND (Switch.DirectAltPD = FALSE) AND (piPb6U8_totCol > 0)
     --i.e. Perm3 only, and even then, only if column ["Total 206Pb/238U"] exists
       
-      --Fill column ["Total 238U/206Pb"] on SampleData:
+      --Fill column ["Total 206Pb/238U"] on SampleData:
       PlaceFormulae " = ["Total 208Pb/232Th"] / ["208/206"] * ["232Th/238U"] ", 
         f, piPb6U8_totCol, L
       
-      --Fill column ["Total 238U/206Pb %err"] on SampleData:
+      --Fill column ["Total 206Pb/238U %err"] on SampleData:
       PlaceFormulae " = SQRT( ["208/206 %err"]^2 + ["Total 208Pb/232Th %err"]^2 + 
           ["232Th/238U %err"]^2 ) ", f, piPb6U8_totEcol, L
       
     End If
   
+*Now* calculate ["Total 238U/206Pb"], via simple inversion, everywhere ["Total 206Pb/238U"] exists: 
+  
+    If piPb6U8_totCol > 0 --i.e. if ["Total 206Pb/238U"] exists
+      
+      --Fill column ["Total 238U/206Pb"]:
+      PlaceFormulae " = 1 / ["Total 206Pb/238U"] ", f, piU8Pb6_totCol, L  
+      
+      --Fill column ["Total 238U/206Pb %err"]:
+      PlaceFormulae " = ["Total 206Pb/238U %err"] ", f, piU8Pb6_TotEcol, L
+      
+    End If
+    
 Now, if a uranium concentration reference material has been defined (i.e. column ["ppmU"] contains data), it is time to calculate and populate the columns containing the ppm values of radiogenic Pb, according to the various index isotope. There are a total of five permutations, comprising ["X-corr ppm 206*"], where X = 4, 7 or 8, and [Y-corr ppm 208*"], where Y = 4 or 7.  
 
 Note that SQUID 2.50 uses the 'magic number' 0.859 hard-coded, and for initial testing, this should be replicated. In terms of models of physical constants, however, the value 0.859 is derived via:  
@@ -210,11 +212,11 @@ With this in mind, the SQUID 2.50 code populates each of these 5 column in turn:
   
           Case 2 --populate column ["7-corr ppm 206*"]
           PlaceFormulae " = ["Total 206Pb/238U"] * ["ppmU"] * 0.859 *
-            ( 1 - ["204/206 fr. 207"] * sComm_64 ) ", f, piaRadDauCol_76, L
+            ( 1 - ["7-corr 204Pb/206Pb"] * sComm_64 ) ", f, piaRadDauCol_76, L
           
           Case 3 --populate column ["8-corr ppm 206*"]
           PlaceFormulae " = ["Total 206Pb/238U"] * ["ppmU"] * 0.859 *
-            ( 1 - ["204/206 fr. 208"] * sComm_64 ) ", f, piaRadDauCol_86, L
+            ( 1 - ["8-corr 204Pb/206Pb"] * sComm_64 ) ", f, piaRadDauCol_86, L
           
           Case 4 --populate column [4-corr ppm 208*"], noting that this calculation draws
           --on the row-by-row results determined in Case 1
@@ -466,7 +468,7 @@ The next step is to calculate Xcorr 208Pb/232Th ratios, dates and uncertainties 
         --where Lambda232Ma has units "Ma^-1", so Age will be in Ma.
 
         --Place expression for ["204corr 208Pb/232Th Age 1serr"]:
-         PlaceFormulae " = ["4corr 208*/232"] ) / Lambda232Ma / 
+         PlaceFormulae " = ["4corr 208*/232"] / Lambda232Ma / 
            (1 + ["4corr 208*/232"] ) * ["4corr 208*/232 %err"] / 100 ", 
            f, piAgePb8Th2_4eCol, L  
         --where Lambda232Ma has units "Ma^-1", so Age 1serr will be in Ma.
