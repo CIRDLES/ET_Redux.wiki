@@ -56,6 +56,10 @@ The next step is to calculate ALL of the applicable **proportions** of common Pb
       Term2 = 100 * sComm84 / ["208/206"] * ["204/206"]
       PlaceFormulae Term2, Frw, piStdCom8_4col, Lrw
       
+      --Fifth, fill column ["7-corr%com208"], different to StandardData:
+      Term2 = 100 * sComm84 / ["208/206"] * ["7-corr204Pb/206Pb"]
+      PlaceFormulae Term2, Frw, piStdCom8_7col, Lrw
+      
     End If  
 
 The next step is to calculate all the applicable **radiogenic** 208Pb/206Pb values. Note that SQUID 2.50 currently calculates **both** possible 208Pb/206Pb values (204-corrected and 207-corrected) for all analyses on the SampleData sheet, but only calculates (at most) **one** radiogenic 208Pb/206Pb value for the StandardData sheet. I don't see why this should be so: I think SQUID 3.0 should calculate both (and therefore that the If criteria below should be modified accordingly):  
