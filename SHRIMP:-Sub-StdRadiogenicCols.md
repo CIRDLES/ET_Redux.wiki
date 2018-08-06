@@ -74,41 +74,176 @@ Note that the following headers are not always an accurate representation of the
       
     End If
      
-The next step is to specify the IDTIMS-determined reference isotopic ratio for the Standard (part of the Standard-specific "model", and derived in SQUID 2.50 simply by converting the reference "age" of the Standard (206Pb*/238U, or 208Pb*/232Th, or both) to the corresponding isotopic ratio value. As described previously, those age-specific reference isotopic ratios are stored as StdUPbRatio (206Pb*/238U), StdThPbRatio (208Pb*/232Th), and Std_76 (207Pb*/206Pb*), respectively. The code continues:  
+The next step is to specify the IDTIMS-determined reference isotopic ratio for the Standard (part of the Standard-specific "model", and derived in SQUID 2.50 simply by converting the reference "age" of the Standard (206Pb*/238U, or 208Pb*/232Th, or both) to the corresponding isotopic ratio value. As described previously, those age-specific reference isotopic ratios are stored as StdUPbRatio (206Pb*/238U), StdThPbRatio (208Pb*/232Th), and Std_76 (207Pb*/206Pb*), respectively.  
+  
+Before resuming the SQUID 2.50 code, I have inserted some code to calculate ["Total 206Pb/238U"] and ["Total 208Pb/232Th"] for the Standard. Note that these calculations do not exist in SQUID 2.50, but they are required in order to repair some SQUID 2.50 bugs affecting Perm3, and to sensibly extend the functionality of SQUID 2.50 (and Squid3) in Perm1. These newly-defined parameters appear to have no direct use for Perm2 or Perm4, but I see no harm in calculating them anyway. By analogy with other similar code in SQUID 2.50, the first part of the new insertion is a For loop that closely resembles that employed in subroutine SamRadiogenic Cols:  
+
+    For i = 1 To piNumDauPar --recall piNumDauPar = 2 for Perm2 and Perm 4, else 1
+
+      If ( (i = 1) AND (pbU = TRUE) ) OR ( (i = 2) AND (pbTh = TRUE) ) 
+      -- first part of the If covers Perm1 and Perm2; the second part covers Perm4
+    
+        m = piPb6U8_totCol --index number for ["Total 206Pb/238U"] column
+        --NOTE that SQUID 3.0 will need to key this to index-isotope, no matter how
+        --counter-intuitive that seems!
+    
+      ElseIf ( (i = 1) AND (pbTh = TRUE) ) OR ( (i = 2) AND (pbU = TRUE) ) 
+      -- first part of the If covers Perm3 and Perm4; the second part covers Perm2
+    
+        m = piPb8Th2_totCol --index number for ["Total 208Pb/232Th"] column
+        --NOTE that SQUID 3.0 will need to key this to index-isotope, no matter how
+        --counter-intuitive that seems!
+    
+      Else
+  
+        m = 0 --should never happen
+
+      End If
+
+      --Now place formulae for so-called ["Total 206Pb/238U"] and/or so-called 
+      --["Total 208Pb/232Th"]. Note that in SQUID 3.0, because we are performing
+      --calculations for ALL candidate index-isotopes, these calculations need to
+      --be generalised to give results like ["Xcorr Tot 206Pb/238U"] (where X can
+      --be 4 or 7 (Perm1,2,4) or 8 (Perm1 only)), or ["Ycorr Total 208Pb/232Th"]
+      --(where Y can be 4 or 7 (Perm2,3,4)).
+  
+      --Calculate ["Total 206Pb/238U"] or ["Total 208Pb/232Th"]
+      If m = piPb6U8_totCol --Place row-by-row expression for ["Total 206Pb/238U"]
+  
+        If i = 1 --Perm1 and Perm2
+      
+          --Place row-by-row expression for ["Total 206Pb/238U"]
+          PlaceFormulae " = ["Uncorr Pb/U const"] / WtdMeanA1 * StdUPbRatio ", f, m, L 
+          --i.e. place expression in col m, rows f to L  
+      
+          --Place row-by-row expression for ["Total 206Pb/238U %err"]
+          PlaceFormulae " = SQRT( ["Uncorr Pb/U const %err"]^2 + ExtPerrA1 ^ 2 ) ",
+            f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+            --Recall that ExtPerrA is defined as max(R, S) where S is the ExtPerr
+            --value (at 1-sigma, as a percentage) returned by the relevant 
+            --WtdMeanAcalc, and R is an arbitrary "minimum" value for S (R = 0.75% 
+            --at Geoscience Australia, by convention). There is more detail on this
+            --at the very end of the documentation of subroutine WtdMeanAcalc: it 
+            --is described under extBox.
+            
+        ElseIf i = 2 --Perm4
+      
+          --Place row-by-row expression for ["Total 206Pb/238U"]
+          PlaceFormulae " = ["Uncorr Pb/U const"] / WtdMeanA2 * StdUPbRatio ", f, m, L
+            --i.e. place expression in col m, rows f to L  
+      
+          --Place row-by-row expression for ["Total 206Pb/238U %err"]
+          PlaceFormulae " = SQRT( ["Uncorr Pb/U const %err"]^2 + ExtPerrA2 ^ 2 ) ",
+            f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+      
+        End If --i = 1 or 2
+    
+      ElseIf m = piPb8Th2_totCol --Place expression for ["Total 208Pb/232Th"]
+  
+        If i = 1 --Perm3 and Perm4
+      
+          --Place row-by-row expression for ["Total 208Pb/232Th"]
+          PlaceFormulae " = ["Uncorr Pb/Th const"] / WtdMeanA1 * StdThPbRatio ", f, m, L 
+          --i.e. place expression in col m, rows f to L  
+      
+          --Place row-by-row expression for ["Total 208Pb/232Th %err"]
+          PlaceFormulae " = SQRT( ["Uncorr Pb/Th const %err"]^2 + ExtPerrA1 ^ 2 ) ",
+            f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+        
+        ElseIf i = 2 --Perm2
+      
+          --Place row-by-row expression for ["Total 208Pb/232Th"]
+          PlaceFormulae " = ["Uncorr Pb/Th const"] / WtdMeanA2 * StdThPbRatio ", f, m, L
+          --i.e. place expression in col m, rows f to L  
+      
+          --Place row-by-row expression for ["Total 208Pb/232Th %err"]
+          PlaceFormulae " = SQRT( ["Uncorr Pb/Th const %err"]^2 + ExtPerrA2 ^ 2 ) ",
+            f, m + 1, L 
+            --i.e. place expression in col m + 1, rows f to L
+      
+        End If --i = 1 or 2
+        
+      End If --m = piPb8Th2_totCol
+      
+    Next i
+  
+The second part of the new insertion involves calculation of the "secondary" daughter-parent isotopic ratio, for the permutations where no calibration constant is available. Specifically, this means calculating ["Total 208Pb/232Th"] for Perm1, and ["Total 206Pb/238U"] for Perm3. 
+  
+    If (pbU = TRUE) AND (Switch.DirectAltPD = FALSE) --i.e. Perm1 only
+  
+      If piPb8Th2_totCol > 0  --i.e. if column ["Total 208Pb/232Th"] exists
+  
+        --Fill column ["Total 208Pb/232Th"]:
+        PlaceFormulae " = ["Total 206Pb/238U"] * ["208/206"] / ["232Th/238U"] ", 
+          f, piPb8Th2_totCol, L
+  
+        --Fill column ["Total 208Pb/232Th %err"]:
+        PlaceFormulae " = SQRT( ["208/206 %err"]^2 + ["Total 206Pb/238U %err"]^2 + 
+          ["232Th/238U %err"]^2 ) ", f, piPb8Th2_totEcol, L
+  
+      End If
+
+    ElseIf (pbTh = TRUE) AND (Switch.DirectAltPD = FALSE) AND (piPb6U8_totCol > 0)
+    --i.e. Perm3 only, and even then, only if column ["Total 206Pb/238U"] exists
+  
+      --Fill column ["Total 206Pb/238U"]:
+      PlaceFormulae " = ["Total 208Pb/232Th"] / ["208/206"] * ["232Th/238U"] ", 
+        f, piPb6U8_totCol, L
+  
+      --Fill column ["Total 206Pb/238U %err"]:
+      PlaceFormulae " = SQRT( ["208/206 %err"]^2 + ["Total 208Pb/232Th %err"]^2 + 
+        ["232Th/238U %err"]^2 ) ", f, piPb6U8_totEcol, L
+  
+    End If
+  
+This marks the end of the newly-inserted code, because now we have the "new" columns ["Total 206Pb/238U"] and its %err, and ["Total 208Pb/232Th"] and its %err, for all four permutations. The adapted SQUID 2.50 code continues:  
   
     If piStdPb6U8_4col > 0 --i.e. if column 204corr 206Pb*/238U exists on StandardData
-      
+    --Ideally it always would and seemingly it always does, although the expressions
+    --placed by Ludwig are not always sensible!  
+
       If (pbTh = TRUE) AND (piNumDauPar = 1) --i.e. Perm3
-        
-        q = "StdThPbRatio"
+      --Bodorkos 2018-08-06: It is necessary to manufacture ["Total 208Pb/232Th"] and
+      --["Total 206Pb/238U"], analogous to the procedure routinely undertaken for 
+      --unknowns, as the Th-Pb-centric expression placed by Ludwig as "s" below:
+      --" = SA / WtdMnA * StdThPbRatio " is a nonsense with respect to 206*/238.
+           
+        --Place expression for ["4corr-206*/238"]:
+        PlaceFormulae " = ["Total 206Pb/238U"] * ( 1 - sComm_64 * ["204/206"] ) ",
+          f, piStdPb6U8_4col, L
+
+        --Place expression for ["4corr-206*/238 %err"]:
+        PlaceFormulae " = SQRT( ["Total 206Pb/238U %err"]^2 + 
+          ( sComm_64 * ["204/206 %err"] / ( 1/["204/206"] - sComm_64 ) )^2 ) ",
+          f, piStdPb6U8_4ecol, L
       
       Else --i.e. Perm1, Perm2, Perm4
+      --Bodorkos 2018-08-06: Outside of Perm3, there is no change to the method of
+      --calculating ["4corr-206*/238"] or its error: code has been revised to bring
+      --The PlaceFormulae statements inside the "Else" clause:  
         
-        q = "StdUPbRatio"
-       
+        --Place expression for ["4corr-206*/238"]:
+        PlaceFormulae " = SA / WtdMnA * StdUPbRatio ", f, piStdPb6U8_4col, L
+
+        --Then place expression ["4corr-206*/238 %err"], but note that Ludwig's 
+        --original contains a bug! When primary ratio = 208/232 and piNumDauPar = 2 
+        --(i.e. 206/238 is calculated directly, but as the secondary ratio, which is
+        --the definition of Perm4), Ludwig's original code wrongly equates 
+        --["206*/238 %err"] with the %err of the 208/232 calibr. const. This is 
+        --obviously bad: instead, ["206*/238 %err"] should be equated with %err of the
+        --206/238 calibr. const. Easily fixed via Perm-dependent definition of "sae" 
+        --near the start of sub StdRadiogenicCols:
+
+        --PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L --Ludwig original
+      
+        PlaceFormulae "= sae", f, 1 + piStdPb6U8_4col, L --Bodorkos 2018-07-02 revision
+        --End of Bodorkos 2018-08-06 changes to ["4corr 206*/238"]
+        
       End If
-      
-      s = "=" & SA & "/" & WtdMnA & "*" & q    
-      --so-called ["4corr-206Pb*/238U"], with Ludwig bugs repaired.
-      
-      --Now place the expression for so-called ["4corr-206Pb*/238U"]:
-      PlaceFormulae s, f, piStdPb6U8_4col, L
-      
-      --The following line places the expression for so-called 
-      --["4corr-206*/238 %err"], but Ludwig's code contains a bug!
-      
-      --PlaceFormulae "= sAe(1) ", f, 1 + piStdPb6U8_4col, L --Ludwig original
-      
-      s = "=" & sae --Bodorkos 2018-07-02 addition
-      PlaceFormulae s, f, 1 + piStdPb6U8_4col, L --Bodorkos 2018-07-02 revision
-       
-      --When primary D/P ratio = 208/232 and piNumDauPar = 2 (i.e. 206/238 calculated
-      --directly as secondary ratio), corresponding to Perm4, Ludwig's original code
-      --wrongly equates ["206*/238 %err"] with the %err of the 208/232 calibr. const.
-      --This is obviously bad: instead, ["206*/238 %err"] should be equated with %err
-      --of the 206/238 calibr. const. Easily fixed via Perm-dependent definition of
-      --"sae" near the start of sub StdRadiogenicCols.
-      
+           
     End If
      
     If piStdPb7U5_4col > 0 --i.e. if column 204corr 207Pb*/235U exists on StandardData
@@ -129,6 +264,95 @@ The next step is to specify the IDTIMS-determined reference isotopic ratio for t
      
     End If
   
+The final piece of newly-inserted code (i.e. not included in SQUID 2.50) is to generate the 208-corrected Wetherill Concordia columns on the StandardData sheet, noting that this option is only available for Perm1. Then, if column ["208corr 206Pb/238U Age"] exists, the code continues:
+  
+    If (pbU = TRUE) AND (Switch.DirectAltPD = FALSE) AND (piAgePb6U8_8col > 0)
+    --i.e. Perm1 only, and only if the column ["208corr 206Pb/238U Age"] exists:
+
+  If (pbCalc8corrConcPlotRats = TRUE) 
+  --i.e. if user has requested 208corr Concordia ratios AND 
+
+    If piU8Pb6_8col > 0 --i.e. if column ["8corr 238/206*"] exists
+      
+      --PLace LudwigLibrary expression for ["8corr 206*/238"] first:
+      PlaceFormulae " = Pb206U238rad( ["208corr 206Pb/238U Age"] ) ", 
+        f, piPb6U8_8col, L
+      
+      --Then place expression for ["8corr 206*/238 %err"]:
+      PlaceFormulae " = Lambda238Ma * ( 1 + ["8corr 206*/238"] ) * 
+        ["208corr 206Pb/238U Age 1serr"] * 100 / ["8corr 206*/238"] ",
+        f, piPb6U8_8ecol, L
+      
+      --Then place expression for ["8corr 238/206*"] by simple inversion:
+      PlaceFormulae " = 1 / ["8corr 206*/238"] ", f, piU8Pb6_8col, L
+      
+      --Finally, ["8corr 238/206* %err"] is equivalent to ["8corr 206*/238 %err"]:
+      PlaceFormulae " = ["8corr 206*/238 %err"] ", f, piU8Pb6_8ecol, L
+      
+    End If --piU8Pb6_8col > 0 --i.e. if column ["8corr 238/206*"] exists
+
+    If piPb7U5_8col > 0  --i.e. if column ["8corr 207*/235"] exists
+      
+      --Place LudwigLibrary expression for ["8corr 207*/235"]:
+      PlaceFormulae " = Rad8corPb7U5( ["208corr 206Pb/238U Age"], ["Total 206Pb/238U"],
+        ["207/206"], sComm_76 ) ", f, piPb7U5_8col, L
+     
+      --Define row-by-row TotPb7U5 as follows (noting that SQUID 2.50 hard-codes a 
+      --numeric value of 137.88 in lieu of physical constant Present238U235U):
+      TotPb7U5 = ["Total 206Pb/238U"] * ["207/206"] / Present238U235U
+      
+      --Now place LudwigLibrary expression for [8corr 207*/235 %err"], noting that
+      --the function has a total of 12 arguments:
+      PlaceFormulae " = Rad8corPb7U5perr( ["Total 206Pb/238U"], 
+        ["Total 206Pb/238U %err"], ["8corr 206*/238"], TotPb7U5, ["232Th/238U"], 
+        ["232Th/238U %err"], ["207/206"], ["207/206 %err"], ["208/206"], 
+        ["208/206 %err"], sComm_76, sComm_86 ) ", f, piPb7U5_8ecol, L
+      
+      --Now place LudwigLibrary expression for [8corr err corr"], noting that the
+      --function has a total of 11 arguments (as per previous, without TotPb7U5):
+      PlaceFormulae " = Rad8corConcRho( ["Total 206Pb/238U"], ["Total 206Pb/238U %err"], 
+        ["8corr 206*/238"], ["232Th/238U"], ["232Th/238U %err"], ["207/206"], 
+        ["207/206 %err"], ["208/206"], ["208/206 %err"], sComm_76, sComm_86 ) ",
+        f, piPb7U5Pb6U8_8rhoCol, L
+      
+    End If --piPb7U5_8col > 0  --i.e. if column ["8corr 207*/235"] exists
+The final step in this loop is to evaluate ["8corr 207*/206*"] and its uncertainty, and then use those to generate ["208corr 207Pb/206Pb Age"] and its error:
+
+    If piPb76_8col > 0 --i.e. if column ["8corr 207*/206*"] exists
+    
+      --Place expression for ["8corr 207*/206*"], noting that once again SQUID 2.50
+      --uses the hard-coded numeric value 137.88 in lieu of Present238U235U::
+      PlaceFormulae " = ["8corr 207*/235"] / ["8corr 206*/238"] / Present238U235U ",
+        f, piPb76_8col, L
+    
+      --Place expression for ["8corr 207*/206* %err"]:
+      PlaceFormulae " = SQRT( ["8corr 207*/235 %err"]^2 + ["8corr 206*/238 %err"]^2 -
+        2 * ["8corr 207*/235 %err"] * ["8corr 206*/238 %err"] * ["8corr err corr"] ) ",
+        f, piPb76_8ecol, L      
+
+    End If --piPb76_8col > 0 --i.e. if column ["8corr 207*/206*"] exists
+     
+    If piAgePb76_8col > 0 --i.e. if column ["208corr 207Pb/206Pb Age"] exists
+    
+      --Place LudwigLibrary expression for ["208corr 207Pb/206Pb Age"]:
+      PlaceFormulae " = AgePb76( ["8corr 207*/206*"] ) ", f, piAgePb76_8col, L
+    
+      --Place LudwigLibrary expression for ["208corr 207Pb/206Pb Age 1serr"]:      
+      PlaceFormulae " = AgeErPb76( ["8corr 207*/206*"], ["8corr 207*/206* %err"]
+        ,,,, TRUE ) ", f, piAgePb76_8ecol, L
+      
+      --PLACE EXPRESSION FOR 208CORR DISCORDANCE (SQUID 2.50 DOES NOT EVALUATE IT)
+      --INSERT IDENTICAL EXPRESSION TO 204CORR DISCORDANCE, BUIT WITH 8CORR RATIOS
+      --AND AGES SUBSTITUTED!
+    
+    End If --piAgePb76_8col > 0 --i.e. column ["208corr 207Pb/206Pb Age"] exists
+
+  End If --(pbCalc8corrConcPlotRats = TRUE) AND (piAgePb6U8_8col > 0)
+  --i.e. if user has requested 208corr Concordia ratios AND the column
+  --["208corr 206Pb/238U Age"] exists  
+  
+
+
 Now all that is left in this subroutine is to perform a row-by-row assessment of the radiogenic ratios, to assess their usefulness for plotting on a Wetherill concordia diagram. Data-rows that have returned errors, or nonsensical numerical values, are marked for exclusion via application of Strikethrough font:
   
     If (piStdPb7U5_4col > 0) AND (piStdPb6U8_4col > 0) 
