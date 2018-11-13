@@ -4,7 +4,51 @@ Further processing of the SampleData sheet is performed using the green "Group M
   
 Because "Group Me" can be pressed in a previously-saved SQUID-book opened in a newly-initiated instance of Excel, it is necessary for SQUID 2.50 to perform a series of validations: ensuring that the work book contains a sheet named "SampleData", making sure its format and structure is valid, and re-initialising fundamental variables. This documentation attempts to skip over all of that code, extracting only "data-oriented" validation checks potentially applicable to SQUID 3.0 (e.g. the number of analyses on the SampleData sheet, etc.), rather than "platform-oriented" checks stemming from the VBA environment.  
 
-Essentially, the preliminary checks involve (1) finding a worksheet named "SampleData" in the active Excel workbook (else End), and (2) checking that it is formatted correctly. In SQUID 2.50, this involves cycling through all the visible worksheets to find the text "SquidSampleData" in cell E1. When it finds that text, it then searches for the row containing the column-header data (formatted double-underline in the Excel worksheet). In a SampleData sheet unaffected by "offline" modification, the column-headings are in row 6.
+Essentially, the preliminary checks involve (1) finding a worksheet named "SampleData" in the active Excel workbook (else End), and (2) checking that it is formatted correctly. In SQUID 2.50, this involves cycling through all the visible worksheets to find the text "SquidSampleData" in cell E1. When it finds that text, it then searches for the row containing the column-header data (formatted double-underline in the Excel worksheet). In a SampleData sheet unaffected by "offline" modification, the column-headings are in row 6.  
+  
+## Fundamental Controls  
+As illustrated in the Grouping video, primary functionality of the Grouping algorithm in SQUID 2.50 is controlled by three **INDEPENDENT** controls: (1) the Boolean pbGrpAll (portrayed as 2-option radio-button), (2) the Boolean pbExtractAgeGroups (portrayed as check-box), and (3) the integer piOverCtCorrType (portrayed as 3-option radio-button)... **AND SO ON**. These controls are described individually below.  
+  
+### Boolean pbGrpAll  
+This controls whether any attempt will be made to break out SampleData into sample-specific worksheets for subsequent calculations, based on 'sample-prefixes' specified using the first few characters of the spot-names. The existence of meaningful sample-prefixes are by far the most common scenario in real SHRIMP data, so the usual setting for pbGrpAll is FALSE.  
+  
+It is, however, necessary to account for the pbGrpAll = TRUE case (which is most commonly used when a mount or analytical session analyses only a single unknown, and the 'sample-prefix' is omitted because it is unnecessary). Another important use-case for pbGrpAll = TRUE relates to "legacy" SHRIMP data, in this case meaning pre-2000 SHRIMP data which predated the advent of SQUID-1. At that time, SHRIMP mounts containing multiple samples were not very common, and the concept of 'sample-prefixes' was not widely applied by analysts. (In terms of practical usage by analysts, 'sample-prefixes' were in fact defined and popularised by SQUID itself, rather than having evolved independently.)  
+  
+### Boolean pbExtractAgeGroups  
+This controls whether any attempt will be made to extract a statistically coherent population of analyses of **ONE** specified "Group Date Type" (see list below), per iteration of Group Me. For each sample-prefix (noting that when pbGrpAll = TRUE, the 'sample-prefix' corresponds to the entire contents of the SampleData sheet), the ExtractAgeGroups process finds the **largest** population of spot-analyses for which a weighted mean with a probability-of-fit above a user-specified threshold (usually 0.05) can be calculated. In addition, this largest population must meet a user-specified 'proportion threshold' relative to the total number of analyses with that sample-prefix (usually 0.20).  
+  
+SQUID 2.50 exerts some control (via 'spinners' on the Group Me form) over the options available to the user for both thresholds. For probability-of-fit, the minimum value is 0.01, followed by 0.05, then increments of 0.05 up to 0.40 (which broadly corresponds to MSWD ~ 1), with the most commonly used value being 0.05 (for "95% confidence"). For population proportion, the minimum value is 0.20 (i.e. 20% of the total number of spots with that sample-prefix), then increments to 1.00, with the most commonly used value being 0.20 (essentially because it encompasses all higher values).  
+  
+The most usual setting for pbExtractAgeGroups is TRUE, because the extraction of a coherent age for the specified Group Date Type "does no harm" (i.e. an analyst is always free to subsequently modify the Group, or ignore it completely). In addition, in SQUID 2.50, setting pbExtractAgeGroups = TRUE enables spot-specific 'second iteration' common-Pb corrections (as opposed to pbExtractAgeGroups = FALSE, where the initial, 'default' values of sComm64, sComm74, etc. are retained through the entire data-calculation process).  
+
+In SQUID 2.50, the user-specified Group Date Type is applied to all user-defined sample-prefixes (as per the Grouping video). If there is a subset of sample-prefixes for which a second Group Date Type is of interest, it is necessary to conduct a second iteration of the Group Me process. A functional improvement that could be made in Squid3 would be to permit separate specification of the primary Group Date Type of interest for each sample-prefix, at least for display purposes (even if the underlying engine calculates the largest possible Group for **each** possible Group Date Type, for all specified sample-prefixes).  
+  
+For reference, SQUID 2.50 retains a master-list of Group Date Types, indexed by the integer piGrpDateType as follows:  
+  
+0 = Total 206Pb/238U Age (by default, this is **not** available to users)  
+1 = 204corr 206Pb/238U Age  
+2 = 207corr 206Pb/238U Age  
+3 = 208corr 206Pb/238U Age  
+4 = 204corr 207Pb/206Pb Age  
+5 = 204corr 208Pb/232Th Age  
+6 = 207corr 208Pb/232Th Age  
+7 = 208corr 207Pb/206Pb Age  
+  
+### Integer (via radio-button) piOverCtCorrType  
+This controls whether any attempt will be made to correct SampleData analyses for apparent overcounts (or undercounts) of 204Pb based on analyses of the primary 206Pb/238 (or 208Pb/232Th) reference material (i.e. StandardData). These can arise because count-rates at mass 204 are extremely low, so measurements there are vulnerable to inaccuracy (e.g. if ~0.1 counts/second of the total 204Pb count-rate is contributed by some nuclide that has mass 204 but is not actually 204Pb, significant systematic errors will arise in the 204Pb-based correction for common Pb, which will give inaccurate results). One way to assess the accuracy of 204Pb counts at session-scale is to monitor the (biweight mean) 204Pb-corrected 207Pb/206Pb date measured on the reference material.  
+  
+The "Perm1 0725" SQUID-book we prepared for the Korea Workshop is an excellent example. IDTIMS data for the GSC reference zircon Z6266 is truly concordant: 206/238 age = 207/206 age = 559 Ma. But if you scroll to the right on the StandardData sheet and look at the base of the spot-rows, you’ll see that the biweight mean 204Pb-corrected 207Pb/206Pb date measured for the session is 544 +/- 9 Ma (95% confidence). This is not within error of the IDTIMS reference value, so there is a problem, which can often be traced to the accuracy of the 204Pb-correction. The fact that the measured mean is 'young' relative to the reference value suggests that 204Pb has been "overcounted" (i.e. 'too much' signal has been measured at mass 204, and some of it is not 204Pb). The spot-specific magnitude of this "overcount" is defined by ["204 overcts/sec (fr. 207)"] column on the StandardData sheet, with the biweight mean for the session coming out at 0.083 +/- 0.06 counts/second (95% confidence).
+
+Careful analysts will be concerned about the effect of these "extra" counts at mass 204Pb on the "204Pb-corrected" data obtained from their unknown samples. One way to correct for this effect is to simply subtract 0.083 +/- 0.06 counts/second from the measured counts/second at mass 204 for **each and every unknown analysis**. The "Force concordance of 207Pb/235U - 206Pb/238U ages" radio-button enforces this subtraction for every analysis across all Grouped-samples. Similarly, the "Force concordance of 208Pb/232Th - 206Pb/238U ages" radio-button enforces an analogous subtraction for every analysis across all Grouped-samples, but based rather on 204Pb-corrected 208Pb/232Th, rather than 204Pb-corrected 207Pb/206Pb.
+  
+In arithmetical terms, the 204Pb-overcount correction **potentially** involves replacing the originally calculated ["204/206"] for **all** analyses on the SampleData sheet (i.e. across all sample-prefixes). In SQUID 2.50, the user must specify one of three options:
+
+* piOverCtCorrType = 0: "No overcount correction - use measured 204Pb" indicates that ["204/206"] as originally calculated for the SampleData sheet should be retained through all subsequent calculations. This is also the default.    
+  
+* piOverCtCorrType = 1: "Force concordance of 207Pb/235U - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be retained through all subsequent calculations. This is also the default.    
+* piOverCtCorrType = 2: "No overcount correction - use measured 204Pb" indicates that the originally calculated ["204/206"] should be retained through all subsequent calculations. This is also the default.    
+  
+far as I can tell, the first arithmetical manipulation is the (**OPTIONAL**) correction for apparent 204Pb overcounts on the reference material
   
 
 ' 09/03/25 -- Rewrite 204-overcount correction of 204/206 ratio & err to obviate problems
