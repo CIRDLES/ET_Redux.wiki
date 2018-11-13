@@ -47,24 +47,64 @@ In arithmetical terms, the 204Pb-overcount correction **potentially** involves r
 
 * piOverCtCorrType = 0: "No overcount correction - use measured 204Pb" indicates that ["204/206"] as originally calculated for the SampleData sheet should be retained through all subsequent calculations. This is also the default.    
   
-* piOverCtCorrType = 1: "Force concordance of 207Pb/235U - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be recalculated spot-by-spot for **all** sample-prefixes (i.e. every row in SampleData). This recalculation uses the original ["204Cps"], ["BackgroundCps"] and ["206Cps"] values, and institutes the subtraction of the biweight mean ["204 overcts/sec (fr. 207)"] value from **each and every** spot-value. The associated spot-specific ["204/206 %err"] value is also recalculated via quadratic addition of the biweight 95% confidence interval of ["204 overcts/sec (fr. 207)"] to the other sources of uncertainty.The arithmetic is detailed below.  
+* piOverCtCorrType = 1: "Force concordance of 207Pb/235U - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be recalculated spot-by-spot for **all** sample-prefixes (i.e. every row in SampleData). This recalculation uses the original ["204Cps"], ["BackgroundCps"] and ["206Cps"] values, and institutes the subtraction of the biweight mean ["204 overcts/sec (fr. 207)"] value from **each and every** spot-value. The associated spot-specific ["204/206 %err"] value is also recalculated via quadratic addition of the biweight 95% confidence interval of ["204 overcts/sec (fr. 207)"] to the other sources of uncertainty. The arithmetic is detailed below.  
      
-* piOverCtCorrType = 2: "Force concordance of 208Pb/232Th - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be recalculated spot-by-spot for **all** sample-prefixes (i.e. every row in SampleData). This recalculation uses the original ["204Cps"], ["BackgroundCps"] and ["206Cps"] values, and institutes the subtraction of the biweight mean ["204 overcts/sec (fr. 208)"] value from **each and every** spot-value. The associated spot-specific ["204/206 %err"] value is also recalculated via quadratic addition of the biweight 95% confidence interval of ["204 overcts/sec (fr. 208)"] to the other sources of uncertainty.The arithmetic is detailed below.    
+* piOverCtCorrType = 2: "Force concordance of 208Pb/232Th - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be recalculated spot-by-spot for **all** sample-prefixes (i.e. every row in SampleData). This recalculation uses the original ["204Cps"], ["BackgroundCps"] and ["206Cps"] values, and institutes the subtraction of the biweight mean ["204 overcts/sec (fr. 208)"] value from **each and every** spot-value. The associated spot-specific ["204/206 %err"] value is also recalculated via quadratic addition of the biweight 95% confidence interval of ["204 overcts/sec (fr. 208)"] to the other sources of uncertainty. The arithmetic is detailed below.  
   
-far as I can tell, the first arithmetical manipulation is the (**OPTIONAL**) correction for apparent 204Pb overcounts on the reference material
+***  
   
-
-' 09/03/25 -- Rewrite 204-overcount correction of 204/206 ratio & err to obviate problems
-'             reliance on tot204cps-Bkrdcps being nonzero.  Instead of correcting the measured
-'             204/206 for overcounts, calculate the ratio entirely from the 204, 206, & bkrd cps
-'             columns.  Also, instead of just keeping the uncorrected 4/6 error, calculate rigorously
-'             from the counting stats used in the corrected 4/6.  Also, instead of using the "fsFcell"
-'             function, which relies on the possibly out-dated ColIndex sheet, specifically find the
-'             required col-headers required for the cell addresses in the cell formulae.
-' 09/04/10 -- Replace the "99" in "frSr(Frw, 1, Lrw, 99).Sort" by "fiEndCol(flHeaderRow(0))"
-'             so that can deal with sample sheets with >=100 columns.
-' 09/07/09 -- Major code-rewrite.  From the Sample sheet, keep only the relevant cols (for the common-Pb
-'             index isotope and the radiogenic isotope) of:  7cor46, 8cor46, 4corcom6, 7corcom6, 8corcom6,
-'             4corcom8, 7corcom8,4cor86, 7cor86, 4corppm6, 7corppm6, 8corppm6, 4corppm8, 7corppm8
-'             after copying to the Grouped sheet.  Use only the piGrpDateType variable as an indication
-'             of what age-type to group.
+## Procedure  
+The first arithmetic in the code appears to relate to the third of the three controls described above. In SQUID 2.50, the calculations are carried out on a worksheet-by-worksheet basis, after SampleData has already been broken out into its sample-prefix sheets (if pbGrpAll = TRUE). So the below code is repeated for each sheet.
+  
+    Frw = plaFirstDatRw(0) --"first data-row" (after column-header row)
+    Lrw = plaLastDatRw(0) --"last data-row"
+  
+    If (pbExtractAgeGroups = TRUE) AND (piOverCtCorrType > 0)
+    ' OverctCorr 4/6 = (204cpsTot)-BkrdCps-OverctCPS)/(206cpsTot-BkrdCps)
+    
+    For m = Frw To Lrw
+      GetSpotGroupingInfo Cells(m, 1)
+      temp = Cells(m, piPb46col)
+      FinalTerm = "=1E-32"
+      Term1 = "(" & fsAddr(m, piPb204ctsCol) & "-" & fsAddr(m, piBkrdCtsCol)
+      Term2 = pscStdShtNa & "!" & "Pb204OverCts" & fsS(6 + piOverCtCorrType) & "corr"
+      Term3 = "=" & Term1 & "-" & Term2 & ")"
+      term4 = "/(" & fsAddr(m, piPb206ctsCol) & "-" & fsAddr(m, piBkrdCtsCol) & ")"
+      term5 = fsFcell(Term3 & term4, m)
+      
+      If Not IsError(Evaluate(term5)) Then
+        FinalTerm = term5
+      End If
+      
+      Range(fsAddr(m, piPb46col)).Formula = FinalTerm
+      
+      If piNscans > 0 Then
+         ' var tot204cts
+        Term1 = fsAddr(m, piPb204ctsCol) & "/" & fsS(piNscans * pdaIntT(pi204PkOrder))
+        Term2 = pscStdShtNa & "!Pb204OverCts7corrEr^2" ' var xs 204cps
+        Term3 = "(1-" & fsAddr(m, piPb46col) & ")^2*" & fsAddr(m, piBkrdCtsCol) & "/" & _
+                fsS(piNscans * pdaIntT(piBkrdPkOrder)) ' var bkrdcps
+        term4 = "(" & fsAddr(m, piPb206ctsCol) & "-" & fsAddr(m, piBkrdCtsCol) & ")"
+        term5 = "100*Sqrt(" & Term1 & "+" & Term2 & "+" & Term3 & ")/" & _
+                 term4 & "/abs(" & fsAddr(m, piPb46col) & ")"
+        Set Ce = Range(fsAddr(m, 1 + piPb46col))
+        Ce.Formula = "=" & fsFcell(term5, m)
+        
+        If IsNumeric(Ce) Then
+          temp = fvMax(0.000000001, fvMin(Ce, 9999))
+        End If
+        
+        Ce.NumberFormat = "0"
+      End If
+      
+    Next m
+    
+    Application.Calculate
+    
+    With Cells(Frw - 1, piPb46col)
+      .Formula = fsVertToLF("overct|corr.|") & .Text
+      Note .Row, .Column, "Corrected for excess 204 counts inferred from average 20" _
+         & fsS(6 + piOverCtCorrType) & "-corrected Standard spots"
+    End With
+  End If
+  
