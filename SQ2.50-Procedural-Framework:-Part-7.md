@@ -6,6 +6,8 @@ Because "Group Me" can be pressed in a previously-saved SQUID-book opened in a n
 
 Essentially, the preliminary checks involve (1) finding a worksheet named "SampleData" in the active Excel workbook (else End), and (2) checking that it is formatted correctly. In SQUID 2.50, this involves cycling through all the visible worksheets to find the text "SquidSampleData" in cell E1. When it finds that text, it then searches for the row containing the column-header data (formatted double-underline in the Excel worksheet). In a SampleData sheet unaffected by "offline" modification, the column-headings are in row 6.  
   
+
+***  
 ## Fundamental Controls  
 As illustrated in the Grouping video, primary functionality of the Grouping algorithm in SQUID 2.50 is controlled by three **INDEPENDENT** controls: (1) the Boolean pbGrpAll (portrayed as 2-option radio-button), (2) the Boolean pbExtractAgeGroups (portrayed as check-box), and (3) the integer piOverCtCorrType (portrayed as 3-option radio-button)... **AND SO ON**. These controls are described individually below.  
   
@@ -45,8 +47,9 @@ In arithmetical terms, the 204Pb-overcount correction **potentially** involves r
 
 * piOverCtCorrType = 0: "No overcount correction - use measured 204Pb" indicates that ["204/206"] as originally calculated for the SampleData sheet should be retained through all subsequent calculations. This is also the default.    
   
-* piOverCtCorrType = 1: "Force concordance of 207Pb/235U - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be retained through all subsequent calculations. This is also the default.    
-* piOverCtCorrType = 2: "No overcount correction - use measured 204Pb" indicates that the originally calculated ["204/206"] should be retained through all subsequent calculations. This is also the default.    
+* piOverCtCorrType = 1: "Force concordance of 207Pb/235U - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be recalculated spot-by-spot for **all** sample-prefixes (i.e. every row in SampleData). This recalculation uses the original ["204Cps"], ["BackgroundCps"] and ["206Cps"] values, and institutes the subtraction of the biweight mean ["204 overcts/sec (fr. 207)"] value from **each and every** spot-value. The associated spot-specific ["204/206 %err"] value is also recalculated via quadratic addition of the biweight 95% confidence interval of ["204 overcts/sec (fr. 207)"] to the other sources of uncertainty.The arithmetic is detailed below.  
+     
+* piOverCtCorrType = 2: "Force concordance of 208Pb/232Th - 206Pb/238U ages" indicates that the originally calculated ["204/206"] should be recalculated spot-by-spot for **all** sample-prefixes (i.e. every row in SampleData). This recalculation uses the original ["204Cps"], ["BackgroundCps"] and ["206Cps"] values, and institutes the subtraction of the biweight mean ["204 overcts/sec (fr. 208)"] value from **each and every** spot-value. The associated spot-specific ["204/206 %err"] value is also recalculated via quadratic addition of the biweight 95% confidence interval of ["204 overcts/sec (fr. 208)"] to the other sources of uncertainty.The arithmetic is detailed below.    
   
 far as I can tell, the first arithmetical manipulation is the (**OPTIONAL**) correction for apparent 204Pb overcounts on the reference material
   
