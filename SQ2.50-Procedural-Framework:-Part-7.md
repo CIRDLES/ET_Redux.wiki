@@ -59,26 +59,48 @@ The first arithmetic in the code appears to relate to the third of the three con
     Frw = plaFirstDatRw(0) --"first data-row" (after column-header row)
     Lrw = plaLastDatRw(0) --"last data-row"
   
-    If (pbExtractAgeGroups = TRUE) AND (piOverCtCorrType > 0)
-    ' OverctCorr 4/6 = (204cpsTot)-BkrdCps-OverctCPS)/(206cpsTot-BkrdCps)
+    If (pbExtractAgeGroups = TRUE) AND (piOverCtCorrType > 0)  
+    --The dual condition here is curious: I see no a priori reason why pbExtractAgeGroups
+    --must be TRUE (although it is undoubtedly how SQUID 2.50 operates here). Ludwig's 
+    --verbatim comment for the overcount-correction equation is:
+    --OverctCorr 4/6 = (204cpsTot)-BkrdCps-OverctCPS)/(206cpsTot-BkrdCps)
+    --Note that the brackets are mismatched, and the meaning of "cpsTot" is not completely
+    --clear. Possibly/probably "total counts at mass", without background subtraction.
     
-    For m = Frw To Lrw
-      GetSpotGroupingInfo Cells(m, 1)
-      temp = Cells(m, piPb46col)
-      FinalTerm = "=1E-32"
-      Term1 = "(" & fsAddr(m, piPb204ctsCol) & "-" & fsAddr(m, piBkrdCtsCol)
-      Term2 = pscStdShtNa & "!" & "Pb204OverCts" & fsS(6 + piOverCtCorrType) & "corr"
-      Term3 = "=" & Term1 & "-" & Term2 & ")"
-      term4 = "/(" & fsAddr(m, piPb206ctsCol) & "-" & fsAddr(m, piBkrdCtsCol) & ")"
-      term5 = fsFcell(Term3 & term4, m)
+      For m = Frw To Lrw
+        GetSpotGroupingInfo Cells(m, 1)
+        --This subroutine updates the references to 204cps, BackgroundCps, 206cps, Nscans
+        --and the corresponding count_time_sec values, and will not be documented. Partly
+        --because it contains a bug that invalidates the calculation of the spot-by-spot
+        --uncertainty associated with the 204-overcount correction, but only when the 
+        --original machine-data file was XML (PD files are not affected).
+        
+        FinalTerm = "=1E-32"
+        
+        If piOverCtCorrType = 1 --select appropriate BIWEIGHT MEAN value
+          
+          FinalTerm = "= ( ["total 204 cts/sec"] - ["Bkrd cts/sec"] - 
+            StandardData!Pb204OverCts7corr ) / 
+            ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] )"
+          
+        ElseIf piOverCtCorrType = 2
+          
+          FinalTerm = "=( ["total 204 cts/sec"] - ["Bkrd cts/sec"] - 
+            StandardData!Pb204OverCts8corr ) / 
+            ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] )"
+          
+        End If
+        
+        Term3 = " = Term1  - Term2 "
+        Term4 = " / ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] ) "
+
+        Term5 = fsFcell(Term3 & term4, m)
       
-      If Not IsError(Evaluate(term5)) Then
-        FinalTerm = term5
-      End If
-      
-      Range(fsAddr(m, piPb46col)).Formula = FinalTerm
-      
-      If piNscans > 0 Then
+        PlaceFormulae FinalTerm, m, Pb46col --overwrites "raw" ["204/206"] with new formula
+        
+        --Now calculate uncertainty associated with overcount-corrected ["204/206"] 
+        --CONTINUE FROM HERE
+        If piNscans > 0 --trivial; I don't think the code can run this far if FALSE
          ' var tot204cts
         Term1 = fsAddr(m, piPb204ctsCol) & "/" & fsS(piNscans * pdaIntT(pi204PkOrder))
         Term2 = pscStdShtNa & "!Pb204OverCts7corrEr^2" ' var xs 204cps
