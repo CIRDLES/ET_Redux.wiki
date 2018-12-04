@@ -91,24 +91,46 @@ The first arithmetic in the code appears to relate to the third of the three con
           
         End If
         
-        Term3 = " = Term1  - Term2 "
-        Term4 = " / ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] ) "
-
-        Term5 = fsFcell(Term3 & term4, m)
-      
         PlaceFormulae FinalTerm, m, Pb46col --overwrites "raw" ["204/206"] with new formula
+        --As mentioned above, Squid3 should "archive" the original ["204/206"] under a 
+        --different name (e.g. ["Raw 204/206"]), prior to this overwrite.
         
-        --Now calculate uncertainty associated with overcount-corrected ["204/206"] 
-        --CONTINUE FROM HERE
-        If piNscans > 0 --trivial; I don't think the code can run this far if FALSE
-         ' var tot204cts
-        Term1 = fsAddr(m, piPb204ctsCol) & "/" & fsS(piNscans * pdaIntT(pi204PkOrder))
-        Term2 = pscStdShtNa & "!Pb204OverCts7corrEr^2" ' var xs 204cps
-        Term3 = "(1-" & fsAddr(m, piPb46col) & ")^2*" & fsAddr(m, piBkrdCtsCol) & "/" & _
-                fsS(piNscans * pdaIntT(piBkrdPkOrder)) ' var bkrdcps
-        term4 = "(" & fsAddr(m, piPb206ctsCol) & "-" & fsAddr(m, piBkrdCtsCol) & ")"
-        term5 = "100*Sqrt(" & Term1 & "+" & Term2 & "+" & Term3 & ")/" & _
-                 term4 & "/abs(" & fsAddr(m, piPb46col) & ")"
+        --Now calculate the uncertainty associated with overcount-corrected ["204/206"] 
+        If piNscans > 0 --trivial; I don't think the code can run this far otherwise
+          
+          --Ludwig labels Term1 as "var tot204cts":
+          Term1 = ["total 204 cts/sec"] / ( piNscans * count_time_sec[204] )
+
+          --Ludwig labels Term2 as "var xs 204cps". Note also that SQUID 2.50 contains a 
+          --bug here: Ludwig hard-coded the value StandardData!Pb204OverCts7corrEr, but 
+          --of course, the value used should depend on piOverCtCorrType. The following
+          --If clause is my own insertion, to address the bug.
+          
+          If piOverCtCorrType = 1 --select appropriate BIWEIGHT c95% UNCERTAINTY
+            Term2 = (StandardData!Pb204OverCts7corrEr)^2
+          ElseIf piOverCtCorrType = 2
+            Term2 = (StandardData!Pb204OverCts8corrEr)^2
+          End If
+          
+          --Ludwig labels Term3 as "var bkrdcps". Note that the below reference to
+          --["204/206"] targets the overcount-corrected value, not the "raw" value.
+          Term3 = ( 1 - ["204/206"] )^2 * ["Bkrd cts/sec"] / 
+                      ( piNscans * count_time_sec[Bkrd] )
+          
+          --Ludwig does not label Term4, which approximates Net206cps:
+          Term4 = ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] )
+          
+          --Finally, Term5 defines the expression for percentage uncertainty. Again, the
+          --reference to ["204/206"] targets the overcount-corrected (not "raw") value.
+          Term5 = 100 * SQRT( Term1 + Term2 + Term3 ) / Term4 / ABS( ["204/206"] )  
+  
+I have a couple of problems here. Firstly, Term1 and Term3 are dimensionally inconsistent with Term2. Term1 and Term3 both have units of "cps/s", whereas Term2 has units of "cps^2". So there is clearly an issue with adding the three quantities together. Secondly, Term5 as a whole should be dimensionless, irrespective of whether it is expressed in percentage or absolute terms, because the associated value (["204/206"]) is dimensionless. So given that Term4 obviously has units "cps", it is clear that SQRT( Term1 + Term2 + Term3 ) should also have units "cps". It is clear that Term2 has the "correct" units for this to happen, but Term1 and Term3 do not.  
+  
+This is a difficult one to tackle because I am not aware of any other documentation (by anyone) that covers error propagation associated with the overcount correction. But I think there are two separate issues here:  
+  
+1. The occurrence of the term "( piNscans * count_time_sec[i] )", with units "s", in the denominators of both Term1 and Term3. The only reason I can think of for including the total (analysis-wide) integration-time at the 204 and background peaks would be if the numerator of Term1 and Term3 originally comprised a simple sum of ALL the counts recorded (across ALL the scans) at mass-stations 204 and background, respectively. In that scenario, the numerator of Term1 and Term3 would have had units "counts", so when divided the denominator term, Term1 and Term3 as a whole would then have units "cps". I think it is possible that Ludwig modified the units of the data from which the numerators of Term1 and Term3 are derived, and either forgot or didn't realise that once the numerator had units "cps", the denominator term is no longer needed.  
+
+2. 
         Set Ce = Range(fsAddr(m, 1 + piPb46col))
         Ce.Formula = "=" & fsFcell(term5, m)
         
