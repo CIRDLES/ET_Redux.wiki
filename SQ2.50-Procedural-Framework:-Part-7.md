@@ -2,7 +2,7 @@ Part 6 ends with completion of the preliminary "StandardData" and "SampleData" s
   
 Further processing of the SampleData sheet is performed using the green "Group Me" button, which is placed in the top-left corner of the sheet. Pressing the button triggers subroutine "GroupThis", which creates separate sheets of fully-reduced data for different samples. This process essentially involves specifying sample-name prefixes for as many distinct samples as were measured (or grouping all analyses together irrespective of prefix, if desired), tailoring the fional common-Pb correction for the SampleData, and specifying the 'preferred' common-Pb corrected age-type for which an attempt will be made to "group" analyses for each of the separated samples.  
   
-Because "Group Me" can be pressed in a previously-saved SQUID-book opened in a newly-initiated instance of Excel, it is necessary for SQUID 2.50 to perform a series of validations: ensuring that the work book contains a sheet named "SampleData", making sure its format and structure is valid, and re-initialising fundamental variables. This documentation attempts to skip over all of that code, extracting only "data-oriented" validation checks potentially applicable to SQUID 3.0 (e.g. the number of analyses on the SampleData sheet, etc.), rather than "platform-oriented" checks stemming from the VBA environment.  
+Because "Group Me" can be pressed in a previously-saved SQUID-book opened in a newly-initiated instance of Excel, it is necessary for SQUID 2.50 to perform a series of validations: ensuring that the work book contains a sheet named "SampleData", making sure its format and structure is valid, and re-initialising fundamental variables. This documentation attempts to skip over all of that code, extracting only "data-oriented" validation checks potentially applicable to Squid3 (e.g. the number of analyses on the SampleData sheet, etc.), rather than "platform-oriented" checks stemming from the VBA environment.  
 
 Essentially, the preliminary checks involve (1) finding a worksheet named "SampleData" in the active Excel workbook (else End), and (2) checking that it is formatted correctly. In SQUID 2.50, this involves cycling through all the visible worksheets to find the text "SquidSampleData" in cell E1. When it finds that text, it then searches for the row containing the column-header data (formatted double-underline in the Excel worksheet). In a SampleData sheet unaffected by "offline" modification, the column-headings are in row 6.  
   
@@ -54,18 +54,19 @@ In arithmetical terms, the 204Pb-overcount correction **potentially** involves r
 ***  
   
 ## Procedure  
-The first arithmetic in the code appears to relate to the third of the three controls described above. In SQUID 2.50, the calculations are carried out on a worksheet-by-worksheet basis, after SampleData has already been broken out into its sample-prefix sheets (if pbGrpAll = TRUE). So the below code is repeated for each sheet.
+The first arithmetic in the code appears to relate to the third of the three controls described above. In SQUID 2.50, the calculations are carried out on a worksheet-by-worksheet basis, after SampleData has already been broken out into its sample-prefix sheets (if pbGrpAll = TRUE). **So the below code is repeated for each sheet.**
   
     Frw = plaFirstDatRw(0) --"first data-row" (after column-header row)
     Lrw = plaLastDatRw(0) --"last data-row"
   
     If (pbExtractAgeGroups = TRUE) AND (piOverCtCorrType > 0)  
     --The dual condition here is curious: I see no a priori reason why pbExtractAgeGroups
-    --must be TRUE (although it is undoubtedly how SQUID 2.50 operates here). Ludwig's 
-    --verbatim comment for the overcount-correction equation is:
+    --must be TRUE (although it is undoubtedly how SQUID 2.50 operates here). I think we
+    --should experiment with retaining only the second part of the If clause.  
+    --Ludwig's verbatim comment for the overcount-correction equation is:
     --OverctCorr 4/6 = (204cpsTot)-BkrdCps-OverctCPS)/(206cpsTot-BkrdCps)
-    --Note that the brackets are mismatched, and the meaning of "cpsTot" is not completely
-    --clear. Possibly/probably "total counts at mass", without background subtraction.
+    --The parentheses are mismatched (first closing one should be deleted).  
+    --"cpsTot" refers to "total counts at mass", without background subtraction.
     
       For m = Frw To Lrw
         GetSpotGroupingInfo Cells(m, 1)
@@ -95,60 +96,192 @@ The first arithmetic in the code appears to relate to the third of the three con
         --As mentioned above, Squid3 should "archive" the original ["204/206"] under a 
         --different name (e.g. ["Raw 204/206"]), prior to this overwrite.
         
-        --Now calculate the uncertainty associated with overcount-corrected ["204/206"] 
+The next step is to calculate the uncertainty associated with overcount-corrected ["204/206"], but I believe Ludwig's arithmetic contains mathematical errors. I have sought to prove this, formulate an alternative, and demonstrate its correctness, at https://github.com/CIRDLES/Squid/issues/348. That page covers the issues in detail. The below code compiles both of the candidate expressions: terms defined by Ludwig's SQUID 2.50 math are suffixed 'KL'; my proposed revisions lack that suffix. The unclosed For loop continues:
+   
         If piNscans > 0 --trivial; I don't think the code can run this far otherwise
           
-          --Ludwig labels Term1 as "var tot204cts":
-          Term1 = ["total 204 cts/sec"] / ( piNscans * count_time_sec[204] )
+          --Ludwig labels Term1KL as "var tot204cts":
+          Term1KL = ["total 204 cts/sec"] / ( piNscans * count_time_sec[204] )
+          
+          --Reformulated correctly:
+          Term1 = ( ABS( ["total 204 cts/sec"] - ["Bkrd cts/sec"] ) / 
+                    ( piNscans * count_time_sec[204] ) )
 
-          --Ludwig labels Term2 as "var xs 204cps". Note also that SQUID 2.50 contains a 
-          --bug here: Ludwig hard-coded the value StandardData!Pb204OverCts7corrEr, but 
+          --Ludwig labels Term2KL as "var xs 204cps":
+          Term2KL = (StandardData!Pb204OverCts7corrEr)^2
+          --But hard-coding the value StandardData!Pb204OverCts7corrEr is incorrect: 
           --of course, the value used should depend on piOverCtCorrType. The following
           --If clause is my own insertion, to address the bug.
           
-          If piOverCtCorrType = 1 --select appropriate BIWEIGHT c95% UNCERTAINTY
+          If piOverCtCorrType = 1 --OverCts7corrEr
+
             Term2 = (StandardData!Pb204OverCts7corrEr)^2
-          ElseIf piOverCtCorrType = 2
+  
+          ElseIf piOverCtCorrType = 2 --OverCts8corrEr
+
             Term2 = (StandardData!Pb204OverCts8corrEr)^2
+
           End If
           
-          --Ludwig labels Term3 as "var bkrdcps". Note that the below reference to
+          --Ludwig labels Term3KL as "var bkrdcps". Note that the below reference to
           --["204/206"] targets the overcount-corrected value, not the "raw" value.
-          Term3 = ( 1 - ["204/206"] )^2 * ["Bkrd cts/sec"] / 
+          Term3KL = ( 1 - ["204/206"] )^2 * ["Bkrd cts/sec"] / 
                       ( piNscans * count_time_sec[Bkrd] )
           
-          --Ludwig does not label Term4, which approximates Net206cps:
-          Term4 = ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] )
+          --Reformulated correctly, Term3 depends on the value of piOverCtCorrType:
+          If piOverCtCorrType = 1 --OverCts7corr
           
-          --Finally, Term5 defines the expression for percentage uncertainty. Again, the
-          --reference to ["204/206"] targets the overcount-corrected (not "raw") value.
-          Term5 = 100 * SQRT( Term1 + Term2 + Term3 ) / Term4 / ABS( ["204/206"] )  
-  
-I have a couple of problems here. Firstly, Term1 and Term3 are dimensionally inconsistent with Term2. Term1 and Term3 both have units of "cps/s", whereas Term2 has units of "cps^2". So there is clearly an issue with adding the three quantities together. Secondly, Term5 as a whole should be dimensionless, irrespective of whether it is expressed in percentage or absolute terms, because the associated value (["204/206"]) is dimensionless. So given that Term4 obviously has units "cps", it is clear that SQRT( Term1 + Term2 + Term3 ) should also have units "cps". It is clear that Term2 has the "correct" units for this to happen, but Term1 and Term3 do not.  
-  
-This is a difficult one to tackle because I am not aware of any other documentation (by anyone) that covers error propagation associated with the overcount correction. But I think there are two separate issues here:  
-  
-1. The occurrence of the term "( piNscans * count_time_sec[i] )", with units "s", in the denominators of both Term1 and Term3. The only reason I can think of for including the total (analysis-wide) integration-time at the 204 and background peaks would be if the numerator of Term1 and Term3 originally comprised a simple sum of ALL the counts recorded (across ALL the scans) at mass-stations 204 and background, respectively. In that scenario, the numerator of Term1 and Term3 would have had units "counts", so when divided the denominator term, Term1 and Term3 as a whole would then have units "cps". I think it is possible that Ludwig modified the units of the data from which the numerators of Term1 and Term3 are derived, and either forgot or didn't realise that once the numerator had units "cps", the denominator term is no longer needed.  
+            Term3 = ( ( ["total 204 cts/sec"] - ["Bkrd cts/sec"] - 
+                      StandardData!Pb204OverCts7corr )^2 / 
+                      ( piNscans * count_time_sec[206] * 
+                      ABS( ["total 206 cts/sec"] - ["Bkrd cts/sec"] ) )
+          
+          ElseIf piOverCtCorrType = 2 --OverCts8corr
+          
+            Term3 = ( ( ["total 204 cts/sec"] - ["Bkrd cts/sec"] - 
+                      StandardData!Pb204OverCts8corr )^2 / 
+                      ( piNscans * count_time_sec[206] * 
+                      ABS( ["total 206 cts/sec"] - ["Bkrd cts/sec"] ) )
+          
+          End If
 
-2. 
-        Set Ce = Range(fsAddr(m, 1 + piPb46col))
-        Ce.Formula = "=" & fsFcell(term5, m)
+          --Ludwig does not label his Term4KL, which approximates Net206cps:
+          Term4KL = ( ["total 206 cts/sec"] - ["Bkrd cts/sec"] )
+
+          --Reformulated correctly, Term4 depends on the value of piOverCtCorrType:
+          If piOverCtCorrType = 1 --OverCts7corr
+          
+            Term4 = ( ABS( ["total 204 cts/sec"] - ["Bkrd cts/sec"] - 
+                      StandardData!Pb204OverCts7corr ) )
+          
+          ElseIf piOverCtCorrType = 2 --OverCts8corr
+          
+            Term4 = ( ABS( ["total 204 cts/sec"] - ["Bkrd cts/sec"] - 
+                      StandardData!Pb204OverCts8corr ) )
+          
+          End If
         
-        If IsNumeric(Ce) Then
-          temp = fvMax(0.000000001, fvMin(Ce, 9999))
+          --Ludwig's Term5KL defines the expression for percentage uncertainty. Again, 
+          --his reference to ["204/206"] targets the overcount-corrected (not "raw") 
+          --value.
+          Term5KL = 100 * SQRT( Term1KL + Term2KL + Term3KL ) / Term4KL / 
+                      ABS( ["204/206"] )  
+  
+          --The reformulated version of Term5 makes no reference to the associated value;
+          --this is because the reformulated Terms1-4 are now fractional:
+          Term5 = 100 * SQRT( Term1 + Term2 + Term3 ) / Term4
+                 
+          Set Ce = Range(fsAddr(m, 1 + piPb46col)) --selects cell to the right of overcount-
+          --corrected ["204/206"], in order to place its %err value. As mentioned above, 
+          --Squid3 should "archive" the original ["204/206 %err"] under a different name (e.g.
+          --["Raw 204/206 %err"]), prior to this overwrite.
+
+          --Finally, place the chosen expression for overcount-corrected ["204/206 %err"]:
+          --Ce.Formula = "=" & fsFcell(Term5KL, m) --LUDWIG expression, commented out
+          Ce.Formula = "=" & fsFcell(Term5, m) --REVISED expression, used in Squid3
+         
+          --The next If tries to impose a range of 1e-9 < %err < 9999, but the variable 
+          --"temp" appears unused in this context, so I am not sure it serves any purpose.
+          If IsNumeric(Ce) 
+            temp = fvMax(0.000000001, fvMin(Ce, 9999))
+          End If
+        
+        End If --piNscans > 0
+        
+      Next m
+      
+      Application.Calculate --refreshes all the arithmetic, now that the original ["204/206"]
+      --and its %err have been supplanted by their overcount-corrected analogues
+      
+      --Finally, Ludwig amends the heading of the ["204/206"] column  by adding the prefix
+      --"overct corr.", but I do NOT recommend this for Squid3. Note also that SQUID 2.50
+      --does not retain the measured ["204/206"] and its %err; the expressions for the 
+      --overcount-corrected value and %err are written straight over the top. I really don't
+      --like that; as outlined above, I would much prefer instead that the "raw/measured"
+      --["204/206"] and its %err were archived unused to facilitate pre/post-correction
+      --comparisons, and that the overcount-corrected value and %err assume the "true" place
+      --of ["204/206"] and its %err in all the relevant arithmetic.
+
+      --But Ludwig does add a "hover-note" to the header, which I do like. It can be 
+      --para-phrased as:
+      
+      With Cells(Frw - 1, piPb46col)
+
+        If piOverCtCorrType = 1 --OverCts7corr
+
+          Note .Row, .Column, "Corrected for excess 204 counts inferred
+             from average 207Pb-corrected Standard spots"
+  
+        ElseIf piOverCtCorrType = 2 --OverCts8corr
+
+          Note .Row, .Column, "Corrected for excess 204 counts inferred
+             from average 208Pb-corrected Standard spots"
+
         End If
-        
-        Ce.NumberFormat = "0"
+
+      End With
+
+    End If --(pbExtractAgeGroups = TRUE) AND (piOverCtCorrType > 0), although see opening 
+    --of If clause for the probable irrelevance of (pbExtractAgeGroups = TRUE)
+  
+As far as I can tell, this concludes the row-by-row implementation of the 204-overcount correction of ["204/206"] (when invoked) on Grouped-sample sheets. This first section of the procedure also introduces the concept of 'column-swapping' at isotopic-ration-column level, whereby a measured ["NUM/DEN"] and its %err can be substituted by user-defined arithmetical expression. This is relevant because SQUIID 2.50 permits **user-defined** column-swapping as a Task Editor (i.e. Expression Manager in Squid3) feature. So the operation of "overcount-correcting" the ratio ["204/206"] can be considered an application of this feature that is sufficiently 'mainstream' that the U-Th-Pb data-reduction routine handles it (when invoked) as a matter of course. The extent to which Squid3 should support broader functionality (i.e. on any 'ratio of interest', according to user-defined arithmetic) remains an open question.  
+  
+Ludwig follows this block with some old code that Sorts the rows, and places some of the WtdMeanA parameters directly on each Grouped-sample sheet. I doubt that any of it is relevant to Squid3; so the next step is to commence the process of calculating (or applying specified) common Pb ratios to the Grouped-sample-specific radiogenic isotopic ratios. 
+
+Recall that for reference, SQUID 2.50 retains a master-list of Group Date Types, indexed by the integer piGrpDateType as follows:  
+  
+0 = Total 206Pb/238U Age (by default, this is **not** available to users)  
+1 = 204corr 206Pb/238U Age  
+2 = 207corr 206Pb/238U Age  
+3 = 208corr 206Pb/238U Age  
+4 = 204corr 207Pb/206Pb Age  
+5 = 204corr 208Pb/232Th Age  
+6 = 207corr 208Pb/232Th Age  
+7 = 208corr 207Pb/206Pb Age
+ 
+In the code, the waters are muddied by poor logic, but I will document it as it is written, with my suggestions as annotations:
+
+    If (pbExtractAgeGroups = TRUE) --I believe this clause is spurious; the following code
+    --ought to be enacted irrespective of the value of this Boolean. so my code-indenting
+    --for the remainder of this "If clause" does not honour the existence of this first line
+
+    If (piPb46col = 0) AND (piPb76col = 0) AND (piPb86col = 0) --i.e. if none of ["204/206"],
+    --["207/206"], ["208/206"] exist! Should always be FALSE, as these ratios are all mandated 
+    --whenever their constituent mass-stations are present.
+    
+      piGrpDateType = 0
+      
+    End If
+    
+    --SQUID 2.50 places the ~4 new (currently non-existent) columns related to row-by-row 
+    --common-Pb corrections immediately to the left of the first appearing age-type in its 
+    --SampleData column-headers. I have skipped that code, and moved on to some remodelled
+    --logic governing the existence of the new columns (there will be up to 4 of them):
+    
+    If (piGrpDateType > 0) --i.e. for any user-defined choice of Group Date Type
+
+      --Leftmost most is the Stacey-Kramers age of the common Pb, which is only applicable
+      --when using Stacey-Kramers ratios to perform the correction: 
+      
+      If (pbGrpCommPbSpecific = FALSE) --i.e. common Pb defined by Stacey-Kramers:
+      
+      ' 09/12/04 -- "And Not pbGrpCommPbSpecific" added to line above
+      m = AgeCol - (piPb46col > 0) - (piPb76col > 0) - (piPb86col > 0)
+      frSr(, AgeCol, , m).Insert Shift:=xlToRight
+      SKageCol = AgeCol ' SKageCol is the NEW column containing the age
+      m = AgeCol        ' used to calculate the S-K ratios.
+    
+      If piPb46col > 0 Then
+        m = m + 1
+        piSK64col = m
       End If
       
-    Next m
-    
-    Application.Calculate
-    
-    With Cells(Frw - 1, piPb46col)
-      .Formula = fsVertToLF("overct|corr.|") & .Text
-      Note .Row, .Column, "Corrected for excess 204 counts inferred from average 20" _
-         & fsS(6 + piOverCtCorrType) & "-corrected Standard spots"
-    End With
-  End If
-  
+      If piPb76col > 0 Then
+        m = m + 1
+        piSK76col = m
+      End If
+      
+      If piPb86col > 0 Then
+        m = m + 1
+        piSK86col = m
+      End If
