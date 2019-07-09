@@ -239,6 +239,53 @@ Recall that for reference, SQUID 2.50 retains a master-list of Group Date Types,
 6 = 207corr 208Pb/232Th Age  
 7 = 208corr 207Pb/206Pb Age
  
+Ludwig's code for spot-specific common Pb corrections is muddied by poor logic. In essence, it can be written as:
+  
+    If (pbExtractAgeGroups = TRUE)
+      If (pbGrpCommPbSpecific = FALSE)
+        --Option 1: Apply SPOT-SPECIFIC common-Pb ratios based on spot ages as dictated by 
+        --piGrpDateType, in conjunction with Stacey & Kramers (1975) common Pb evolution model 
+      Else
+        --Option 2: Apply ONE CONSTANT SET of common-Pb ratios (manually defined by user) to   
+        --every spot, with NO reference to piGrpDateType or Stacey & Kramers (1975) model 
+      End If --(pbGrpCommPbSpecific = FALSE)
+    Else
+      --Option 3: Retain THE CONSTANT DEFAULT SET of common-Pb ratios (i.e. sComm64, sComm76,  
+      --etc) for every spot, with NO reference to piGrpDateType or Stacey & Kramers (1975)
+    End If --(pbExtractAgeGroups = TRUE)
+
+Basically, there are very few real-life scenarios where Option 3 is best. So in Ludwig's model, if the user wants to customise the common Pb compositions (used in the common Pb correction) in ANY way, either for all the Grouped-samples as a whole (Option 2), or for each spot individually (Option 1), then the user must set pbExtractAgeGroups = TRUE. But the thing is, customising the common Pb compositions, and extracting a statistically coherent age-population based on a chosen piGrpDateType, are two quite different processes, and those processes are not necessarily strongly associated in an isotopic/geological sense.
+
+For example, in a sample comprising analyses of detrital zircons with profound age heterogeneity, Option 1 is by far the (geologically) best way to select common Pb compositions for enacting the correction, because Option 1 caters for the fact that age varies widely from grain to grain, therefore contemporaneous bulk-Earth common Pb (as modelled by Stacey & Kramers, 1975) displays similar grain-to-grain variation. However, Ludwig's model requires pbExtractAgeGroups = TRUE before users can access Option 1, and that doesn't necessarily make much sense, because determining the largest statistically-coherent population is of limited relevance in studies of detrital zircons. This is because for provenance spectra, the traditional null hypothesis (all analyses are equal, with dispersion explained by analytical uncertainty) is known a priori to be false. 
+
+(In contrast, Ludwig's structure works well for samples dominated by analyses of cogenetic magmatic grains, where pbExtractAgeGroups = TRUE is useful and relevant, as are Option 1 and Option 2 for the common Pb correction.)
+
+Essentially, I contend that the Booleans pbExtractAgeGroups and pbGrpCommPbSpecific are best modelled as independent. Furthermore, I suggest that Option 3 is simply a special case of Option 2, and could be framed as the 'default' case of Option 2 (albeit with values editable by users interested in genuine choice. So in terms of a 'truth-table':
+
+**(pbExtractAgeGroups = TRUE) AND (pbGrpCommPbSpecific = FALSE)**
+- Geologically often relevant (magmatics)
+- Very common user-mode
+- Well handled by Ludwig
+- Squid3 to implement unchanged
+
+**(pbExtractAgeGroups = TRUE) AND (pbGrpCommPbSpecific = TRUE)**
+- Geologically sometimes relevant (well-characterised magmatics)
+- Uncommon user-mode (not as flexible as above)
+- Well handled by Ludwig [although Option 2 default values are Stacey-Kramers common Pb at 0 Ma, not super-helpful].
+- Squid3 to implement mostly unchanged [although Option 2 default values would be Option 3 values, should be better].
+
+**(pbExtractAgeGroups = FALSE) AND (pbGrpCommPbSpecific = FALSE)**
+- Geologically often relevant (detritals)
+- WOULD BE common user-mode
+- NOT handled by Ludwig AT ALL
+- Squid3 would allow it!
+
+**(pbExtractAgeGroups = FALSE) AND (pbGrpCommPbSpecific = TRUE)**
+- Geologically rarely relevant (detritals in which surface Pb is much more prevalent than initial Pb?)
+- Uncommon user-mode
+- INDIRECTLY handled by Ludwig [via Option 3 only, not editable].
+- Squid3 to implement full Option 2 functionality [albeit with 'default' values derived from Option 3].
+
 In the code, the waters are muddied by poor logic, but I will document it as it is written, with my suggestions as annotations:
 
     If (pbExtractAgeGroups = TRUE) --I believe this clause is spurious; the following code
@@ -265,23 +312,40 @@ In the code, the waters are muddied by poor logic, but I will document it as it 
       
       If (pbGrpCommPbSpecific = FALSE) --i.e. common Pb defined by Stacey-Kramers:
       
-      ' 09/12/04 -- "And Not pbGrpCommPbSpecific" added to line above
-      m = AgeCol - (piPb46col > 0) - (piPb76col > 0) - (piPb86col > 0)
-      frSr(, AgeCol, , m).Insert Shift:=xlToRight
-      SKageCol = AgeCol ' SKageCol is the NEW column containing the age
-      m = AgeCol        ' used to calculate the S-K ratios.
-    
-      If piPb46col > 0 Then
-        m = m + 1
-        piSK64col = m
+        --Create a NEW column with column-index SKageCol, and name ["Age S-K ComPb"]
+        --Note there is no dependence on the existence of any particular ratio(s).
+        
       End If
       
-      If piPb76col > 0 Then
-        m = m + 1
-        piSK76col = m
+      --Second from left is the SPOT-SPECIFIC 206/204 of the common Pb.
+      --This is essentially a row-by-row replacement of the previous 'global' sComm64.
+      --It is defined whenever ["204/206"] exists for the Sample (which is nearly always).
+       
+      If (piPb46col > 0) --i.e. if ["204/206"] exists
+      
+        --Create a NEW column with column-index piSK64col, and name ["ComPb 206/204"]
+        --Note there is no dependence on the value of Boolean pbGrpCommPbSpecific.
+        
       End If
       
-      If piPb86col > 0 Then
-        m = m + 1
-        piSK86col = m
-      End If
+      --Third from left is the SPOT-SPECIFIC 207/206 of the common Pb.
+      --This is essentially a row-by-row replacement of the previous 'global' sComm76.
+      --It is defined whenever ["207/206"] exists for the Sample (which is ?always).
+       
+      If (piPb76col > 0) --i.e. if ["207/206"] exists
+      
+        --Create a NEW column with column-index piSK76col, and name ["ComPb 207/206"]
+        --Note there is no dependence on the value of Boolean pbGrpCommPbSpecific.
+        
+      End If      
+      
+      --Fourth from left is the SPOT-SPECIFIC 208/206 of the common Pb.
+      --This is essentially a row-by-row replacement of the previous 'global' sComm86.
+      --It is defined whenever ["208/206"] exists for the Sample (which is ?always).
+       
+      If (piPb86col > 0) --i.e. if ["208/206"] exists
+      
+        --Create a NEW column with column-index piSK86col, and name ["ComPb 208/206"]
+        --Note there is no dependence on the value of Boolean pbGrpCommPbSpecific.
+        
+      End If            
