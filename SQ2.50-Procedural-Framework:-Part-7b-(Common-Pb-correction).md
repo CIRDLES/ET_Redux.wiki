@@ -81,43 +81,56 @@ In the code, the waters are muddied by poor logic, but I will document it as it 
 
       --Leftmost most is the Stacey-Kramers age of the common Pb, which is only applicable
       --when using Stacey-Kramers ratios to perform the correction: 
-      
       If (pbGrpCommPbSpecific = FALSE) --i.e. common Pb defined by Stacey-Kramers:
-      
         --Create a NEW column with column-index SKageCol, and name ["Age S-K ComPb"]
         --Note there is no dependence on the existence of any particular ratio(s).
-        
       End If
       
       --Second from left is the SPOT-SPECIFIC 206/204 of the common Pb.
       --This is essentially a row-by-row replacement of the previous 'global' sComm64.
       --It is defined whenever ["204/206"] exists for the Sample (which is nearly always).
-       
       If (piPb46col > 0) --i.e. if ["204/206"] exists
-      
         --Create a NEW column with column-index piSK64col, and name ["ComPb 206/204"]
         --Note there is no dependence on the value of Boolean pbGrpCommPbSpecific.
-        
       End If
       
       --Third from left is the SPOT-SPECIFIC 207/206 of the common Pb.
       --This is essentially a row-by-row replacement of the previous 'global' sComm76.
-      --It is defined whenever ["207/206"] exists for the Sample (which is ?always).
-       
+      --It is defined whenever ["207/206"] exists for the Sample (which is nearly always).
       If (piPb76col > 0) --i.e. if ["207/206"] exists
-      
         --Create a NEW column with column-index piSK76col, and name ["ComPb 207/206"]
         --Note there is no dependence on the value of Boolean pbGrpCommPbSpecific.
-        
       End If      
       
       --Fourth from left is the SPOT-SPECIFIC 208/206 of the common Pb.
       --This is essentially a row-by-row replacement of the previous 'global' sComm86.
-      --It is defined whenever ["208/206"] exists for the Sample (which is ?always).
-       
+      --It is defined whenever ["208/206"] exists for the Sample (which is very often).
       If (piPb86col > 0) --i.e. if ["208/206"] exists
-      
         --Create a NEW column with column-index piSK86col, and name ["ComPb 208/206"]
         --Note there is no dependence on the value of Boolean pbGrpCommPbSpecific.
-        
       End If            
+      
+    End If --(piGrpDateType > 0) i.e. for any user-defined choice of Group Date Type
+
+Now that the various common-Pb related columns have been created and defined, SQUID 2.50 next populates them with spot-specific Stacey-Kramers values, corresponding to the case pbGrpCommPbSpecific = FALSE. Assuming that a user-defined piGrpDate (> 0) has been selected by the user, GrpAgeTypeCol is its column-index:
+  
+    If (GrpAgeTypeCol > 0) AND (pbGrpCommPbSpecific = FALSE) --i.e. chosen GrpDateType
+    --column exists, and common-Pb compositions are to be determined spot-by-spot:
+
+      AgeVal = 0
+      
+      --Subroutine SetSKageForCPb (trivial) documented separately
+      SetSKageForCPb Frw, Lrw, GrpAgeTypeCol, SKageCol, 1 
+      
+      For i = Frw To Lrw
+      
+        SK_Age$ = "=SingleStagePbR(" & Cells(i, SKageCol).Address(False, True) & ", "
+        a2$ = "/" & Cells(i, SKageCol + 1).Address(False, True)
+
+          If piSK64col > 0 Then Cells(i, piSK64col) = SK_Age$ & "0)"       ' 206/204
+          If piSK76col > 0 Then Cells(i, piSK76col) = SK_Age$ & "1)" & a2$ ' 207/206
+          If piSK86col > 0 Then Cells(i, piSK86col) = SK_Age$ & "2)" & a2$ ' 208/206
+'        End If
+        
+      Next i
+
