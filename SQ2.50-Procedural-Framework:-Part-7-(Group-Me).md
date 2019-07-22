@@ -9,7 +9,14 @@ Essentially, the preliminary checks involve (1) finding a worksheet named "Sampl
 
 ***  
 ## Fundamental Controls  
-As illustrated in the Grouping video, primary functionality of the Grouping algorithm in SQUID 2.50 is controlled by three **INDEPENDENT** controls: (1) the Boolean pbGrpAll (portrayed as 2-option radio-button), (2) the Boolean pbExtractAgeGroups (portrayed as check-box), and (3) the integer piOverCtCorrType (portrayed as 3-option radio-button)... **AND SO ON**. These controls are described individually below.  
+As illustrated in the Grouping video, primary functionality of the Grouping algorithm in SQUID 2.50 is controlled by four **INDEPENDENT** controls: 
+
+1. Boolean pbGrpAll (portrayed as 2-option radio-button)
+2. Boolean pbExtractAgeGroups (portrayed as check-box)
+3. Boolean pbGrpCommPbSpecific (portrayed as check-box)
+4. Integer piOverCtCorrType (portrayed as 3-option radio-button)  
+  
+These controls are described individually below.  
   
 ### Boolean pbGrpAll  
 This controls whether any attempt will be made to break out SampleData into sample-specific worksheets for subsequent calculations, based on 'sample-prefixes' specified using the first few characters of the spot-names. The existence of meaningful sample-prefixes are by far the most common scenario in real SHRIMP data, so the usual setting for pbGrpAll is FALSE.  
@@ -35,6 +42,13 @@ For reference, SQUID 2.50 retains a master-list of Group Date Types, indexed by 
 5 = 204corr 208Pb/232Th Age  
 6 = 207corr 208Pb/232Th Age  
 7 = 208corr 207Pb/206Pb Age  
+  
+### Boolean pbGrpCommPbSpecific  
+In SQUID 2.50, this controls the nature of the common-Pb correction applied to **the set of** Grouped-samples. When pbGrpCommPbSpecific = TRUE, every analysis across all of the Grouped-sample sheets is corrected using a **single, constant set** of common-Pb isotopic compositions (206Pb/204Pb, 207Pb/206Pb and 208Pb/206Pb) explicitly specified by the user. In the absence of suitable input, SQUID 2.50 defaults these values to present-day (0 Ma) values derived from the Stacey & Kramers (1975) model. 
+  
+When pbGrpCommPbSpecific = FALSE (and In SQUID 2.50, this option is only available when pbExtractAgeGroups = TRUE, for reasons that are not clear), every analysis across all of the Grouped-sample sheets determines **its own, spot-specific common-Pb composition** in order to perform the common-Pb correction, based on the 'preliminary' age of the analysis (as determined using sComm64, sComm76 and sComm86 during initial calculation of the SampleData sheet) and the Stacey & Kramers (1975) model. In practice, this involves a spot-specific, iterative calculation that ultimately matches the Stacey-Kramers age used to derive the relevant common-Pb compositions, with the common-Pb corrected age of that sample spot.
+
+In general, most geological applications are best served by pbGrpCommPbSpecific = FALSE, because even in scenarios dominated by analyses of similar-aged/cogenetic samples, the overall behaviour of pbGrpCommPbSpecific = FALSE converges towards that established by pbGrpCommPbSpecific = TRUE, while continuing to flexibly accommodate isolated departures from the assumption of a cogenetic suite of analyses.  
   
 ### Integer (via radio-button) piOverCtCorrType  
 This controls whether any attempt will be made to correct SampleData analyses for apparent overcounts (or undercounts) of 204Pb based on analyses of the primary 206Pb/238 (or 208Pb/232Th) reference material (i.e. StandardData). These can arise because count-rates at mass 204 are extremely low, so measurements there are vulnerable to inaccuracy (e.g. if ~0.1 counts/second of the total 204Pb count-rate is contributed by some nuclide that has mass 204 but is not actually 204Pb, significant systematic errors will arise in the 204Pb-based correction for common Pb, which will give inaccurate results). One way to assess the accuracy of 204Pb counts at session-scale is to monitor the (biweight mean) 204Pb-corrected 207Pb/206Pb date measured on the reference material.  
