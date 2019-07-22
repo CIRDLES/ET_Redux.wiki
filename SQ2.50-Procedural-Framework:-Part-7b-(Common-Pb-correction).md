@@ -119,18 +119,76 @@ Now that the various common-Pb related columns have been created and defined, SQ
 
       AgeVal = 0
       
-      --Subroutine SetSKageForCPb (trivial) documented separately
+      --Subroutine SetSKageForCPb (trivial) documented separately; FIRST OF TWO USES!
       SetSKageForCPb Frw, Lrw, GrpAgeTypeCol, SKageCol, 1 
       
       For i = Frw To Lrw
       
-        SK_Age$ = "=SingleStagePbR(" & Cells(i, SKageCol).Address(False, True) & ", "
-        a2$ = "/" & Cells(i, SKageCol + 1).Address(False, True)
-
-          If piSK64col > 0 Then Cells(i, piSK64col) = SK_Age$ & "0)"       ' 206/204
-          If piSK76col > 0 Then Cells(i, piSK76col) = SK_Age$ & "1)" & a2$ ' 207/206
-          If piSK86col > 0 Then Cells(i, piSK86col) = SK_Age$ & "2)" & a2$ ' 208/206
-'        End If
+        If piSK64col > 0 --if column ["ComPb 206/204"] exists, evaluate SPOT-SPECIFIC
+        --206/204 corresponding to SKageCol[i]
+          
+          --Subroutine SingleStagePbR documented separately
+          SK64col[i] = " =SingleStagePbR( " & SKageCol[i] & " , 0) "
+         
+          If piSK76col > 0 --if column ["ComPb 207/206"] exists, evaluate SPOT-SPECIFIC 
+          --207/206 corresponding to SKageCol[i], defined as (207/204) / (206/204)
+          
+            --Subroutine SingleStagePbR documented separately
+            SK76col[i] = " =SingleStagePbR( " & SKageCol[i] & " , 1)/ " & SK64col[i]
+          
+          End If
         
+        
+          If piSK86col > 0 --if column ["ComPb 208/206"] exists, evaluate SPOT-SPECIFIC 
+          --208/206 corresponding to SKageCol[i], defined as (208/204) / (206/204)
+          
+            --Subroutine SingleStagePbR documented separately
+            SK86col[i] = " =SingleStagePbR( " & SKageCol[i] & " , 2)/ " & SK64col[i]
+          
+          End If --piSK86col > 0
+          
+        End If --piSK64col > 0
+                
       Next i
+  
+Having evaluated SK64col[i], SK76col[i] and SK86col[i] throughout, the next step **in each Grouped-sample sheet** is to replace *all** previous references to the global constant values sComm64, sComm74, sComm84, sComm76, sComm86 that were employed to generate SQUID 2.50's StandardData and SampleData sheets. The unclosed If continues:  
+  
+      For i = Frw To Lrw
+        If piSK64col > 0 Then Sx = Cells(i, piSK64col).Address(False, True)
+        If piSK76col > 0 Then Sp = Cells(i, piSK76col).Address(False, True)
+        If piSK86col > 0 Then Sg = Cells(i, piSK86col).Address(False, True)
+        
+        With frSr(i, FirstAcol, , Lcol) --In row i, look at all columns containing expressions
+          
+          If piSK64col > 0 
+            .Replace sComm64, SK64col[i]
+          End If
+          
+          If piSK76col > 0
+            .Replace sComm76, SK76col[i]
 
+            If piSK64col > 0 
+              .Replace sComm74, "(" & SK64col[i] & "*" & SK76col[i] & ")"
+            End If
+          End If
+          
+          If piSK86col > 0
+            .Replace sComm86, SK86col[i]
+
+            If piSK64col > 0 
+              .Replace sComm84, "(" & SK64col[i] & "*" & SK86col[i] & ")"
+            End If
+          End If
+
+        End With
+                
+      Next i
+      
+      [APPLICATION.CALCULATE/EVALUATE]
+
+      --Subroutine SetSKageForCPb (trivial) documented separately; SECOND OF TWO USES!
+      SetSKageForCPb Frw, Lrw, GrpAgetypeCol, SKageCol, 2 
+    
+    ElseIf (piAgePb6U8_4col > 0) OR (piAgePb6U8_7col > 0) OR (piAgePb6U8_8col > 0)
+    --This ElseIf embodies pbGrpCommPbSpecific = TRUE, so implements row-invariant common-Pb
+    --ratios, pending existence of at least one 206Pb/238U Age (index isotope independent).
