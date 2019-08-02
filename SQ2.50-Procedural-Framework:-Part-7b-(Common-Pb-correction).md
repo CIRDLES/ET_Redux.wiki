@@ -58,7 +58,7 @@ Essentially, I contend that the Booleans pbExtractAgeGroups and pbGrpCommPbSpeci
 - INDIRECTLY handled by Ludwig [via Option 3 only, not editable].
 - Squid3 to implement full Option 2 functionality [albeit with 'default' values derived from Option 3].
 
-In the code, the waters are muddied by poor logic, but I will document it as it is written, with my suggestions as annotations:
+So the following code represents a rearrangement of Ludwig's logic into something that would make more sense for users (i.e. it breaks links between Booleans that should not have been linked in the first place). But the replacement logic comes straight "out of my head", so please don't waste time puzzling over fundamental-looking flaws; just point them out to me and I will revisit.
 
     If (pbExtractAgeGroups = TRUE) --I believe this clause is spurious; the following code
     --ought to be enacted irrespective of the value of this Boolean. so my code-indenting
@@ -151,31 +151,93 @@ Now that the various common-Pb related columns have been created and defined, SQ
                 
       Next i
   
-Having evaluated SK64col[i], SK76col[i] and SK86col[i] throughout, the next step **in each Grouped-sample sheet** is to replace *all** previous references to the global constant values sComm64, sComm74, sComm84, sComm76, sComm86 that were employed to generate SQUID 2.50's StandardData and SampleData sheets. The unclosed If continues:  
-  
+This first section of the If clause has recognised the need for row-specific common-Pb ratio values (because pbGrpCommPbSpecific = FALSE), calculated those with reference to the user-preferred GrpAgeType, and placed each row-specific SKNumDen[i] value. Note that in the SQUID 2.50 version of this code, the foregoing If also included a For loop (executed only if pbGroupCommPbSpecific = FALSE) to Replace (**for Grouped-samples only**) all expression-references of the form 'sCommNumDen' with the relevant row-specific reference SKNumDen[i]. However, in this documentation, I have removed that For loop to the end of the current If clause, because the business of Replacing expression-references of the form 'sCommNumDen' is nor a universal consideration (i.e. it no longer depends on pbGroupCommPbSpecific). The above If clause is unclosed, and the following ElseIf performs the analogous operations where pbGrpCommPbSpecific = TRUE:  
+
+    ElseIf (piAgePb6U8_4col > 0) OR (piAgePb6U8_7col > 0) OR (piAgePb6U8_8col > 0)
+    --This ElseIf embodies pbGrpCommPbSpecific = TRUE, so implements row-invariant common-Pb
+    --ratios, pending existence of at least one 206Pb/238U Age (index isotope independent).
+    --Seems a very trivial condition; could have been "ElseIf (pbGrpCommPbSpecific = TRUE)",
+    --or even just "Else"!
+
+    --SQUID 2.50 uses a single, constant set of common-Pb ratios across ALL Groups when 
+    --pbGrpCommPbSpecific = TRUE. A Squid3 enhancement would be to enable the user OPTION
+    --of specifying the following values on a Grouped-sample by Grouped-sample basis...
+    
+      --First, set the constant S-K 206/204, 207/206 and 208/206 values to those manually
+      --specified by the user in the 'Group Me' Form (see Grouping video):
+
+      Com64grp = foUser("GrpCPb64") 
+      Com76grp = foUser("GrpCPb76")
+      Com86grp = foUser("GrpCPb86")
+
+      --Check each value to see if it lies in an "acceptable" range:
+      Com64grp = MINMAX( Val( Com64grp ), 8, 1000 )
+      Com76grp = MINMAX( Val( Com76grp ), 0.04, 1.5)
+      Com86grp = MINMAX( Val( Com86grp ), 0.0001, 1000)
+
+      --Deal with zero/NULL values:
+      If (Com64grp = 0) OR (Com64grp = "") 
+        Com64grp = 18.3 --this corresponds to S-K 206/204 at 0 Ma. I don't like this;
+        --if Com64grp needs a default value here, I think we should re-use sComm64
+      End If
+
+      If (Com76grp = 0) OR (Com76grp = "") 
+        Com76grp = 0.8536 --this corresponds to S-K 207/206 at 0 Ma. I don't like this;
+        --if Com76grp needs a default value here, I think we should re-use sComm76
+      End If
+
+      If (Com86grp = 0) OR (Com86grp = "") 
+        Com86grp = 2.093 --this corresponds to S-K 208/206 at 0 Ma. I don't like this;
+        --if Com86grp needs a default value here, I think we should re-use sComm86
+      End If
+
+      --Determine the remaining two S-K ratios (207/204 and 208/204) algebraically:
+      Com74grp = Com64grp * Com76grp
+      Com84grp = Com64grp * Com86grp
+    
+      --Place these constants in every row of the Grouped-sample sheet:
       For i = Frw To Lrw
-        If piSK64col > 0 Then Sx = Cells(i, piSK64col).Address(False, True)
-        If piSK76col > 0 Then Sp = Cells(i, piSK76col).Address(False, True)
-        If piSK86col > 0 Then Sg = Cells(i, piSK86col).Address(False, True)
+      
+        If piSK64col > 0 --if column ["ComPb 206/204"] exists, set constant value:
+          SK64col[i] = Com64grp
+        End If
+         
+        If piSK76col > 0 --if column ["ComPb 207/206"] exists, set constant value:
+          SK76col[i] = Com76grp
+        End If
+         
+        If piSK86col > 0 --if column ["ComPb 208/206"] exists, set constant value:
+          SK86col[i] = Com86grp
+        End If
+               
+      Next i
+      
+    End If --(GrpAgeTypeCol > 0) AND (pbGrpCommPbSpecific = FALSE)
+
+Having evaluated and placed row-specific values of SK64col[i], SK76col[i] and SK86col[i] throughout, for both states of pbGrpCommPbSpecific, the next step **in each Grouped-sample sheet** is to replace **all** previous references to the global constant values sComm64, sComm74, sComm84, sComm76, sComm86 (which were employed to generate SQUID 2.50's StandardData and SampleData sheets) with the appropriate SKNumDen[i] value:
+  
+    If (GrpAgeTypeCol > 0) --i.e. if some SKNumDen[i] values exist
+      
+      For i = Frw To Lrw
         
-        With frSr(i, FirstAcol, , Lcol) --In row i, look at all columns containing expressions
+        With frSr(i, FirstAcol, , Lcol) --In row i, look at all columns containing EXPRESSIONS
           
-          If piSK64col > 0 
+          If piSK64col > 0 --Replace global sComm64 with row-specific SK64 value
             .Replace sComm64, SK64col[i]
           End If
           
-          If piSK76col > 0
+          If piSK76col > 0 --Replace global sComm76 with row-specific SK76 value
             .Replace sComm76, SK76col[i]
 
-            If piSK64col > 0 
+            If piSK64col > 0 --Algebraically replace global sComm74 with row-specific SK74
               .Replace sComm74, "(" & SK64col[i] & "*" & SK76col[i] & ")"
             End If
           End If
           
-          If piSK86col > 0
+          If piSK86col > 0 --Replace global sComm64 with row-specific SK86 value
             .Replace sComm86, SK86col[i]
 
-            If piSK64col > 0 
+            If piSK64col > 0 --Algebraically replace global sComm84 with row-specific SK84
               .Replace sComm84, "(" & SK64col[i] & "*" & SK86col[i] & ")"
             End If
           End If
@@ -184,11 +246,19 @@ Having evaluated SK64col[i], SK76col[i] and SK86col[i] throughout, the next step
                 
       Next i
       
-      [APPLICATION.CALCULATE/EVALUATE]
+    End If --(GrpAgeTypeCol > 0)  
 
+    If (pbGrpCommPbSpecific = FALSE) --common Pb ratios vary from row to row, with S-K Age
+      
       --Subroutine SetSKageForCPb (trivial) documented separately; SECOND OF TWO USES!
       SetSKageForCPb Frw, Lrw, GrpAgetypeCol, SKageCol, 2 
-    
-    ElseIf (piAgePb6U8_4col > 0) OR (piAgePb6U8_7col > 0) OR (piAgePb6U8_8col > 0)
-    --This ElseIf embodies pbGrpCommPbSpecific = TRUE, so implements row-invariant common-Pb
-    --ratios, pending existence of at least one 206Pb/238U Age (index isotope independent).
+      --Two iterations converge row-specific S-K Age and GrpAgeType Age satisfactorily
+
+    End If --(pbGrpCommPbSpecific = FALSE)
+
+    [APPLICATION.CALCULATE/EVALUATE] --Refresh all expression-calculations
+
+    --Note that the starting, spurious If (pbExtractAgeGroups = TRUE) clause remains 
+    --nominally unclosed at this point.
+
+As far as I can tell, this brings the Grouped-sample common-Pb machinations to an end. Please note (sas I have, above) that this code is reorganised relative to Ludwig's original implementation; I believe the logic is correct, but as I am working solely with blocks of text, I'm not testing anything. If you find the code described here clearly nonsensical, please don't waste any time on it - just advise me of the issue and I will re-examine and address it.
