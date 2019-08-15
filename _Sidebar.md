@@ -37,6 +37,6 @@
   - [__Sq2.50 Pt 7b (Comm Pb)__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-7b-(Common-Pb-correction))  
     - [__Sub SetSKageForCPb__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SetSKageForCPb)  
     - [__Function SingleStagePbR__](https://github.com/CIRDLES/ET_Redux/wiki/Function-SingleStagePbR)
-
+  - [__Sq2.50 Pt 7c (ExtractGroup)__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-7c-(ExtractGroup))
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
