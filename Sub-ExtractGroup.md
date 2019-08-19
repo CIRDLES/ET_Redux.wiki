@@ -57,7 +57,29 @@ The extents of cell-range t in the source spreadsheet are also captured as index
     ArL = ar1 + ArN - 1 --this calculates index number of last row of cell-range t
     arc = t.Column --index number of first column of cell-range t
 
-Ludwig also checks to see whether the WtdAv being calculated is a 207Pb/206Pb date or not. This matters because other types of date (i.e. 206Pb/238U and 208Pb/232Th) usually need the external error of the Reference material data added in quadrature at the end, whereas a 207Pb/206Pb date does not. Ludwig does this simply by examining the string comprising the column-header immediately above the first column of the two-colun array; hopefully Squid3 will be a bit more robust!
+Ludwig also checks to see whether the WtdAv being calculated is a 207Pb/206Pb date or not. This matters because other types of date (i.e. 206Pb/238U and 208Pb/232Th) usually need the external error of the Reference material data added in quadrature at the end, whereas a 207Pb/206Pb date does not. Ludwig does this simply by examining the string comprising the column-header immediately above the first column of the two-column array; hopefully Squid3 will be a bit more robust!
     
-    If (InStr(Cells(ar1 - 1, arc), fsVertToLF("207Pb|/206Pb")) > 0)
+    If (InStr(Cells(ar1 - 1, arc), fsS("207Pb/206Pb")) > 0)
+    --Looks in cell above leftmost column for the specified string. If TRUE then found
+    
+      Rad76age = TRUE
+    
+    End If
+
+Next, Ludwig defines vectors of length ArN for the input values and their uncertainties... and he chooses to use different vector-names depending on whether the values are Unknowns (X and Xerr), or Reference Materials (i.e. calibration-constants: rX and RxE). He also defines a fifth vector, vOK, which comprises Booleans as the result of validating each row of the input.
+  
+    ReDim X(1 To ArN), Xerr(1 To ArN), rX(1 To ArN), RxE(1 To ArN), vOK(1 To ArN) 
+
+Then he rechecks the addresses of the header-rows, the first data-row and the last data-row on each of the StandardData and SampleData sheets (because they do have different addresses in Excel), using "-Std" as a numeric index to discriminate between the two cases. (std is a Boolena, but in VBA, TRUE = -1 and FALSE = 0; Ludwig exploits this logical-numerical relationship for array-addressing and even arithmetic in some places, even though my understanding is that this is not good practice!). He also finds and sets the cell-range 'Hours' corresponding to the input ExtractGroup range, by searching the header-row for the string "Hours", and selecting the vector directly beneath.
+  
+    HdrRowGrp = flHeaderRow[-Std]
+    FirstGrpDatRw = plaFirstDatRw[-Std]
+    LastGrpDatRw = plaLastDatRw[-Std]
+    
+    FindStr "Hours", , piHoursCol, HdrRowGrp 
+    --piHoursCol = index of column hosting string "Hours"
+
+    Set Hours = frSr(FirstGrpDatRw, piHoursCol, LastGrpDatRw)
+    --Defines Hours as the cell-range in beneath string "Hours", corresponding to full
+    --range of ExtractGroup input data-rows.
 
