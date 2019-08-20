@@ -1,51 +1,40 @@
 ## SHRIMP: Sub FindCoherentGroup
   
-Ludwig's description, with my edits in _italics_:  
+Using the median, stepwise reject points with greatest weighted residuals until the probability (Probfit) is greater than MinCoherentProb.  
   
-Using the median, stepwise reject points with greatest weighted residuals until the probability _(Probfit)_ is greater than MinCoherentProb.  
-  
-* AllN is _the number of_ points passed to this subroutine
-* CoherentN is _the number of_ points in the coherent group
-* AllX[] and AllSigmaX[] are the values & 1-sigma _ABSOLUTE_ errors of the points passed to this subroutine
-* CoherentX[] and CoherentSigmaX[] _are the values & 1-sigma ABSOLUTE errors_ for the coherent group
-* Mean, MeanErr (1-sigma), MSWD, ProbFit refer to the coherent group
-* _MinCoherentProb is the minimum probability-of-equivalence value (as defined by the user via spinner in Group Me) required for a coherent group_
-* MinCoherentFract is the minimum number of points required for a coherent group
-* OKval indicates success (or lack of) in finding a coherent group
-
 ### Usage
   
-FindCoherentGroup(AllN, CoherentN, BadCt, BadOnes[], AllX[], AllSigmaX[], CoherentX[], CoherentSigmaX[], MeanVal, MeanErr, MSWD, Probfit, MinCoherentProb, MinCoherentFract, OkVal  
+FindCoherentGroup(AllN, CoherentN, BadCt, BadOnes, AllX, AllSigmaX, CoherentX, CoherentSigmaX, MeanVal, MeanErr, MSWD, Probfit, MinCoherentProb, MinCoherentFract, OkVal)  
   
 ### Mandatory variables  
-**AllN**: Integer specifying the number of data-rows.
+**AllN**: Integer specifying the number of data-rows passed to this subroutine.
 
-**AllX**: Vector of double-precision ages/values, from which the coherent group is to be found.   
+**AllX**: Vector of length AllN, containing double-precision ages/values, for all the data-rows passed to this subroutine.  
   
-**AllSigmaX**: Vector of double-precision uncertainties (1sigma ABSOLUTE) associated with the ages/values, from which the coherent group is to be found.  
+**AllSigmaX**: Vector of length AllN, containing double-precision uncertainties (1sigma ABSOLUTE) associated with the ages/values, for all the data-rows passed to this subroutine.
   
-**MinCoherentProb**: Double-precision minimum (threshold) value for probability of equivalence needing to be satisfied as part of finding a coherent group. In SQUID 2.50, the target value of MinCoherentProb is user-specified (via spinner) in the "Group Me" screen.
+**MinCoherentProb**: Double-precision number defining the minimum (threshold) value for probability of equivalence required for a coherent group to be valid. In SQUID 2.50, the target value of MinCoherentProb is user-specified (via spinner) in the "Group Me" screen.
 
-**MinCoherentFract**: Double-precision minimum (threshold) value for the number of data-points in the coherent group (CoherentN) as a fraction of all the points submitted for calculation (AllN) needing to be satisfied as part of finding a coherent group. In SQUID 2.50, the target value of MinCoherentFract (i.e. Coherent N / All N) is user-specified (via spinner) in the "Group Me" screen.  
+**MinCoherentFract**: Double-precision number defining the minimum (threshold) value for the minimum **proportion** of data-rows, relative to the total number of input data-rows (i.e. CoherentN / AllN), required for inclusion in a coherent group before that group is considered valid. In SQUID 2.50, the target value of MinCoherentFract (i.e. Coherent N / All N) is user-specified (via spinner) in the "Group Me" screen.  
   
 ### Optional variables   
 **CoherentN**: Integer count of the number of data-rows included in the coherent group, if such a group is found.   
   
-**BadCt**: Integer count of the number of analyses rejected from the coherent group, if such a group is found.   
+**BadCt**: Integer count of the number of analyses rejected from the coherent group during the calculation procedure, if such a group is found.   
   
-**BadOnes**: Vector of integers corresponding to the row-indexes of the analyses rejected from the coherent group, if such a group is found.   
+**BadOnes**: Vector of integers corresponding to the row-indexes of the analyses rejected from the coherent group during the calculation procedure, if such a group is found.   
 
-**CoherentX**: Vector of double-precision ages/values within the coherent group, if it is found.   
+**CoherentX**: Vector containing double-precision numbers corresponding to the ages/values that have been included in the coherent group, if it is found.   
   
-**CoherentSigmaX**: Vector of double-precision uncertainties (1sigma ABSOLUTE) associated with the ages/values within the coherent group, if it is found.  
+**CoherentSigmaX**: Vector of double-precision uncertainties (1sigma ABSOLUTE) associated with the ages/values that have been included in the coherent group, if it is found.  
     
-**MeanVal**: Double-precision value of the weighted mean of the coherent group, if it is found.   
+**MeanVal**: Double-precision value of the weighted mean of the coherent group defined by CoherentX and CoherentSigmaX, if it is found.   
   
-**MeanErr**: Double-precision 1SIGMA ABSOLUTE uncertainty on the value of the weighted mean of the coherent group, if it is found.    
+**MeanErr**: Double-precision 1SIGMA ABSOLUTE uncertainty on the value of the weighted mean of the coherent group defined by CoherentX and CoherentSigmaX, if it is found.    
     
-**MSWD**: Double-precision value of the MSWD associated with the weighted mean of the coherent group, if it is found.   
+**MSWD**: Double-precision value of the MSWD associated with the weighted mean of the coherent group defined by CoherentX and CoherentSigmaX, if it is found.   
   
-**Probfit**: Double-precision value of the probability of equivalence associated with the weighted mean of the coherent group, if it is found.
+**Probfit**: Double-precision value of the probability of equivalence associated with the weighted mean of the coherent group defined by CoherentX and CoherentSigmaX, if it is found.
     
 **OkVal**: Boolean specifying whether there exists a coherent group that satisfies BOTH of the user-defined constraints imposed by MinCoherentProb and MinCoherentFract.
   
@@ -55,7 +44,7 @@ FindCoherentGroup(AllN, CoherentN, BadCt, BadOnes[], AllX[], AllSigmaX[], Cohere
 CoherentCt, MaxResIndx, NumCoherent, SpotCt  
    
 **Values of type Double**  
-MaxRes, MedianVal, MinProb, WtdResid,   
+MaxRes, MedianVal, MinProb, WtdResid   
    
 **Arrays of type Double**  
 SCX, ScXe
@@ -103,7 +92,7 @@ Check immediately to see whether the retained values satisfy the coherent group,
   
 In broad terms, SimpleWtdAv ignores any potential for an "external error" and its calculation, and there is no provision at all for outlier rejection. It simply takes input vectors of double-precision values (and their 1sigma absolute uncertainties ), and performs the arithmetic necessary to determine a Mean, its 1sigma absolute MeanErr, its MSWD and its Probfit.  
   
-    SimpleWtdAv CoherentN, CoherentX[], CoherentSigmaX[], MeanVal, MeanErr, MSWD, Probfit
+    SimpleWtdAv CoherentN, CoherentX, CoherentSigmaX, MeanVal, MeanErr, MSWD, Probfit
     --subroutine documented separately, purely for clarity on its exact function
     
     If Probfit > MinCoherentProb
@@ -125,7 +114,7 @@ But in the vast majority of cases, the remaining set of analyses will be dispers
       End If
       
       MaxRes = 0
-      MedianVal = MEDIAN( CoherentX[] )
+      MedianVal = MEDIAN( CoherentX ) --i.e. median of values in the vector
   
       For CoherentCt = 1 To CoherentN
         WtdResid = ABS( CoherentX[CoherentCt] - MedianVal ) / CoherentSigmaX[CoherentCt]
@@ -171,7 +160,7 @@ But in the vast majority of cases, the remaining set of analyses will be dispers
 
       Next CoherentCt
   
-      SimpleWtdAv CoherentN, CoherentX[], CoherentSigmaX[], MeanVal, MeanErr, MSWD, Probfit
+      SimpleWtdAv CoherentN, CoherentX, CoherentSigmaX, MeanVal, MeanErr, MSWD, Probfit
 
     Loop Until Probfit > MinCoherentProb
 
@@ -185,7 +174,7 @@ We only come out the end of this Loop if the MinCoherentProb condition has been 
 
     BadCt = 0 --reset from Loop
 
-Finally, reconcile the elements of the final CoherentX[] against the elements of the original AllX[], and use value-differences to identify both the number of 'bad' data-rows (i.e. those eliminated by stepwise rejection as implemented in the Do... Loop), and the index-numbers of those bad rows:  
+Finally, reconcile the elements of the final CoherentX against the elements of the original AllX, and use value-differences to identify both the number of 'bad' data-rows (i.e. those eliminated by stepwise rejection as implemented in the Do... Loop), and the index-numbers of those bad rows:  
 
     For SpotCt = 1 To AllN
 
