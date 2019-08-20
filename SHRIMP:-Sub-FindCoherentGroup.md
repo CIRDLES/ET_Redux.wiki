@@ -15,7 +15,7 @@ Using the median, stepwise reject points with greatest weighted residuals until 
 
 ### Usage
   
-FindCoherentGroup(AllN, CoherentN, BadCt, BadOnes[], AllX[], AllSigmaX[], CoherentX[], CoherentSigmaX[], Mean, MeanErr, MSWD, Probfit, MinCoherentProb, MinCoherentFract, OkVal  
+FindCoherentGroup(AllN, CoherentN, BadCt, BadOnes[], AllX[], AllSigmaX[], CoherentX[], CoherentSigmaX[], MeanVal, MeanErr, MSWD, Probfit, MinCoherentProb, MinCoherentFract, OkVal  
   
 ### Mandatory variables  
 **AllN**: Integer specifying the number of data-rows.
@@ -31,19 +31,19 @@ FindCoherentGroup(AllN, CoherentN, BadCt, BadOnes[], AllX[], AllSigmaX[], Cohere
 ### Optional variables   
 **CoherentN**: Integer count of the number of data-rows included in the coherent group, if such a group is found.   
   
-**BadCt**: Integer count of the number of ANALYSES EXCLUDED FROM? the coherent group, if such a group is found.   
+**BadCt**: Integer count of the number of analyses rejected from the coherent group, if such a group is found.   
   
-**BadOnes**: Vector of integers corresponding to the row-indexes of the ANALYSES EXCLUDED FROM? the coherent group, if such a group is found.   
+**BadOnes**: Vector of integers corresponding to the row-indexes of the analyses rejected from the coherent group, if such a group is found.   
 
 **CoherentX**: Vector of double-precision ages/values within the coherent group, if it is found.   
   
 **CoherentSigmaX**: Vector of double-precision uncertainties (1sigma ABSOLUTE) associated with the ages/values within the coherent group, if it is found.  
     
-**Mean**: Double-precision value of the weighted mean of the coherent group, if it is found.   
+**MeanVal**: Double-precision value of the weighted mean of the coherent group, if it is found.   
   
 **MeanErr**: Double-precision 1SIGMA ABSOLUTE uncertainty on the value of the weighted mean of the coherent group, if it is found.    
     
-**Mean**: Double-precision value of the MSWD associated with the weighted mean of the coherent group, if it is found.   
+**MSWD**: Double-precision value of the MSWD associated with the weighted mean of the coherent group, if it is found.   
   
 **Probfit**: Double-precision value of the probability of equivalence associated with the weighted mean of the coherent group, if it is found.
     
@@ -51,10 +51,14 @@ FindCoherentGroup(AllN, CoherentN, BadCt, BadOnes[], AllX[], AllSigmaX[], Cohere
   
 ***  
 ### Definition of variables  
-**Values of type Boolean**  
-NOT YET DONE  
-Dim MaxResIndx%, SpotCt%, NumCoherent%, CoherentCt%
-Dim MinProb#, WtdResid#, Median#, MaxRes#, SCX#(), ScXe#()
+**Values of type Integer**  
+CoherentCt, MaxResIndx, NumCoherent, SpotCt  
+   
+**Values of type Double**  
+MaxRes, MedianVal, MinProb, WtdResid,   
+   
+**Arrays of type Double**  
+SCX, ScXe
   
 ***
 This subroutine begins by assuming that there is NO coherent group (OkVal = FALSE):
@@ -95,14 +99,16 @@ Now check that any such exclusions are not terminal:
     
     End If
   
-Check immediately to see whether the retained values satisfy the coherent group, by calculating a "simple weighted average". Ludwig has defined a separate subroutine for this, called SimpleWtdAv, and which I will document separately to avoid any potential for confusion... but I think it would be much sounder practice if Squid 3 instead invoked the relevant variant of our existing WtdAv-based functions. In broad terms, SimpleWtdAv ignores any potential for an "external error" and its calculation, and there is no provision at all for outlier rejection. It simply takes input vectors of double-precision values (and their 1sigma absolute uncertainties ), and performs the arithmetic necessary to determine a Mean, its 1sigma absolute MeanErr, its MSWD and its Probfit.  
+Check immediately to see whether the retained values satisfy the coherent group, by calculating a "simple weighted average". Ludwig has defined a separate subroutine for this, called SimpleWtdAv, and which I will document separately to avoid any potential for confusion... but I think it would be much sounder practice if Squid 3 instead invoked the relevant variant of our existing WtdAv-based functions (it might possibly be the 'base-level' Ludwig-library function named "WeightedAverage"? I am not sure).  
+  
+In broad terms, SimpleWtdAv ignores any potential for an "external error" and its calculation, and there is no provision at all for outlier rejection. It simply takes input vectors of double-precision values (and their 1sigma absolute uncertainties ), and performs the arithmetic necessary to determine a Mean, its 1sigma absolute MeanErr, its MSWD and its Probfit.  
   
     SimpleWtdAv CoherentN, CoherentX[], CoherentSigmaX[], MeanVal, MeanErr, MSWD, Probfit
     --subroutine documented separately, purely for clarity on its exact function
     
     If Probfit > MinCoherentProb
     
-      OkVal = TRUE --Job done! No futher culling needed
+      OkVal = TRUE --Job done! No further culling needed
       Exit Sub
       
     End If
@@ -132,7 +138,7 @@ But in the vast majority of cases, the remaining set of analyses will be dispers
         End If --WtdResid > MaxRes
       Next CoherentCt
   
-      BadCt = 1 + BadCt --seems unnecessary, gets re-zeroed later without being used?
+      BadCt = 1 + BadCt --in case Loop departure happens via Exit Sub above, I think
 
       ReDim SCX[1 To CoherentN], ScXe[1 To CoherentN] --empties SCX and ScXe, and 
       --shortens each vector by 1, for each Loop
@@ -169,3 +175,55 @@ But in the vast majority of cases, the remaining set of analyses will be dispers
 
     Loop Until Probfit > MinCoherentProb
 
+We only come out the end of this Loop if the MinCoherentProb condition has been satisfied, so now we just need one last check that MinCoherentFract is still satisfied:
+
+    If ( (CoherentN - 1) / AllN ) > MinCoherentFract 
+
+      OkVal = TRUE
+      
+    End If
+
+    BadCt = 0 --reset from Loop
+
+Finally, reconcile the elements of the final CoherentX[] against the elements of the original AllX[], and use value-differences to identify both the number of 'bad' data-rows (i.e. those eliminated by stepwise rejection as implemented in the Do... Loop), and the index-numbers of those bad rows:  
+
+    For SpotCt = 1 To AllN
+
+      For CoherentCt = 1 To CoherentN
+
+        If CoherentX[CoherentCt] = AllX[SpotCt] 
+
+          Exit For
+
+        End If --CoherentX[CoherentCt] = AllX[SpotCt]
+
+      Next CoherentCt
+  
+      If CoherentCt > CoherentN --i.e. mismatch because AllX has an element missing from
+      --CoherentX because it was designated 'bad' by the Do... Loop
+
+        BadCt = 1 + BadCt
+        BadOnes[BadCt] = CoherentCt --i.e. index-number of 'bad' data-row
+
+      End If
+  
+    Next SpotCt
+
+So far, so good... but this subroutine finishes quite strangely, with an If that appears to completely circumvent the MinCoherentFract constraint!
+
+    If CoherentN > 1 --What is the point of the MinCoherentFract test, if OkVal will be
+    --set TRUE for *ANY* CoherentX vector with two or more elements? Don't understand
+
+      OkVal = TRUE
+      
+    End If --CoherentN > 1
+
+Lastly, tidy up the vector containing the index-numbers of rejected spots (which still has length AllN), preserving its existing contents:  
+  
+    If BadCt > 0 
+      
+      ReDim Preserve BadOnes[1 To BadCt]
+    
+    End If
+    
+    End Sub
