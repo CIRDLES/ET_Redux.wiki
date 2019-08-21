@@ -143,103 +143,134 @@ Next is some addressing of the column-header row, the first row of data and the 
     --Defines Hours as the cell-range in beneath string "Hours", corresponding to full
     --range of ExtractGroup input data-rows.
   
-Now validate the input data, and store the validation results in vOK. As far as I can tell, this validation is only enacted on 'first-pass' when Extracting a Group for weighted mean date calculation on unknowns; presumably if it is a manual Redo of a first-pass calculation, or a calculation on Reference Materials calibration constants, then the input has been pre-validated (either by the subroutine, or by a different one). Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean inputs of ExtractGroup, as well as the presence of numeric data in the 'values' and 'errors' columns of range t:  
+Now validate the input data, and store the validation results in vOK. As far as I can tell, this validation is only enacted on 'first-pass' when Extracting a Group for weighted mean date calculation on unknowns; presumably if it is a manual Redo of a first-pass calculation, or a calculation on Reference Materials calibration constants, then the input has been pre-validated (either by the subroutine, or by a different one).  
   
+Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean inputs of ExtractGroup, as well as the presence of numeric data in the 'values' and 'errors' columns of range t:  
+  
+    k = 0
     N = ArN
     
-    If RedoOnly = TRUE Or StdCalc = TRUE
-  
-      SetArrayVal TRUE, vOK 
-      --simply sets all elements of VOK to value TRUE
+    If (RedoOnly = TRUE) OR (StdCalc = TRUE)
+    
+      SetArrayVal TRUE, vOK --i.e. set all values of vector vOK to TRUE
+      --Presumably these two Booleans indicate data has been pre-validated.
       
     Else
 
       For i = 1 To ArN
-        
+    
         tB = TRUE
         vOK[i] = FALSE
     
         For j = 1 To 2
-          tB = tB And ( IsEmpty(t[i, j]) = FALSE And IsNumeric(t[i, j] = TRUE )
+    
+          tB = tB AND (IsNumeric(t[i, j] = TRUE) AND (IsEmpty(t[i, j]) = FALSE)
+          
         Next j
     
-        If tB = TRUE
+        If tB = TRUE --i.e. value and error for input-row both numeric
+      
           k = 1 + k
       
-          If StdCalc = TRUE
+          If StdCalc = TRUE --dealing with Ref Material calibration-constants
+
             rX[k] = t[i, 1]
             RxE[k] = t[i, 2]
-          Else
+
+          Else --dealing with a weighted mean date for a Grouped-sample Unknown
+          
             X[k] = t[i, 1]
             Xerr[k] = t[i, 2]
-          End If
+            
+          End If --StdCalc = TRUE
       
           vOK[i] = TRUE
-        End If
+
+        End If --tB = TRUE
     
       Next i
   
       Nn = k
       BadCt = N - Nn
       OkCt = Nn
-      
-    End If
 
-    If N < 2 --should come immediately after "N = ArN", surely!
-      Exit Sub
-    End If
-  
-How the code proceeds depends on what it is trying to do. If StdCalc = TRUE, then the business of identifying and rejecting outliers is covered elsewhere (i.e. in WtdmeanAcalc), and if RedoOnly = TRUE, then an attempt at extracting a group has already been made, and the code is merely assessing the effect of modifications manually applied by the user (i.e. rejections/unrejections defined by the presence/absence of Strikethrough font) since the last ExtractGroup attempt.  
-  
-    If RedoOnly = TRUE Or StdCalc = TRUE
+    End If --(RedoOnly = TRUE) OR (StdCalc = TRUE)
+
+    If N < 2
+      
+      Exit Sub --guards against largely non-numeric input-data
+    
+    End If --N < 2
+
+Having isolated the numeric subset of the input data, how the code proceeds depends on what it is trying to do. If StdCalc = TRUE, then the business of identifying and rejecting outliers is largely covered elsewhere (i.e. in WtdMeanAcalc), and if RedoOnly = TRUE, then an attempt at extracting a group has already been made, and the code is merely assessing the effect of modifications manually applied by the user (i.e. rejections/unrejections as defined in SQUID 2.50 by the presence/absence of Strikethrough font) since the last ExtractGroup attempt.  
+
+    If (RedoOnly = TRUE) OR (StdCalc = TRUE)
+    
       Nn = 0
       j = 0
       k = 0
-      ReDim rX[1 To ArN] --values column, for Stds
+      ReDim rX[1 To ArN] --Values column, for Stds. Not sure this is necessary?
+      --No equivalent ReDim on RxE!!
   
       For i = 1 To ArN
-        
-        Set Tt = t[i, 1] 
-        --range Tt is the 'value', row-by-row, in range t
+        Set Tt = t[i, 1] ----range Tt is the 'value', row-by-row, in Excel cell-range t.
+        --This Set enables access to all the VBA-controllable properties of that cell.
     
-        If Len(Tt.Text) > 0 And IsNumeric(Tt) = TRUE And Val(Tt) > 0
+        If (Len(Tt.Text) > 0) AND (IsNumeric(Tt) = TRUE) 
+        --functionally equivalent to the tB-based condition in previous block.
+    
+          If Val(Tt) > 0 AND (Tt.Font.Strikethrough = FALSE) --to avoid divide-by-zero
+          --when Tt = 0, and also checks that Tt has not previously been excluded from
+          --arithmetical consideration, either automatically or user-manually
       
-          If Tt.Font.Strikethrough = FALSE And fbIsNumber(Tt.Text) = TRUE
             Nn = 1 + Nn
             rX[Nn] = Tt
-            RxE[Nn] = t[i, 2] / 100 * Tt
-          End If
-             
-        End If
+            RxE[Nn] = t[i, 2] * Tt / 100 --renders calibration-constant uncertainties
+            --as ABSOLUTE, to unify with weighted mean dates on Unknowns, where the
+            --uncertainties are always absolute.
+            --NOTE that this code can happen when RedoOnly = TRUE, even when StdCalc =
+            --FALSE, which seems very odd to me. In the previous loop, rX and RxE are
+            --populated only when StdCalc = TRUE.
+        
+          End If --Val(Tt) > 0 AND (Tt.Font.Strikethrough = FALSE)
+      
+        End If --(Len(Tt.Text) > 0) AND (IsNumeric(Tt) = TRUE)
     
       Next i
   
       OkCt = Nn
       BadCt = ArN - OkCt
   
-    ElseIf StdCalc = FALSE
-      
-      FindCoherentGroup N, Nn, BadCt, BadRwIndx, X(), Xerr(), rX(), 
-         RxE(), Mean, MeanErr, MSWD, Prob, Mprob, pdMinFract, OkVal
-      --subroutine to be documented separately
+    ElseIf (StdCalc = FALSE) --this ElseIf clause looks redundant; I think you can only get 
+    --to it if (RedoOnly = FALSE) AND (StdCalc = FALSE) in any case, so I think it should
+    --simply read "Else". Anyway, entering this ElseIf means we are dealing with a 
+    --first-pass calculation of a weighted mean date for a Grouped-sample unknown.
+    --FindCoherentGroup starts the heavy lifting:
+
+      FindCoherentGroup N, Nn, BadCt, BadRwIndx, X, Xerr, rX, RxE, MeanVal, MeanErr, MSWD, 
+        Prob, Mprob, pdMinFract, OkVal --subroutine documented separately
           
-      If OkVal = FALSE
+      If OkVal = FALSE --as dictated by FindCoherentGroup, then write string:
+      --"No coherent age group" 2 rows beneath final data-row, in the first column:
+
         CFs LastGrpDatRw + 2, arc, "No coherent age group"
-        --place string "No coherent age group" in the 'values' column,
-        --two rows below the final row of the input range.
-        
         Exit Sub
-      End If
+
+      End If --OkVal = FALSE
   
-    Else --i.e. StdCalc = TRUE And RedoOnly = FALSE
+    Else --I think this is superfluous/inaccessible; see above
       
       If Nn > 2
+    
         OkVal = TRUE
-      Else
-        OkVal = FALSE
-      End If
       
-    End If
+      Else
+        
+        OkVal = FALSE
+       
+      End If --Nn > 2
+
+    End If --(RedoOnly = TRUE) OR (StdCalc = TRUE)
   
 There follows a block of text aimed primarily at formatting (I think). Picking it up again at the point where a ±2sigma (absolute) error-column is inserted adjacent to (and to the right of) the ±1sigma (absolute) error column:  
   
