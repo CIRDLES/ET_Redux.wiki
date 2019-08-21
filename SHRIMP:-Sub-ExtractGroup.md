@@ -1,8 +1,15 @@
 ## SQUID 2.50 Sub: ExtractGroup
  
-**This documentation has been (temporarily) abandoned incomplete as of 2018-04-27, because it is not clear what effect (if any) these calculations can have on calibration constants. This subroutine and it's sub-subroutines will be revisited at the time it becomes necessary to deal with Grouping of Sample analyses**.  
+**This documentation has been (temporarily) abandoned incomplete as of 2018-04-27, because it is not clear what effect (if any) these calculations can have on calibration constants. This subroutine and its sub-subroutines will be revisited at the time it becomes necessary to deal with Grouping of Sample analyses**.  
+
+The following is a generalised subroutine, so the inputs and outputs have generalised names, and the identities of the specific inputs and outputs are defined when the function is called. The subroutine is used and reused by SQUID 2.50 in at least two different contexts during a 'typical' data-reduction:  
   
-This subroutine extracts a statistically coherent age group (i.e. one with probability of fit >= Mprob), and (in Excel-speak) constructs its range addresses, as well as placing the results on the active sheet. The SQUID 2.50 VBA code also constructs a weighted-average chart inset, but that aspect of its function is not documented here.  
+1. An iteration of outlier detection in calibration-constants (Std = StdCalc = TRUE)
+1. Extraction of a statistically coherent sub-population from a set of Grouped-sample unknowns (Std = StdCalc = FALSE) 
+  
+In both contexts, it is possible to re-invoke ExtractGroup in 'Redo' (RedoOnly) mode, which essentially iterates the calculation taking into account any manual (user-defined) inclusion and exclusion of data-rows, in the wake of the original, automated calculation. 
+  
+This subroutine extracts a statistically coherent age group (i.e. one with probability of fit >= Mprob), and (in Excel-speak) constructs its range addresses, as well as placing the results on the active sheet. (The SQUID 2.50 VBA code also constructs a weighted-average chart inset, but that aspect of its function is not documented here.)  
 
 This procedure was probably written long ago; once again, it makes extensive use of Ranges in contexts where newer code-modules, executing similar operations, have explicitly defined and utilised double-precision arrays. VBA code dealing with arrays tends to be much more intelligible than that dealing with spreadsheet-ranges, but the latter is what we've got.  
   
@@ -10,28 +17,31 @@ I have documented this subroutine in detail, because it is also invoked when ass
 
 ### Usage  
   
-ExtractGroup Std, Mprob, t, RedoOnly, StdCalc, AgeResult, TypeCol, DpNum, Xrange
+ExtractGroup Std, Mprob, t, RedoOnly, StdCalc, AgeResult, TypeCol, DpNum
  
   
 ### Mandatory variables  
-**Std**: Boolean input indicating whether the input to ExtractGroup is from the StandardData sheet or not.  
+**Std**: A Boolean specifying whether the subroutine has been invoked on a StandardData sheet (TRUE) or not (FALSE). The former case encompasses invocation as part of WtdMeanAcalc; the latter as part of the grouped-sample "Group Me" process.  
  
-**Mprob**: Double-precision value (0 <= Mprob <= 1) defining the minimum probability-of-fit required to satisfy the test of "statistical coherence" in the extracted group. Mprob = 0.05 is a common setting.   
+**Mprob**: Double-precision value (0 <= Mprob <= 1) defining the minimum (threshold) value for probability of equivalence required to satisfy the test of "statistical coherence" in the extracted group. In the 'first-pass' calculation in "Group Me", Mprob = 0.05 is a common setting. In other contexts (i.e. first-pass WtdMeanAcalc for calibration constants, and in RedoOnly mode), it is set to 0.   
 
-**t**: The cell-range containing the input data (can be thought of as a double-precision array). I think it usually has two columns: values and uncertainties
+**t**: In Excel, the 2-column cell-range (in practice, a double-precision array) containing the input values (first column) and uncertainties (second column). No explicit assumptions are made about whether the uncertainties are (1sigma or 2sigma) or (percentage or absolute).
   
 ### Optional variables  
-**RedoOnly**: Boolean input indicating whether this invocation of ExtractGroup is being run 'from scratch' (RedoOnly = FALSE), or whether it is a 're-run' of an pre-existing weighted-mean calculation (RedoOnly = TRUE) but aimed at investigating the effect of user-defined rejections and inclusions since the previous time ExtractGroup was run on the input data. **DEFAULT** value = FALSE.
+**RedoOnly**: Boolean input indicating whether this invocation of ExtractGroup is being run 'from scratch'/'first-pass' on the input cell-range (RedoOnly = FALSE), or is a 're-run' of an pre-existing weighted-mean calculation (RedoOnly = TRUE) aimed at investigating the effect of user-defined rejections and/or inclusions of data-rows since the previous iteration of ExtractGroup. **DEFAULT** value = FALSE.
  
-**StdCalc**: Boolean input indicating whether this invocation of ExtractGroup is being run on calibration-copnstant value-uncertainty pairs on the StandardData sheet (StdCalc = TRUE) or not. **DEFAULT** value = FALSE. 
+**StdCalc**: Boolean input indicating whether ExtractGroup has been invoked on Reference Materials/StandardData calibration-constant value-uncertainty pairs (TRUE) or not (FALSE). In all invocations, its value is set (either explicitly or implicitly) equal to the mandatory Boolean 'Std' above. **DEFAULT** value = FALSE. 
   
-**AgeResult**: Double-precision output value of the weighted average calculation.  
+**AgeResult**: Double-precision value of the Age extracted by ExtractGroup (if applicable). Used only for 'first-pass' calculations on grouped-samples via Group Me.  
 
-**TypeCol**: Appears unused in the final implementation of the routine.  
+**TypeCol**: Double-precision value of the Age extracted by ExtractGroup (if applicable). Used only for 'first-pass' calculations on grouped-samples via Group Me. Possibly unused in the final implementation of the routine?  
 
-**DpNum**: For StandardData calibration-constants only, an integer value indicating whether ExtractGroup is being invoked for the 'primary' daughter-parent ratio (DpNum = 1) or the alternate ratio (DpNum = 2). **DEFAULT** value = 1.  
-
-**Xrange**: Unused in the final implementation of the routine.  
+**DpNum**: For StandardData calibration-constants only (Std = StdCalc = TRUE), the integer value indicating whether ExtractGroup is being invoked for the 'primary' daughter-parent ratio (DpNum = 1) or the alternate ratio (DpNum = 2). **DEFAULT** value = 1. Its values are based on our Perms, as follows:  
+  
+* Perm1 calibration constants: 206Pb/238U = DpNum = 1; 208Pb/232Th = NOT APPLICABLE  
+* Perm2 calibration constants: 206Pb/238U = DpNum = 1; 208Pb/232Th = DpNum = 2  
+* Perm3 calibration constants: 206Pb/238U = NOT APPLICABLE; 208Pb/232Th = 1  
+* Perm4 calibration constants: 206Pb/238U = DpNum = 2; 208Pb/232Th = DpNum = 1  
   
 ***  
 ### Definition of variables - NEEDS UPDATING FOR EXTRACTGROUP  
@@ -60,48 +70,80 @@ Adatrange
 wW  
   
 ***  
-The function commences with some definitions.    
+The function commences with some definitions, and also some cleanup, remembering that this subroutine can be executed in both 'first-pass' and 'redo' mode:    
   
     --Reinitialise AgeResult:
-    If fbNIM( AgeResult ) = TRUE --i.e. AgeResult exists   
+    If IsMissing( AgeResult ) = FALSE --i.e. AgeResult exists 
+      
       AgeResult = 0  
-    End If  
+    
+    End If --IsMissing( AgeResult ) 
     
     --Define Boolean DoAll:
     If RedoOnly = TRUE
+    
       DoAll = FALSE
+    
     Else
+    
       DoAll = TRUE
-    End If
+    
+    End If --RedoOnly = TRUE
     
     --Define string version of DpNum:
     If Std = TRUE
-      Dp = fsS(DpNum) --fsS converts double-precision to string
+    
+      Dp = fsS(DpNum) --fsS converts double-precision number to string
+    
     Else
-      Dp = "" --i.e. nothing
-    End If  
+    
+      Dp = "" --Excel-speak for "NULL string"
+    
+    End If --Std = TRUE 
   
 Recalling that the input data t is defined as a single contiguous range (on a spreadsheet), it is necessary to define where on the spreadsheet the range is located, as well as the locations of the important components of the range:  
   
     With t
-      ar1 = .Row --address of the FIRST row of the range
-      ArN = .Rows.Count --number of rows in the range
+    
+      ar1 = t.Row --address of the FIRST row of the range
+      ArN = t.Rows.Count --number of rows in the range
       ArL = ar1 + ArN - 1 --derived address of the LAST row of the range
-      arc = .Column --address of the LEFT (value/age) column of the range
+      arc = t.Column --address of the LEFT (value/age) column of the range
+    
     End With
   
-Ludwig now defines the Boolean Rad76age by searching the cell at [ar1 - 1, arc], which is the cell immediately **above** the top-left cell of the input range, on the off-chance that it is a column-header which contains the text-fragment "207Pb/206Pb". If it does, then Rad76age = TRUE, else it is FALSE.  
+Ludwig also checks to see whether the WtdAv being calculated is a 207Pb/206Pb date or not. This matters because other types of date (i.e. 206Pb/238U and 208Pb/232Th) usually need the external error of the Reference material data added in quadrature at the end, whereas a 207Pb/206Pb date does not. Ludwig does this simply by examining the string comprising the column-header immediately above the first column of the two-column array (which has address [ar1 - 1, arc]); hopefully Squid3 will be a bit more robust!
+
+    If InStr( Cells[ar1 - 1, arc], fsS( "207Pb/206Pb" ) ) > 0 --Instr = "In-String"
+    --Looks in cell above leftmost column for the specified string. If TRUE then found
+
+      Rad76age = TRUE
+    
+    Else
+    
+      Rad76age = FALSE  
+    
+    End If
   
+Next, Ludwig defines vectors of length ArN for the input values and their uncertainties... and he chooses to use different vector-names depending on whether the values are Unknowns (X and Xerr), or Reference Materials (i.e. calibration-constants: rX and RxE). He also defines a fifth vector, vOK, which comprises Booleans as the result of validating each row of the input.
+
+    ReDim X[1 To ArN], Xerr[1 To ArN], rX[1 To ArN], RxE[1 To ArN], vOK[1 To ArN]  
+  
+Then he rechecks the addresses of the header-rows, the first data-row and the last data-row on each of the StandardData and SampleData sheets (because they do have different addresses in Excel), using "-Std" as a numeric index to discriminate between the two cases. (Std is a Boolean, but in VBA, TRUE = -1 and FALSE = 0; Ludwig exploits this logical-numerical relationship for array-addressing and even arithmetic in some places, even though this is not good practice!). Ludwig also finds and sets the cell-range 'Hours' corresponding to the input ExtractGroup range, by searching the header-row for the string "Hours", and selecting the vector directly beneath.
 Next is some addressing of the column-header row, the first row of data and the last row of data on any given worksheet, bearing in mind that the addresses of these rows can differ between the StandardData and SampleData sheets:  
     
     HdrRowGrp = flHeaderRow[-Std]  --recalling Std = TRUE has numeric value -1, FALSE = 0
     FirstGrpDatRw = plaFirstDatRw[-Std]
     LastGrpDatRw = plaLastDatRw[-Std]
     
-    --Then define the range Hours, by finding the relevant range on the relevant sheet:
+    FindStr "Hours", , piHoursCol, HdrRowGrp --"Find String"
+    --piHoursCol = index of column hosting string "Hours"
+
     Set Hours = frSr(FirstGrpDatRw, piHoursCol, LastGrpDatRw)
+    --Defines Hours as the cell-range in beneath string "Hours", corresponding to full
+    --range of ExtractGroup input data-rows.
   
-Now populate the arrays rX and RxE (or X and Xerr), as well as vOK, according to the Boolean inputs of ExtractGroup, as well as the presence of numeric data in the 'values' and 'errors' columns of range t:  
+Now validate the input data, and store the validation results in vOK. As far as I can tell, this validation is only enacted on 'first-pass' when Extracting a Group for weighted mean date calculation on unknowns; presumably if it is a manual Redo of a first-pass calculation, or a calculation on Reference Materials calibration constants, then the input has been pre-validated (either by the subroutine, or by a different one). Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean inputs of ExtractGroup, as well as the presence of numeric data in the 'values' and 'errors' columns of range t:  
   
     N = ArN
     
