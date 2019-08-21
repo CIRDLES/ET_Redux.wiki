@@ -38,6 +38,7 @@
     - [__Sub SetSKageForCPb__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SetSKageForCPb)  
     - [__Function SingleStagePbR__](https://github.com/CIRDLES/ET_Redux/wiki/Function-SingleStagePbR)
   - [__Sq2.50 Pt 7c (Extract Gp)__](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-7c-(ExtractGroup))
+    - [__Sub ExtractGroup__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ExtractGroup)  
     - [__Sub FindCoherentGroup__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-FindCoherentGroup)  
     - [__Sub SimpleWtdAv__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SimpleWtdAv)  
 * __U Series Development__
