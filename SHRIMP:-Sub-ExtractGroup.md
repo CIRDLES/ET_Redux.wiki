@@ -1,6 +1,4 @@
 ## SQUID 2.50 Sub: ExtractGroup
- 
-**This documentation has been (temporarily) abandoned incomplete as of 2018-04-27, because it is not clear what effect (if any) these calculations can have on calibration constants. This subroutine and its sub-subroutines will be revisited at the time it becomes necessary to deal with Grouping of Sample analyses**.  
 
 The following is a generalised subroutine, so the inputs and outputs have generalised names, and the identities of the specific inputs and outputs are defined when the function is called. The subroutine is used and reused by SQUID 2.50 in at least two different contexts during a 'typical' data-reduction:  
   
@@ -274,24 +272,23 @@ Having isolated the numeric subset of the input data, how the code proceeds depe
   
 There follows a block of text aimed primarily at formatting (I think). Picking it up again at the point where a ±2sigma (absolute) error-column is inserted adjacent to (and to the right of) the ±1sigma (absolute) error column:  
   
-**Code documentation temporarily abandoned at this point 2018-04-27**  
-  
     If StdCalc = TRUE
       
-      Er2SigCol = 4 + t.Column 
-      --4 columns to the right of the calib. const. 'values' column, because
-      --the intervening columns are calib. const. %err, Age (Ma), and 
-      --Age (Ma) ±1sigma, and Er2SigCol is the address for Age (Ma) ±2sigma.
+      Er2SigCol = 4 + t.Column --address of 2sigma absolute column, which is 4 columns to
+      --the right of the calibration-constant 'values' column, because the intervening 
+      --columns are calib. const. %err, Age (Ma), and Age (Ma) ±1sigma. Er2SigCol is the  
+      --address for Age (Ma) ±2sigma.
       
-    Else --all other cases
+    Else --for weighted mean dates of Grouped-sample unknowns
       
-      Er2SigCol = 2 + t.Column 
+      Er2SigCol = 2 + t.Column --address of 2sigma absolute column, which is
       --2 columns to the right of the 'values' column, because the only
       --intervening column is ±1sigma, and Er2SigCol is the address for ±2sigma.
 
     End If
     
-    If RedoOnly = FALSE And StdCalc = FALSE And Cells[HdrRowGrp, Er2SigCol] <> ""
+*** 2019-08-21 ***
+    If (RedoOnly = FALSE) AND (StdCalc = FALSE) AND Cells[HdrRowGrp, Er2SigCol] <> ""
       
       For i = FirstGrpDatRw  To LastGrpDatRw
         Cells[i, Er2SigCol] = "=2*" & Cells[i, Er2SigCol - 1].Address(0, 0)
