@@ -239,13 +239,13 @@ Having isolated the numeric subset of the input data, how the code proceeds depe
   
       OkCt = Nn
       BadCt = ArN - OkCt
-  
+    
     ElseIf (StdCalc = FALSE) --this ElseIf clause looks redundant; I think you can only get 
     --to it if (RedoOnly = FALSE) AND (StdCalc = FALSE) in any case, so I think it should
     --simply read "Else". Anyway, entering this ElseIf means we are dealing with a 
     --first-pass calculation of a weighted mean date for a Grouped-sample unknown.
     --FindCoherentGroup starts the heavy lifting:
-
+     
       FindCoherentGroup N, Nn, BadCt, BadRwIndx, X, Xerr, rX, RxE, MeanVal, MeanErr, MSWD, 
         Prob, Mprob, pdMinFract, OkVal --subroutine documented separately
       --But in broad terms, X and Xrerr are the inputs to FindCoherentGroup, and rX and RxE
@@ -260,7 +260,7 @@ Having isolated the numeric subset of the input data, how the code proceeds depe
         Exit Sub
 
       End If --OkVal = FALSE
-  
+    
     Else --I think this is superfluous/inaccessible; see above
       
       If Nn > 2
