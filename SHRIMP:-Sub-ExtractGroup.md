@@ -123,7 +123,7 @@ Ludwig also checks to see whether the WtdAv being calculated is a 207Pb/206Pb da
     
     End If
   
-Next, Ludwig defines vectors of length ArN for the input values and their uncertainties... and he chooses to use different vector-names depending on whether the values are Unknowns (X and Xerr), or Reference Materials (i.e. calibration-constants: rX and RxE). He also defines a fifth vector, vOK, which comprises Booleans as the result of validating each row of the input.
+Next, Ludwig defines vectors of length ArN for the input values and their uncertainties... and he chooses to use different vector-names depending on whether the values are Unknowns (X and Xerr), or Reference Materials (i.e. calibration-constants: rX and RxE). He also defines a fifth vector, vOK, which comprises Booleans as the result of validating each row of the input. **(Edit: vOK is never used)**.
 
     ReDim X[1 To ArN], Xerr[1 To ArN], rX[1 To ArN], RxE[1 To ArN], vOK[1 To ArN]  
   
@@ -141,7 +141,7 @@ Next is some addressing of the column-header row, the first row of data and the 
     --Defines Hours as the cell-range in beneath string "Hours", corresponding to full
     --range of ExtractGroup input data-rows.
   
-Now validate the input data, and store the validation results in vOK. As far as I can tell, this validation is only enacted on 'first-pass' when Extracting a Group for weighted mean date calculation on unknowns; presumably if it is a manual Redo of a first-pass calculation, or a calculation on Reference Materials calibration constants, then the input has been pre-validated (either by the subroutine, or by a different one).  
+Now validate the input data, and store the validation results in vOK **(never used)**. As far as I can tell, this validation is only enacted on 'first-pass' when Extracting a Group for weighted mean date calculation on unknowns; presumably if it is a manual Redo of a first-pass calculation, or a calculation on Reference Materials calibration constants, then the input has been pre-validated (either by the subroutine, or by a different one).  
   
 Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean inputs of ExtractGroup, as well as the presence of numeric data in the 'values' and 'errors' columns of range t:  
   
@@ -152,13 +152,14 @@ Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean in
     
       SetArrayVal TRUE, vOK --i.e. set all values of vector vOK to TRUE
       --Presumably these two Booleans indicate data has been pre-validated.
+      --POINTLESS: NEVER USED
       
-    Else
+    Else --i.e. ONLY IF (RedoOnly = FALSE) AND (StdCalc = FALSE)
 
       For i = 1 To ArN
     
         tB = TRUE
-        vOK[i] = FALSE
+        vOK[i] = FALSE --NEVER USED
     
         For j = 1 To 2
     
@@ -170,19 +171,20 @@ Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean in
       
           k = 1 + k
       
-          If StdCalc = TRUE --dealing with Ref Material calibration-constants
+          If StdCalc = TRUE --NOT POSSIBLE FROM "ELSE" SO IGNORE
 
             rX[k] = t[i, 1]
             RxE[k] = t[i, 2]
 
-          Else --dealing with a weighted mean date for a Grouped-sample Unknown
-          
+          Else --must be a 'first-pass' weighted mean date for a Grouped-sample Unknown
+          --This IS useful: X and Xerr are populated, for 'first-pass' on unknowns
+           
             X[k] = t[i, 1]
             Xerr[k] = t[i, 2]
             
           End If --StdCalc = TRUE
       
-          vOK[i] = TRUE
+          vOK[i] = TRUE --NEVER USED
 
         End If --tB = TRUE
     
@@ -200,37 +202,36 @@ Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean in
     
     End If --N < 2
 
-Having isolated the numeric subset of the input data, how the code proceeds depends on what it is trying to do. If StdCalc = TRUE, then the business of identifying and rejecting outliers is largely covered elsewhere (i.e. in WtdMeanAcalc), and if RedoOnly = TRUE, then an attempt at extracting a group has already been made, and the code is merely assessing the effect of modifications manually applied by the user (i.e. rejections/unrejections as defined in SQUID 2.50 by the presence/absence of Strikethrough font) since the last ExtractGroup attempt.  
+Having isolated the numeric subset of the input data, how the code proceeds depends on what it is trying to do:
+  
+* If StdCalc = TRUE, then the business of identifying and rejecting outliers is covered elsewhere (i.e. in WtdMeanAcalc).
+* If RedoOnly = TRUE, then an attempt at extracting a group has already been made, and the code is merely assessing the effect of modifications manually applied by the user (i.e. rejections/unrejections as defined in SQUID 2.50 by the presence/absence of Strikethrough font) since the last ExtractGroup attempt.  
 
     If (RedoOnly = TRUE) OR (StdCalc = TRUE)
     
       Nn = 0
       j = 0
       k = 0
-      ReDim rX[1 To ArN] --Values column, for Stds. Not sure this is necessary?
-      --No equivalent ReDim on RxE!!
+      ReDim rX[1 To ArN], RxE[1 To ArN] --note that SQUID 2.50 omits ReDim of RxE
   
       For i = 1 To ArN
-        Set Tt = t[i, 1] ----range Tt is the 'value', row-by-row, in Excel cell-range t.
+        Set Tt = t[i, 1] --range Tt is the 'value', row-by-row, in Excel cell-range t.
         --This Set enables access to all the VBA-controllable properties of that cell.
-    
+        Set Tt2 = t[i, 2]  
+         
         If (Len(Tt.Text) > 0) AND (IsNumeric(Tt) = TRUE) 
         --functionally equivalent to the tB-based condition in previous block.
     
-          If Val(Tt) > 0 AND (Tt.Font.Strikethrough = FALSE) --to avoid divide-by-zero
+          If (Val(Tt) > 0) AND (Tt.Font.Strikethrough = FALSE) --to avoid divide-by-zero
           --when Tt = 0, and also checks that Tt has not previously been excluded from
-          --arithmetical consideration, either automatically or user-manually
+          --arithmetical consideration, either automatically or user-manually.
+          --INTERESTING THAT NON-POSITIVE VALUES ARE AUTO-FILTERED HERE
       
             Nn = 1 + Nn
             rX[Nn] = Tt
-            RxE[Nn] = t[i, 2] * Tt / 100 --renders calibration-constant uncertainties
-            --as ABSOLUTE, to unify with weighted mean dates on Unknowns, where the
-            --uncertainties are always absolute.
-            --NOTE that this code can happen when RedoOnly = TRUE, even when StdCalc =
-            --FALSE, which seems very odd to me. In the previous loop, rX and RxE are
-            --populated only when StdCalc = TRUE.
+            RxE[Nn] = Tt2 --modified from SQUID 2.50, which does not use RxE
         
-          End If --Val(Tt) > 0 AND (Tt.Font.Strikethrough = FALSE)
+          End If --(Val(Tt) > 0) AND (Tt.Font.Strikethrough = FALSE)
       
         End If --(Len(Tt.Text) > 0) AND (IsNumeric(Tt) = TRUE)
     
@@ -247,6 +248,10 @@ Having isolated the numeric subset of the input data, how the code proceeds depe
 
       FindCoherentGroup N, Nn, BadCt, BadRwIndx, X, Xerr, rX, RxE, MeanVal, MeanErr, MSWD, 
         Prob, Mprob, pdMinFract, OkVal --subroutine documented separately
+      --But in broad terms, X and Xrerr are the inputs to FindCoherentGroup, and rX and RxE
+      --are the outputs. This means if OkVal = TRUE, the subroutine can proceed to the
+      --calculation of a weighted mean using rX and RxE as input, irrespective of settings
+      --for StdCalc and RedoOnly
           
       If OkVal = FALSE --as dictated by FindCoherentGroup, then write string:
       --"No coherent age group" 2 rows beneath final data-row, in the first column:
@@ -270,24 +275,23 @@ Having isolated the numeric subset of the input data, how the code proceeds depe
 
     End If --(RedoOnly = TRUE) OR (StdCalc = TRUE)
   
-There follows a block of text aimed primarily at formatting (I think). Picking it up again at the point where a ±2sigma (absolute) error-column is inserted adjacent to (and to the right of) the ±1sigma (absolute) error column:  
+Now establish a pointer for the result-block. The idea is to set Rw as the index-number of the row which contains the first row of output of the weighted mean calculation. If the result-block has already been established (i.e. RedoOnly = TRUE), Rw just searches for a diagnostic text-string, based on the StdCalc setting. Otherwise (RedoOnly = FALSE), Rw points to the row three rows below the last input data-row:  
   
-    If StdCalc = TRUE
+    If (RedoOnly = TRUE) AND (StdCalc = TRUE)
       
-      Er2SigCol = 4 + t.Column --address of 2sigma absolute column, which is 4 columns to
-      --the right of the calibration-constant 'values' column, because the intervening 
-      --columns are calib. const. %err, Age (Ma), and Age (Ma) ±1sigma. Er2SigCol is the  
-      --address for Age (Ma) ±2sigma.
-      
-    Else --for weighted mean dates of Grouped-sample unknowns
-      
-      Er2SigCol = 2 + t.Column --address of 2sigma absolute column, which is
-      --2 columns to the right of the 'values' column, because the only
-      --intervening column is ±1sigma, and Er2SigCol is the address for ±2sigma.
+      Rw = Cells.Find("Wtd Mean of", Cells(ArL, arc), xlFormulas, xlPart, xlByColumns).Row
 
+    ElseIf (RedoOnly = TRUE) AND (StdCalc = FALSE)
+      
+      Rw = Cells.Find("Mean age of", Cells(ArL, arc), xlFormulas, xlPart, xlByColumns).Row
+
+    Else --i.e. (RedoOnly = FALSE)
+      
+      Rw = ArL + 3
+    
     End If
     
-*** 2019-08-21 ***
+*** 2019-09-04 ***
     If (RedoOnly = FALSE) AND (StdCalc = FALSE) AND Cells[HdrRowGrp, Er2SigCol] <> ""
       
       For i = FirstGrpDatRw  To LastGrpDatRw
