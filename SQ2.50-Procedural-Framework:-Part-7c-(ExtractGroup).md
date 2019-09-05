@@ -34,4 +34,16 @@ Ludwig's code starts with a simple test to make sure the population of analyses 
       ExtractGroup False, pdMinProb, ar2, AgeResult:=AgeVal, TypeCol:=GrpAgetypeCol
       --Subroutine ExtractGroup to be documented separately
       
-    End If
+    End If --(TooFew = FALSE) AND (pbExtractAgeGroups = TRUE)
+  
+**2019-09-05** We have come back out of ExtractGroup, into top-level GroupThis. The next and possibly last segment of code is the following (Copy-Pasted direct from SQUID 2.50):
+  
+    If piPb46col > 0 And piPb76col > 0 And piPb6U8_totCol > 0 Then
+      FindStr "238/206*", , Col, plHdrRw
+    
+      If Col > 0 Then
+    
+        If AgeVal = 0 Or AgeVal > 300 Then
+          ReDim inpdat(1 To 1, 1 To 5)    ' If not DIMmed then sqConcAge crashes
+          sqConcAge True      '  because the WtdXYmean call becomes illegal.
+        End If
