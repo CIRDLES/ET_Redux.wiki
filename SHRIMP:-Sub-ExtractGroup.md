@@ -496,3 +496,51 @@ Finally, it's time to do the actual work! Once again, the procedure depends on t
       OutpR[4] = Prob
 
     End If --(StdCalc = TRUE) AND (RedoOnly = TRUE)
+  
+More big piles of unnecessary-looking code; I have tried to extract snippets that look relevant in the context of things already documented above:
+  
+    If (StdCalc = FALSE) AND (IsMissing(AgeResult) = FALSE)
+    
+      AgeResult = OutpR[1]
+    
+    End If --StdCalc = FALSE) AND (IsMissing(AgeResult) = FALSE)
+    
+    If (StdCalc = TRUE)
+    --Some irrelevant stuff
+    
+      If (RedoOnly = TRUE)
+    
+        OutpR[1] = WtdAvg
+        OutpR[2] = WtdAvgErr
+        OutpR[3] = ExtPtSigma
+        OutpR[4] = MSWD
+        OutpR[5] = Prob
+        OutpR[6] = RejSpots
+      
+      End If --(RedoOnly = TRUE)
+    
+    Else --(i.e. StdCalc = FALSE)
+    --More irrelevant stuff
+
+      If (Rad76age = FALSE) --then we are dealing with a "daughter/parent" Date Type
+        --(i.e. 206Pb/238U or 208Pb/232Th), and these date-types need their WtdAvgErr
+        --values augmented by the WtdMeanAPerr1 value determined on the Ref Material
+        --(which broadly corresponds to WtdAvgErr in the StdCalc = TRUE case). This 
+        --augmentation is managed via quadratic addition of Unknown-based WtdAvgErr 
+        --and Reference Material-based WtdMeanAPerr1, bearing in mind that the former 
+        --is ~2sigma/95% conf ABSOLUTE and the latter is 1sigma PERCENTAGE:
+
+        OutpR[5].Formula =  " = SQRT( " & Cells[Rw + 1, arc].Address & 
+          " ^2 + ( 2 * StandardData!WtdMeanAPerr1 / 100 * " &
+          Cells[Rw, arc].Address & " )^2 ) "
+          
+        --Cells[Rw + 1, arc] points to **UNKNOWN** OutpR[2] = WtdAvgErr = wW[2, 1]
+        --StandardData!WtdMeanAPerr1 is **REF MAT** PERCENTAGE OutpR[2] = WtdAvgErr
+        --which needs to be doubled to make it 2sigma, and then multiplied by... 
+        --Cells[Rw, arc], which points to **UNKNOWN** OutpR[1] = WtdAvg = wW[1, 1]
+        --before dividing by 100. This process yields two 2sigma ABSOLUTE errors,
+        --which can sensibly be added in quadrature.
+      
+      End If --(Rad76age = FALSE)
+
+To the best of my knowledge, this is the end of the relevant code in this subroutine, and we can step back up to the main line.
