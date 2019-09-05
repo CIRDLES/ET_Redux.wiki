@@ -206,7 +206,9 @@ Having isolated the numeric subset of the input data, how the code proceeds depe
   
 * If StdCalc = TRUE, then the business of identifying and rejecting outliers is covered elsewhere (i.e. in WtdMeanAcalc).
 * If RedoOnly = TRUE, then an attempt at extracting a group has already been made, and the code is merely assessing the effect of modifications manually applied by the user (i.e. rejections/unrejections as defined in SQUID 2.50 by the presence/absence of Strikethrough font) since the last ExtractGroup attempt.  
-
+    
+Strangely enough, the wiki won't allow a code-block immediately after a bulleted list, so this is a dummy line of text before the code resumes:  
+      
     If (RedoOnly = TRUE) OR (StdCalc = TRUE)
     
       Nn = 0
@@ -291,211 +293,206 @@ Now establish a pointer for the result-block. The idea is to set Rw as the index
     
     End If
     
-*** 2019-09-04 ***
-    If (RedoOnly = FALSE) AND (StdCalc = FALSE) AND Cells[HdrRowGrp, Er2SigCol] <> ""
-      
-      For i = FirstGrpDatRw  To LastGrpDatRw
-        Cells[i, Er2SigCol] = "=2*" & Cells[i, Er2SigCol - 1].Address(0, 0)
-      Next i
-      
-    End If
-    
-    If Nn = 0
-      MsgBox "Can't reduce this data."
-      End
-    End If
-    
-    OkCt = 0
-    BadCt0 = BadCt
-    BadCt = 0
-    Tct = t.Rows.Count --can't see how this differs from ArN
-    
-    If BadCt0 > 0 
-      ReDim TmpBadRwIndx[1 To BadCt0]
-    End If
-    
-    NokGrps = 0
-    NbadGrps = 0
-    StartNewGrp = FALSE
-    
-    For j = 1 To Tct
-      
-      OkCt0 = OkCt
+There follows an enormous amount of code that appears unnecessary to Squid3. The stuff relating to formatting was easy enough to eliminate, but there was a huge amount of cell-range definition that is seemingly no longer used. I can't tell simply by readingso if you encounter some piece of code, variable -reference, etc. beyond this point that doesn't make any sense, let me know.  
   
-      For i = 1 To UBound(rX) --i.e. length (rX)
+The fundamental operation of the code appears to resume with first-order references to the input cell-range t:
 
-        Set Tt = t[j, 1]
-        
-        If IsNumber(Tt.Text) = TRUE And Tt.Font.Strikethrough = FALSE
+    For i = 1 To t.Rows.Count --functionally equivalent to "1 To ArN"
     
-          If Tt <> 0 And Tt = rX[i] 
-            
-            Set Ra1 = Tt[1, 0]
-            Set Ra4 = Tt[1, 1]
-            Set Ra5 = Tt[1, 2]
+      Set ColOne = t[i, 1] --Looks like Tt!
+      Set Col2 = t[i, 2] --Looks like Tt2!
+      
+      --First of a series of tests: are they both numeric?
+      If (IsNumeric(ColOne) = TRUE) AND (IsNumeric(Col2) = TRUE)
 
-            If StdCalc = TRUE
-              Set Ra2 = Tt[1, 3]
-              Set Ra3 = Tt[1, 5]
-            Else
-              Set Ra2 = Tt[1, 1]
-              Set Ra3 = Tt[1, 3]
-            End If
+        tB = TRUE
+      
+      Else
+      
+        tB = FALSE
+      
+      End If --(IsNumeric(ColOne) = TRUE) AND (IsNumeric(Col2) = TRUE)
 
-            Set Ra6 = Range(Ra4, Ra5)
-            Set Ra7 = Range(Ra1, Ra4)
-            Set ur1 = Union(Ra1, Ra2)
+      --Second test: if numeric, is the Value non-zero, is the Error positive, 
+      --and do both fields comprise "non-blank" numeric values?
+      If tB = TRUE
+      
+        If (ColOne <> 0) AND (Col2 > 0) AND (t[i, 1] <> "") AND (t[i, 2] <> "")
 
-            With Ra6
-              .Font.Strikethrough = False
-            End With
-            
-            OkCt = 1 + OkCt
-            OK[OkCt] = rX[i]
-            OKrwIndx[OkCt] = j
+          tB = TRUE
         
-            If StdCalc = TRUE
-              OkVals[OkCt, 1] = Ra1
-              OkVals[OkCt, 2] = Ra4
-              OkErrVals[OkCt] = Ra5 --1sigma absolute errors
-            End If
+        Else
         
-            OkAgeVals[OkCt, 1] = Ra1
-            OkAgeVals[OkCt, 2] = Ra2
-            OkAgeErrVals[OkCt] = Ra3 --2sigma absolute errors
+          tB = FALSE
         
-            If OkCt = 1
-              NokGrps = 1
-              ReDim OkAgeAddr[1 To 1], OkAgeErAddr[1 To 1], OkBreak[1 To 1]
-              Set OKspots = Ra7
-              Set OkErrs = Ra5
-              Set OkAge = ur1
-              Set OkAgeErrs = Ra3
-            ElseIf StartNewGrp = TRUE
-              NokGrps = 1 + NokGrps
-              ReDim Preserve OkAgeAddr[1 To NokGrps], OkAgeErAddr[1 To NokGrps],
-                OkBreak[1 To NokGrps]
-              StartNewGrp = FALSE
-              Set OkAge = ur1
-              Set OkAgeErrs = Ra3
-            Else
-              Set OkAge = Union(OkAge, ur1)
-              Set OkAgeErrs = Union(OkAgeErrs, Ra3)
-            End If
+        End If --(ColOne <> 0) AND (Col2 > 0) AND (t[i, 1] <> "") AND (t[i, 2] <> "")
+      
+      Else
+      
+        tB = FALSE
+      
+      End If --tB = TRUE
+      
+      --Third and final test: does either numeric value match the SQUID_ERROR_VALUE?
+      If tB = TRUE
+      
+        If (t[i, 1] <> SQUID_ERROR_VALUE) AND (t[i, 2] <> SQUID_ERROR_VALUE)
+
+          tB = TRUE
         
-            Set OKspots = Union(OKspots, Ra7)
-            Set OkErrs = Union(OkErrs, Ra5)
-            OkAgeAddr[NokGrps] = OkAge.Address
-            OkAgeErAddr[NokGrps] = OkAgeErrs.Address
-            OkBreak[NokGrps] = j
-            
-            Exit For
+        Else
+        
+          tB = FALSE
+        
+        End If --(t[i, 1] <> SQUID_ERROR_VALUE) AND (t[i, 2] <> SQUID_ERROR_VALUE)
+      
+      Else
+      
+        tB = FALSE
+      
+      End If --tB = TRUE
+
+      --Having done these checks, we count the good rows and wipe the bad ones!
+      If tB = TRUE
+      
+        Nok = 1 + Nok
+      
+      Else
+
+        t[i, 1] = ""
+        t[i, 2] = ""
+        
+      End If --tB = TRUE
+  
+    Next i
+    
+Now a bit of error-trapping for input arrays of Reference Material data containing insufficient (valid) rows:
+  
+    If (Std = TRUE) AND (Nok < 2) --deliver a message, based on index isotope selected
+    
+      If piStdCorrType = 2 --user-selected 208-correction in Perm1
+
+        tW = "Fewer than 2 Standard spots with useable data -- Must quit. (Try 
+                selecting 204- or 207-correction.)"
+      
+      Else 
+      
+        tW = "Fewer than 2 Standard spots with useable data -- Must quit."
+      
+      End If --piStdCorrType = 2
+ 
+      MsgBox tW, , pscSq --delivers SQUID-branded message-box with text tW, and "OK" button
+      
+      End --SQUID-processing stops
+      
+    End If --(Std = TRUE) AND (Nok < 2)
+  
+If we get this far, tW is used instead for the text defining the Excel cell-range for the input:  
+  
+    tW = Range( t[1, 1], t[ArN, 2] ).Address( FALSE, FALSE ) --simply defines 2-column 
+         --array without any absolute references (e.g. "A1:B10", not "$A$1:$B$10")
+     
+    Set InpR = Range( tW ) --input-range
+    Set OutpR = frSr( Rw, arc, Rw + 6 ) 
+    --Output-range has 6 rows. First row = Rw as defined above, first column = arc
+    --aligns first column of output-range with Values column of input-range
+  
+Finally, it's time to do the actual work! Once again, the procedure depends on the Boolean StdCalc and RedoOnly, and note that the combination (StdCalc = TRUE) AND (RedoOnly = FALSE), corresponding to first-pass Reference Material calculations as already implemented in Squid3, is explicitly **NOT** covered by the following If loop.  
+  
+(The combination (StdCalc = TRUE) AND (RedoOnly = TRUE) case, also implemented in Squid3, is included below, but most of the provisions I can see relate to the listing of index-numbers for rejected rows, rather than anything arithmetical.)  
+  
+    If (StdCalc = TRUE) AND (RedoOnly = TRUE) --then the sequenced WtdAv arguments are:
+      --PercentErrorsOut = TRUE
+      --PrecentErrorsIn = TRUE
+      --SigmaLevelIn = 1
+      --CanReject = FALSE --remember that this relates to SQUID-managed auto-rejection!
+      --ConstantExternalErr = TRUE
+      --SigmaLevelOut = 1
+   
+      wW = Isoplot3.WtdAv(InpR, TRUE, TRUE, 1, FALSE, TRUE, 1)
+      
+      --Now write various elements of array output to variable-names, remembering that
+      --Isoplot's WtdAv writes the LABELS in the second column of the output array!
+      If ( wW[3, 2] = "MSWD" ) --should always be FALSE, as ConstantExternalErr = TRUE?
+ 
+        k = -1
+      
+      Else
+      
+        k = 0
+       
+      End If --( wW[3, 2] = "MSWD" )
+      
+      WtdAvg = wW[1, 1]
+      WtdAvgErr = wW[2, 1]
+      
+      If k = 0
+      
+        ExtPtSigma = wW[3, 1]
+      
+      Else
+      
+        ExtPtSigma = 0
+      
+      End If --k = 0
+      
+      MSWD = wW[4 + k, 1]
+      Prob = wW[6 + k, 1]
+      
+      RejSpots = "" --this is a string
+      Nrej = 0
+      
+      --Now count and list row-index numbers of rows rejected via Strikethrough:
+      For i = 1 To t.Count
+  
+        If ( t.Cells[i, 1].Font.Strikethrough = TRUE )
+        
+          Nrej = 1 + Nrej
+         
+          If Nrej = 1
           
-          End If --Tt <> 0 And Tt = rX[i] 
-      
-        End If --IsNumber(Tt.Text) = TRUE And Tt.Font.Strikethrough = FALSE
-    
+            RejSpots = fsS[i] --writes STRING i as index-number for FIRST rejection
+          
+          Else
+          
+            RejSpots = RejSpots & "," & fsS[i] --builds comma-separated STRING of 
+            --index-numbers of rejected rows
+
+          End If --Nrej = 1
+          
+        End If --( t.Cells[i, 1].Font.Strikethrough = TRUE )
+        
       Next i
   
-      If OkCt = OkCt0 
-        BadCt = 1 + BadCt
-        BadRwIndx[BadCt] = j
-      End If
-  
-    Next j
-    
-    If BadCt > 0
+      If Nrej = 0 
       
-      k = Max( BadCt, BadCt0 )
+        RejSpots = "none"
 
-      ReDim Preserve BadRwIndx[1 To k], TmpBadRwIndx[1 To k]
-      ReDim TmpBadRwIndx[1 To k]
-      
-      NbadGrps = 0
-      StartNewGrp = FALSE
-      
-      For i = 1 To BadCt
-        TmpBadRwIndx[i] = BadRwIndx[i]
-      Next i
-      
-      k = 0
-  
-      For i = 1 To BadCt
-        m = TmpBadRwIndx[i]
-        
-        With Range( t[m, 1], t[m, 2] )
-          .Font.Strikethrough = True
-          .Interior.Color = vbYellow
-        End With
-        
-        Set Tt = t[m, 1]
-    
-        If IsNumber(Tt.Text) = TRUE
-    
-          If Val(Tt) <> 0 
-            k = 1 + k
-            
-            Set Ra1 = Tt(1, 0)
-            
-            If StdCalc = TRUE
-              Set Ra2 = Tt[1, 3]
-              Set Ra3 = Tt[1, 5]
-            Else
-              Set Ra2 = Tt[1, 1]
-              Set Ra3 = Tt[1, 3]
-            End If
+      End If --Nrej = 0
 
-            Set Ra7 = Union(Ra1, Ra2)
-        
-            BadRwIndx[k] = m
-            BadAgeVals[k, 1] = Ra1
-            BadAgeVals[k, 2] = Ra2
-            BadAgeErrVals[k] = Ra3
-        
-            If k = 1
-              NbadGrps = 1
-              ReDim BadAgeAddr[1 To 1], BadAgeErAddr[1 To 1], BadBreak[1 To 1]
-              
-              Set BadAge = Ra7
-              Set BadAgeErrs = Ra3
-        
-            ElseIf StartNewGrp = TRUE
-              NbadGrps = 1 + NbadGrps
-              ReDim Preserve BadAgeAddr[1 To NbadGrps], BadAgeErAddr[1 To NbadGrps],
-                BadBreak[1 To NbadGrps]
-              
-              StartNewGrp = TRUE
-              Set BadAge = Ra7
-              Set BadAgeErrs = Ra3
-            
-            Else
-              Set BadAge = Union(BadAge, Ra7)
-              Set BadAgeErrs = Union(BadAgeErrs, Ra3)
-            
-            End If
-        
-            BadAgeAddr[NbadGrps] = BadAge.Address
-            BadAgeErAddr[NbadGrps] = BadAgeErrs.Address
-            BadBreak[NbadGrps] = m
-            
-          End If --Val(Tt) <> 0
-      
-        End If --IsNumber(Tt.Text) = TRUE
-    
-      Next i
-  
-      BadCt = k
-      
-      If NbadGrps > 0
-        
-        If BadBreak[NbadGrps] = 0 
-          BadBreak[NbadGrps] = m
-        End If
-        
-      End If
-      
-      If BadCt > 0
-        ReDim Preserve BadRwIndx[1 To k]
-      End If
+    ElseIf (StdCalc = FALSE) --then we are dealing with a weighted mean date for an
+      --Unknown. Irrespective of RedoOnly setting, recall that: 
+      --(1) Unknowns have ABSOLUTE errors as both inputs and outputs, 
+      --(2) ConstantExternalErr is not relevant, and 
+      --(3) Output error of weighted mean is most properly specified as 2sigma. 
+      --So the sequenced arguments of WtdAv are:
+      --PercentErrorsOut = FALSE
+      --PrecentErrorsIn = FALSE
+      --SigmaLevelIn = 1
+      --CanReject = FALSE --remember that this relates to SQUID-managed auto-rejection!
+      --ConstantExternalErr = FALSE
+      --SigmaLevelOut = 2
 
-    End If --BadCt > 0
+      wW = Isoplot3.WtdAv(InpR, FALSE, FALSE, 1, FALSE, FALSE, 2)
+
+      WtdAvg = wW[1, 1]
+      WtdAvgErr = wW[2, 1]
+      MSWD = wW[3, 1]
+      Prob = wW[5, 1]
+
+      OutpR[1] = WtdAvg
+      OutpR[2] = WtdAvgErr
+      OutpR[3] = MSWD
+      OutpR[4] = Prob
+
+    End If --(StdCalc = TRUE) AND (RedoOnly = TRUE)
