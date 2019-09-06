@@ -41,5 +41,6 @@
     - [__Sub ExtractGroup__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ExtractGroup)  
     - [__Sub FindCoherentGroup__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-FindCoherentGroup)  
     - [__Sub SimpleWtdAv__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SimpleWtdAv)  
+    - [__Sub sqConcAge__](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP-Sub:-sqConcAge)
 * __U Series Development__
   - [__Intro__](https://github.com/CIRDLES/ET_Redux/wiki/Development-for-U-series)
