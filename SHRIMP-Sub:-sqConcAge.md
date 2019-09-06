@@ -335,7 +335,10 @@ Having confirmed the selection and column-geography, the next step is to inspect
     
     Loop
   
-This should conclude the calculation of the two-dimensional weighted mean. Now to report the result, and calculate a Concordia Age if warranted:  
+This should conclude the calculation of the two-dimensional weighted mean. Rw is essentially a cursor control, moving below the input-rows in order to write results (or, alternatively, non-result strings that contain failure information):  
+    
+    Rw = Rw + 2 --SQUID 2.50 moves 2 rows beneath the final input-row, to prepare to
+                --write the output of the summary calculations
   
     If ( (Bad = TRUE) AND (Automatic = FALSE) )
       
@@ -345,7 +348,11 @@ This should conclude the calculation of the two-dimensional weighted mean. Now t
       Exit Sub
       
     End If --( (Bad = TRUE) AND (Automatic = FALSE) )
-
+  
+If we have gotten this far, then there is an WtdXYmean value (even if it isn't a very good one). The last loop is to report the result, and augment the SigmaX value by the internal error of the Standard if applicable (this process is exactly analogous to the 1D process documented at the end of subroutine ExtractGroup). If applicable, the modified WtdXYmean data is then reassembled for calculation of a Concordia Age (in Tera-Wasserburg mode), if warranted.  
+  
+Ludwig handles a lot of the outputs as strings, where he takes the numeric results, converts the numbers to strings (via his fsS function), and wraps explanatory text strings around the ex-numeric strings to make coherent composite strings. I hope it is reasonably self-explanatory (it is to me, because I know what the real output looks like in SQUID 2.50); if it poses problems, let me know and I will provide some examples of output.  
+  
     If ( (Prob < MinCprob) AND (MSWD > 1.4) AND (NoXY = FALSE) )
     --then there is an XYmean value, but it violates coherence constraints
 
@@ -383,8 +390,8 @@ This should conclude the calculation of the two-dimensional weighted mean. Now t
         
       End If --( (Prob < 0.15) AND (NoXY = FALSE) )
       
-      SigmaXp = 100 * ErrX / Xbar --reconvert to PERCENTAGE!
-      SigmaYp = 100 * ErrY / Ybar --reconvert to PERCENTAGE!
+      SigmaXp = 100 * ErrX / Xbar --reconverts to PERCENTAGE!
+      SigmaYp = 100 * ErrY / Ybar --reconverts to PERCENTAGE!
   
       If (N > 1) --should always be TRUE, based on foregoing error-trapping
       --Perform final modifications to XYmean if needed, and write results
@@ -394,69 +401,120 @@ This should conclude the calculation of the two-dimensional weighted mean. Now t
           s = "No coherent Concordia group"
 
         Else
-      Fonts Rw, Ccol, , , , , xlLeft, 11, , , _
-        "X-Y wtd mean (68%-conf. errs), incl. error from Standard:"
-      Rw = Rw + 1
-      Cells(Rw, Ccol) = Xbar
-      Cells(Rw, 1 + Ccol) = "=SQRT(" & StR(Drnd(SigmaXp, 3)) & _
-                  "^2 +(" & pscStdShtNot & "WtdMeanAPerr1)^2)"
-      Cells(Rw, 2 + Ccol) = Ybar
-      Cells(Rw, 3 + Ccol) = Drnd(SigmaYp, 3)
-      Fonts Rw, Ccol, Rw, 3 + Ccol, vbBlack, False, xlRight, 11
-      IntClr peLightGray, Rw, Ccol, Rw, 3 + Ccol
-      RangeNumFor pscZd2 & String$(-(Xbar < 10) - _
-        (Xbar < 1) - (Xbar < 0.1), pscZq), Rw, Ccol
-      RangeNumFor "0.0000" & String$(-(Ybar < 0.1), pscZq), Rw, Ccol + 2
-      RangeNumFor pscZd2, Rw, Ccol + 1: RangeNumFor "0.000", Rw, Ccol + 3
-      If Automatic And N = n0 Then s$ = "on all" Else s = "on"
-      s$ = s$ & StR(N) & " points"
-      If Automatic And N < n0 Then s$ = s$ & " of" & StR(n0)
-      If Automatic And N < n0 Then s$ = s$ & " (arbitrary rejections!)"
-      s = s & "."
-    End If
+      
+          --Start writing
+          Fonts Rw, Ccol, "X-Y wtd mean (68%-conf. errs), incl. error from Standard:"
+
+          Rw = Rw + 1 --move down one row
+
+          Cells[Rw, Ccol] = Xbar --leftmost column, write WtdXYmean output Xbar
+
+          --Step to second-from-left column, and MODIFY SigmaXp by quadratic addition!
+          --The below formula adds the internal error of the standard to the WtdXYmean
+          --SigmaXp, exactly analogous to corresponding 1D calculation at the end of
+          --subroutine ExtractGroup (recall that DRND rounds SigmaXp to 3 significant 
+          --figures, and fsS converts the DRND result to string):
+
+          Cells[Rw, 1 + Ccol] = " =SQRT( " & fsS( DRND( SigmaXp, 3 ) ) & 
+                                  "^2 + ( StandardData!WtdMeanAPerr1 )^2 ) "
+
+          Cells[Rw, 2 + Ccol] = Ybar --step to third-from-left column, write Ybar
+          Cells[Rw, 3 + Ccol] = DRND( SigmaYp, 3 ) --step to rightmost column, write
+                                                   --DRND-rounded SigmaYp
+          
+          If (Automatic = TRUE) --then construct explanatory string for result
+         
+            If (N = n0) 
+           
+              s = "on all" & fsS( N ) & " points."
+           
+            ElseIf (N < n0) --probably no other possibility
+           
+              s = "on " & fsS( N ) & " points of" & fsS( n0 ) & " (arbitrary rejections!)."
+          
+            End If --(N = n0)  
+           
+          End If --(Automatic = TRUE)
+           
+        End If --(NoXY = TRUE)
+          
+        --Step down another row and write string s
+        Fonts (Rw + 1), Ccol, s
     
-    Fonts Rw + 1, Ccol - 1 - 1 * Not NoXY, , , vbBlue, True, xlLeft, , , , s
-    
-    If Not NoXY Then
-      ReDim Pts(1 To 1, 1 To 5)
-      Pts(1, 1) = Xbar: Pts(1, 3) = Ybar
-      Pts(1, 2) = Cells(Rw, 1 + Ccol).Value / 100 * Xbar
-      Pts(1, 4) = ErrY: Pts(1, 5) = 0
-      ReDim inpdat(1 To 1, 1 To 5)
+        If (NoXY = FALSE) --prepare (modified) WtdXYmean output as ConcordiaAges input
+
+          ReDim Pts[1 To 1, 1 To 5]
+
+          Pts[1, 1] = Xbar
+          
+          --Take care to pick up the quadratically modified Xbar if relevant:
+          Pts[1, 2] = ( Cells[Rw, 1 + Ccol].Value ) * Xbar / 100
+           
+          Pts[1, 3] = Ybar
+          Pts[1, 4] = ErrY
+          Pts[1, 5] = 0
+
+          ReDim inpdat[1 To 1, 1 To 5] --can't see where this is used
       
-      For i = 1 To 5: inpdat(1, i) = Pts(1, i): Next i
+          For i = 1 To 5
+          
+            inpdat[1, i] = Pts[1, i]
+          
+          Next i
       
-      For i = Ccol To Ccol + 3
-        Cells(Rw, i).NumberFormat = pscGen
-        Box Rw, i
-      Next i
+          Rw = 2 + Rw --step down another 2 rows, and prepare the string for MSWD of
+         --equivalence and Prob-equivalence, reporting each to 2 significant figures:
+
+          s = "Probability of equivalence = 0" & fsS( DRND( Prob, 2 ) ) & 
+              " (MSWD = " & fsS( Drnd( MSWD, 2 ) ) & ")"
+          Fonts Rw, Ccol, s
+          
+          Rw = 1 + Rw --step down another row, in preparation for ConcordiaAges:
+          
+          Inverse = TRUE --Isoplot needs this, to be working in Tera-Wasserburg mode,
+                         --rather than conventional (Wetherill concordia) mode...
+          
+          --Now attempt to calculate the ConcordiaAge via LudwigLibrary subroutine:
+          Isoplot3.ConcordiaAges Pts, 1, Bad, Age, SigmaAge, cMSWD, cProb
+          
+          --Prepare reporting based on outputs:
+          If (Bad = TRUE) OR (cProb < 0.05) --then the result is discordant; bail out
+          --and report offending probability of concordance to 2 significant figures:
+          
+            s = "DISCORDANT (probability of concordance =" & fsS( DRND( cProb, 2 ) ) & ")"
+            Fonts Rw, Ccol, s --write the string
+
+          Else --write a string containing the results! FIXED is an Excel function
+          --specifying rounding to specified number of DECIMAL PLACES
+            
+            If (N = 1) --context not clear by reading; I think this N is the SECOND
+            --argument of Isoplot3.ConcordiaAges. Nothing else makes much sense.
+               
+              tmp = "Concordia Age = " & fsS( FIXED( Age, 1 ) ) & " ± " &
+                      fsS( FIXED( 1.96 * SigmaAge, 1 ) ) & 
+                      " (95% confidence, including error from Reference Material)" 
+           
+            Else
+               
+              tmp = "Concordia Age = " & fsS( FIXED( Age, 1 ) ) & " ± " &
+                      fsS( FIXED( 1.96 * SigmaAge, 1 ) ) & " (95% confidence)" 
+           
+            End If --(N = 1) 
+
+            Fonts Rw, Ccol, tmp --write the string tmp, as alternative to s
+
+            Rw = 1 + Rw --step down 1 more row, to write probability of concordance:
+
+            tmp = "Probability of concordance = 0" & fsS( FIXED( cProb, 3 ) )
+            
+            Fonts Rw, Ccol, tmp --write the string
+
+          End If --(Bad = TRUE) OR (cProb < 0.05)
+          
+        End If --(NoXY = FALSE)
       
-      Rw = flVisRow(2 + Rw)
-      s = "Probability of equivalence = 0" & fsS(Drnd(Prob, 2)) & _
-          "  (mswd = " & fsS(Drnd(MSWD, 2)) & ")"
-      Fonts Rw, Ccol, , , vbBlue, True, xlLeft, , , , s
-      Rw = flVisRow(1 + Rw)
-      GetConsts ' Set & reset ISOPLOT variables
-      Inverse = True
-      Isoplot3.ConcordiaAges Pts(), 1, Bad, Age, SigmaAge, cMSWD, cProb
+      End If --(N > 1), really should be obsolete as noted above
       
-      If Bad Or cProb < 0.05 Then
-        s = "DISCORDANT  (probability of concordance =" & StR(Drnd(cProb, 2)) & ")"
-        Fonts Rw, Ccol, , , vbRed, True, xlLeft, , , , s
-      Else
-        With foAp
-          tmp$ = "Concordia Age = " & fsS(.Fixed(Age, 1)) & _
-            " " & Chr(177) & StR(.Fixed(1.96 * SigmaAge, 1)) & "   (95%-conf."
-          End With
-        If N = 1 Then tmp$ = tmp$ & ", incl. error from Standard"
-        Fonts Rw, Ccol, , , vbRed, True, xlLeft, , , , tmp
-        Rw = flVisRow(1 + Rw)
-        tmp = "Probability of concordance = 0" & fsS(foAp.Fixed(cProb, 3))
-        Fonts Rw, Ccol, , , vbRed, True, xlLeft, , , , tmp, pscGen
-      End If
-      
-    End If
-  End If
-End If
+    End If --( (Prob < MinCprob) AND (MSWD > 1.4) AND (NoXY = FALSE) )
   
-    
+I think that's it!
