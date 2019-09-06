@@ -71,4 +71,12 @@ When pbGrpCommPbSpecific = FALSE (and in SQUID 2.50, this option is only availab
 
 In general, most geological applications are best served by pbGrpCommPbSpecific = FALSE, because even in scenarios dominated by analyses of similar-aged/cogenetic samples, the overall behaviour of pbGrpCommPbSpecific = FALSE converges towards that established by pbGrpCommPbSpecific = TRUE, while continuing to flexibly accommodate isolated departures from the assumption of a cogenetic suite of analyses.  
   
-However, when pbGrpCommPbSpecific = TRUE, there is no geological reason why the same specific values need be used across all the Grouped-samples in a Project (unless the Grouped-samples happened to have very similar geological character). Usually it would be desirable to choose the applicable specific values on a Grouped-sample-by-sample basis. So this is another parameter for which "devolution" from Project-scale to Grouped-sample-level might be useful.
+However, when pbGrpCommPbSpecific = TRUE, there is no geological reason why the same specific values need be used across all the Grouped-samples in a Project (unless the Grouped-samples happened to have very similar geological character). Usually it would be desirable to choose the applicable specific values on a Grouped-sample-by-sample basis. So this is another parameter for which "devolution" from Project-scale to Grouped-sample-level might be useful.  
+  
+***  
+  
+Part 7 (Group Me) comprises three fairly distinct segments of code and calculations, in order:
+  
+* [Part 7a (204-overcounts)](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-7a-(204-overcounts))  
+* [Part 7b (Common Pb correction)](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-7b-(Common-Pb-correction)), including subroutine [SetSKageForCPb](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SetSKageForCPb) and documentation for intended LudwigLibrary function [SingleStagePbR](https://github.com/CIRDLES/ET_Redux/wiki/Function-SingleStagePbR)  
+* [Part 7c (ExtractGroup)](https://github.com/CIRDLES/ET_Redux/wiki/SQ2.50-Procedural-Framework:-Part-7c-(ExtractGroup)), which mostly just ties together subroutines [ExtractGroup](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-ExtractGroup), [FindCoherentGroup](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-FindCoherentGroup), [SimpleWtdAv](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SimpleWtdAv), and [sqConcAge](https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP-Sub:-sqConcAge)
