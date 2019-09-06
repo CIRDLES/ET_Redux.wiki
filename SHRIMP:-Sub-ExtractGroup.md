@@ -15,7 +15,7 @@ I have documented this subroutine in detail, because it is also invoked when ass
 
 ### Usage  
   
-ExtractGroup Std, Mprob, t, RedoOnly, StdCalc, AgeResult, TypeCol, DpNum
+ExtractGroup(Std, Mprob, t, RedoOnly, StdCalc, AgeResult, TypeCol, DpNum)
  
   
 ### Mandatory variables  
@@ -44,29 +44,29 @@ ExtractGroup Std, Mprob, t, RedoOnly, StdCalc, AgeResult, TypeCol, DpNum
 ***  
 ### Definition of variables - NEEDS UPDATING FOR EXTRACTGROUP  
 **Values of type Boolean**  
-NoReject, NoUPbConstAutoReject, pbCanDriftCorr, pbU, pbTh, [Task]Switch.DirectAltPD   
+OkVal, Rad76age, tB   
   
 **Values of type Integer**  
-c,DauParNum, ErN, h, i, j, LargeErRegN, Npts, Nrej, NtotRej, NumDauPar, r, rw1, rwn  
+ar1, arc, ArL, ArN, BadCt, cc, FirstGrpDatRw, HdrRowGrp, i, Indx, j, k, LastGrpDatRw, m, N, Nn, Nok, Nrej, OkCt, Rw  
   
 **Values of type Double**  
-ExtPerr, ExtPtSigma, Lambda, MedianEr, MSWD, Nmadd, Prob, pscLm2, pscLm8, StdThPbRatio, StdUPbRatio, WtdMean, WtdMeanErr  
+ExtPtSigma, Mean, MeanErr, MSWD, pdMinFract, Prob, WtdAvg, WtdAvgErr  
   
 **Values of type String**  
-s, Ele, t1, t2, t4, t5   
+Dp, p, RejSpots, tmp, tW    
   
-**Vectors of type Integer**  
-LargeErRej, Rejected  
-  
-**Vectors of type Double**  
-Acol, Aecol, Arange, Aerange, ErrVals
-  
+**Arrays of type Integer**  
+BadRwIndx       
+    
 **Arrays of type Double**  
-Adatrange       
+rX, RxE, X, Xerr       
   
 **Arrays of type Variant/Mixed**  
-wW  
+vOK, wW  
   
+**Ranges**  
+ColOne, Col2, InpR, OutpR, Tt, Tt2  
+ 
 ***  
 The function commences with some definitions, and also some cleanup, remembering that this subroutine can be executed in both 'first-pass' and 'redo' mode:    
   
@@ -75,23 +75,12 @@ The function commences with some definitions, and also some cleanup, remembering
       
       AgeResult = 0  
     
-    End If --IsMissing( AgeResult ) 
-    
-    --Define Boolean DoAll:
-    If RedoOnly = TRUE
-    
-      DoAll = FALSE
-    
-    Else
-    
-      DoAll = TRUE
-    
-    End If --RedoOnly = TRUE
+    End If --IsMissing( AgeResult ) = FALSE
     
     --Define string version of DpNum:
     If Std = TRUE
     
-      Dp = fsS(DpNum) --fsS converts double-precision number to string
+      Dp = fsS( DpNum ) --fsS converts double-precision number to string
     
     Else
     
@@ -123,11 +112,12 @@ Ludwig also checks to see whether the WtdAv being calculated is a 207Pb/206Pb da
     
     End If
   
-Next, Ludwig defines vectors of length ArN for the input values and their uncertainties... and he chooses to use different vector-names depending on whether the values are Unknowns (X and Xerr), or Reference Materials (i.e. calibration-constants: rX and RxE). He also defines a fifth vector, vOK, which comprises Booleans as the result of validating each row of the input. **(Edit: vOK is never used)**.
+Next, Ludwig defines vectors of length ArN for the input values and their uncertainties... and he chooses to use different vector-names depending on whether the values are Unknowns (X and Xerr), or Reference Materials (i.e. calibration-constants: rX and RxE). 
 
-    ReDim X[1 To ArN], Xerr[1 To ArN], rX[1 To ArN], RxE[1 To ArN], vOK[1 To ArN]  
+    ReDim X[1 To ArN], Xerr[1 To ArN], rX[1 To ArN], RxE[1 To ArN]  
   
-Then he rechecks the addresses of the header-rows, the first data-row and the last data-row on each of the StandardData and SampleData sheets (because they do have different addresses in Excel), using "-Std" as a numeric index to discriminate between the two cases. (Std is a Boolean, but in VBA, TRUE = -1 and FALSE = 0; Ludwig exploits this logical-numerical relationship for array-addressing and even arithmetic in some places, even though this is not good practice!). Ludwig also finds and sets the cell-range 'Hours' corresponding to the input ExtractGroup range, by searching the header-row for the string "Hours", and selecting the vector directly beneath.
+Then he rechecks the addresses of the header-rows, the first data-row and the last data-row on each of the StandardData and SampleData sheets (because they do have different addresses in Excel), using "-Std" as a numeric index to discriminate between the two cases. (Std is a Boolean, but in VBA, TRUE = -1 and FALSE = 0; Ludwig exploits this logical-numerical relationship for array-addressing and even arithmetic in some places, even though this is not good practice!). Ludwig also finds and sets the cell-range 'Hours' corresponding to the input ExtractGroup range, by searching the header-row for the string "Hours", and selecting the vector directly beneath.  
+  
 Next is some addressing of the column-header row, the first row of data and the last row of data on any given worksheet, bearing in mind that the addresses of these rows can differ between the StandardData and SampleData sheets:  
     
     HdrRowGrp = flHeaderRow[-Std]  --recalling Std = TRUE has numeric value -1, FALSE = 0
@@ -141,7 +131,7 @@ Next is some addressing of the column-header row, the first row of data and the 
     --Defines Hours as the cell-range in beneath string "Hours", corresponding to full
     --range of ExtractGroup input data-rows.
   
-Now validate the input data, and store the validation results in vOK **(never used)**. As far as I can tell, this validation is only enacted on 'first-pass' when Extracting a Group for weighted mean date calculation on unknowns; presumably if it is a manual Redo of a first-pass calculation, or a calculation on Reference Materials calibration constants, then the input has been pre-validated (either by the subroutine, or by a different one).  
+Now validate the input data. As far as I can tell, this validation is only enacted on 'first-pass' when Extracting a Group for weighted mean date calculation on unknowns; presumably if it is a manual Redo of a first-pass calculation, or a calculation on Reference Materials calibration constants, then the input has been pre-validated (either by the subroutine, or by a different one).  
   
 Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean inputs of ExtractGroup, as well as the presence of numeric data in the 'values' and 'errors' columns of range t:  
   
@@ -150,16 +140,13 @@ Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean in
     
     If (RedoOnly = TRUE) OR (StdCalc = TRUE)
     
-      SetArrayVal TRUE, vOK --i.e. set all values of vector vOK to TRUE
-      --Presumably these two Booleans indicate data has been pre-validated.
-      --POINTLESS: NEVER USED
+      --DO NOTHING: DATA PRE-VALIDATED
       
     Else --i.e. ONLY IF (RedoOnly = FALSE) AND (StdCalc = FALSE)
 
       For i = 1 To ArN
     
         tB = TRUE
-        vOK[i] = FALSE --NEVER USED
     
         For j = 1 To 2
     
@@ -171,7 +158,7 @@ Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean in
       
           k = 1 + k
       
-          If StdCalc = TRUE --NOT POSSIBLE FROM "ELSE" SO IGNORE
+          If StdCalc = TRUE --NOT POSSIBLE, ALWAYS GOES TO "ELSE"
 
             rX[k] = t[i, 1]
             RxE[k] = t[i, 2]
@@ -184,8 +171,6 @@ Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean in
             
           End If --StdCalc = TRUE
       
-          vOK[i] = TRUE --NEVER USED
-
         End If --tB = TRUE
     
       Next i
@@ -196,11 +181,11 @@ Then populate the arrays rX and RxE (or X and Xerr), according to the Boolean in
 
     End If --(RedoOnly = TRUE) OR (StdCalc = TRUE)
 
-    If N < 2
+    If (N < 2)
       
       Exit Sub --guards against largely non-numeric input-data
     
-    End If --N < 2
+    End If --(N < 2)
 
 Having isolated the numeric subset of the input data, how the code proceeds depends on what it is trying to do:
   
@@ -219,7 +204,7 @@ Strangely enough, the wiki won't allow a code-block immediately after a bulleted
       For i = 1 To ArN
         Set Tt = t[i, 1] --range Tt is the 'value', row-by-row, in Excel cell-range t.
         --This Set enables access to all the VBA-controllable properties of that cell.
-        Set Tt2 = t[i, 2]  
+        Set Tt2 = t[i, 2] --added during this documentation; tidies SQUID 2.50. 
          
         If (Len(Tt.Text) > 0) AND (IsNumeric(Tt) = TRUE) 
         --functionally equivalent to the tB-based condition in previous block.
@@ -403,7 +388,7 @@ Finally, it's time to do the actual work! Once again, the procedure depends on t
   
     If (StdCalc = TRUE) AND (RedoOnly = TRUE) --then the sequenced WtdAv arguments are:
       --PercentErrorsOut = TRUE
-      --PrecentErrorsIn = TRUE
+      --PercentErrorsIn = TRUE
       --SigmaLevelIn = 1
       --CanReject = FALSE --remember that this relates to SQUID-managed auto-rejection!
       --ConstantExternalErr = TRUE
@@ -477,7 +462,7 @@ Finally, it's time to do the actual work! Once again, the procedure depends on t
       --(3) Output error of weighted mean is most properly specified as 2sigma. 
       --So the sequenced arguments of WtdAv are:
       --PercentErrorsOut = FALSE
-      --PrecentErrorsIn = FALSE
+      --PercentErrorsIn = FALSE
       --SigmaLevelIn = 1
       --CanReject = FALSE --remember that this relates to SQUID-managed auto-rejection!
       --ConstantExternalErr = FALSE
@@ -528,7 +513,7 @@ More big piles of unnecessary-looking code; I have tried to extract snippets tha
         --(which broadly corresponds to WtdAvgErr in the StdCalc = TRUE case). This 
         --augmentation is managed via quadratic addition of Unknown-based WtdAvgErr 
         --and Reference Material-based WtdMeanAPerr1, bearing in mind that the former 
-        --is ~2sigma/95% conf ABSOLUTE and the latter is 1sigma PERCENTAGE:
+        --is ~2sigma/95% conf. ABSOLUTE and the latter is 1sigma PERCENTAGE:
 
         OutpR[5].Formula =  " = SQRT( " & Cells[Rw + 1, arc].Address & 
           " ^2 + ( 2 * StandardData!WtdMeanAPerr1 / 100 * " &
@@ -543,4 +528,4 @@ More big piles of unnecessary-looking code; I have tried to extract snippets tha
       
       End If --(Rad76age = FALSE)
 
-To the best of my knowledge, this is the end of the relevant code in this subroutine, and we can step back up to the main line.
+To the best of my knowledge, this is the end of the relevant code in this subroutine, and we can step back up to the main line of GroupThis (Procedural Framework Part 7c).
