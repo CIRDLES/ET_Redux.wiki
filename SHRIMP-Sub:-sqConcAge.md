@@ -10,16 +10,22 @@ sqConcAge(Automatic)
 **Automatic**: Boolean dictating whether the subroutine should attempt auto-rejection of input-rows in order to meet threshold values for probability of fit or MSWD. Default value is FALSE.
 
 ***  
-### Definition of variables -- **INCOMPLETE** 
+### Definition of variables 
 **Values of type Boolean**  
 Automatic, b, Bad, NoXY  
     
 **Values of type Integer**  
-df, i, Nn  
+Area, Ccol, Col, df, i, MaxRind, N, n0, plHdrRw, PtNum, Rw  
     
 **Values of type Double**  
-m, s, sw, Sx, w  
-      
+Age, cProb, cMSWD, Emult, ErrX, ErrY, MaxRsd, MinCprob, MSWD, pdMinFract, pdMinProb, Prob, RhoXY, SigmaAge, SigmaXp, SigmaYp, SumsXY, Xbar, Ybar 
+    
+**Values of type String**  
+s, tmp  
+    
+**Arrays of type Double**  
+inpdat, Pts, X, Xerr, Y, Yerr
+       
 ***  
 Start by setting some threshold values, and doing some error-trapping:
   
@@ -41,8 +47,6 @@ Start by setting some threshold values, and doing some error-trapping:
 
     If (Automatic = TRUE)
 
-      Set ciN = ActiveCell --what does this do?
-      
       --Some error-trapping: not sure of purpose. Maybe to cover pbExtractAgeGroups
       --pbExtractAgeGroups = FALSE? Because if TRUE, pdMinProb and pdMinFract are
       --specified explicitly by user-operated 'spinners' in the 'Group Me' form.
@@ -368,7 +372,7 @@ Ludwig handles a lot of the outputs as strings, where he takes the numeric resul
         
         Else
         
-          tmp = fsS( Drnd( Prob, 2 ) ) & ")" --Drnd rounds Prod to 2 sig. figures;
+          tmp = fsS( DRND( Prob, 2 ) ) & ")" --DRND rounds Prob to 2 sig. figures;
                                              --fsS converts that result to a string
         
         End If --(Prob < 0.00001)
@@ -492,7 +496,7 @@ Ludwig handles a lot of the outputs as strings, where he takes the numeric resul
                
               tmp = "Concordia Age = " & fsS( FIXED( Age, 1 ) ) & " ± " &
                       fsS( FIXED( 1.96 * SigmaAge, 1 ) ) & 
-                      " (95% confidence, including error from Reference Material)" 
+                      " (95% confidence, incl. error from Standard)" 
            
             Else
                
