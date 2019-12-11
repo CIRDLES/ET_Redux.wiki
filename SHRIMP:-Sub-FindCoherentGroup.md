@@ -88,12 +88,28 @@ Now check that any such exclusions are not terminal:
     
     End If
   
-Check immediately to see whether the retained values satisfy the coherent group, by calculating a "simple weighted average". Ludwig has defined a separate subroutine for this, called SimpleWtdAv, and which I will document separately to avoid any potential for confusion... but I think it would be much sounder practice if Squid 3 instead invoked the relevant variant of our existing WtdAv-based functions (it might possibly be the 'base-level' Ludwig-library function named "WeightedAverage"? I am not sure).  
+**12 December 2019:** The next step is to check immediately to see whether the retained values satisfy the coherent group, by calculating a "simple weighted average". Ludwig defined a dedicated subroutine for this, called SimpleWtdAv, and In suspect it is very old code, written for SQUID-1 in 1999.  I have documented SimpleWtdAv separately, in order to record unambiguously exactly what the intended functionality is (https://github.com/CIRDLES/ET_Redux/wiki/SHRIMP:-Sub-SimpleWtdAv). But I think it would be much sounder practice if Squid3 instead invoked the relevant variant of our existing Isoplot3.WtdAv-based function, and so that is what I have tried to do in the code-block below.  
   
-In broad terms, SimpleWtdAv ignores any potential for an "external error" and its calculation, and there is no provision at all for outlier rejection. It simply takes input vectors of double-precision values (and their 1sigma absolute uncertainties ), and performs the arithmetic necessary to determine a Mean, its 1sigma absolute MeanErr, its MSWD and its Probfit.  
+In broad terms, the "simple weighted average" ignores the possibility of an "external error", and makes no independent attempt  to identify or reject outliers, because the outlier-rejection process is instead handled explicitly by the surrounding Sub FindCoherentGroup code that invokes the "simple weighted average" calculation. Essentially, its aim is to take input vectors of double-precision values (and their 1sigma absolute uncertainties), and perform the arithmetic necessary to determine a MeanVal, its 1sigma absolute MeanErr, its MSWD and its Probfit.  
   
-    SimpleWtdAv CoherentN, CoherentX, CoherentSigmaX, MeanVal, MeanErr, MSWD, Probfit
-    --subroutine documented separately, purely for clarity on its exact function
+In the code-block below, I have preserved (commented-out) the SimpleWtdAv-based invocation written by Ludwig. Beneath it, I have written what I believe to be the equivalent invocation using our existing Isoplot3-based "Ludwig Library" function WtdAv (which Squid3 has already used before, as part of Sub WtdMeanAcalc):
+  
+    --SimpleWtdAv CoherentN, CoherentX, CoherentSigmaX, MeanVal, MeanErr, MSWD, Probfit 
+    --Previous line is Ludwig original code; SimpleWtdAv subroutine documented
+    --separately, in case more clarity is needed regarding its exact function
+    
+    --Re-expressing SimpleWtdAv in terms of Isoplot3.WtdAv, the sequenced arguments are:
+    --InpR = two-column array of length CoherentN, comprising CoherentX and CoherentSigmaX 
+    --PercentErrorsOut = FALSE, because FindCoherentGroup relates exclusively to AGES
+    --PercentErrorsIn = FALSE, because FindCoherentGroup relates exclusively to AGES
+    --SigmaLevelIn = 1
+    --CanReject = FALSE, because subsequent Do-Loop handles this explicitly
+    --ConstantExternalErr = FALSE, because Unknown spots should have comprehensive errors
+    --SigmaLevelOut = 1
+
+    Isoplot3.WtdAv(InpR, FALSE, FALSE, 1, FALSE, FALSE, 1) 
+    --Previous line is Bodorkos-derived equivalent of "SimpleWtdAv"
+    --This calculation will yield MeanVal, MeanErr (1sigma absolute), MSWD and Probfit
     
     If Probfit > MinCoherentProb
     
@@ -102,7 +118,7 @@ In broad terms, SimpleWtdAv ignores any potential for an "external error" and it
       
     End If
 
-But in the vast majority of cases, the remaining set of analyses will be dispersed well beyond the limit imposed by MinCoherentProb, and an iterative process is necessary.
+But in the vast majority of cases, the remaining set of analyses will be dispersed beyond the limit imposed by MinCoherentProb, and an iterative process is necessary.
   
     Do --Reduce CoherentN until Probfit exceeds MinCoherentProb
 
@@ -160,9 +176,13 @@ But in the vast majority of cases, the remaining set of analyses will be dispers
 
       Next CoherentCt
   
-      SimpleWtdAv CoherentN, CoherentX, CoherentSigmaX, MeanVal, MeanErr, MSWD, Probfit
+      --SimpleWtdAv CoherentN, CoherentX, CoherentSigmaX, MeanVal, MeanErr, MSWD, Probfit
+      --Previous line is Ludwig original; next is Bodorkos equivalent (definitions above)
+      --which will yield MeanVal, MeanErr (1sigma absolute), MSWD and Probfit
+      
+      Isoplot3.WtdAv(InpR, FALSE, FALSE, 1, FALSE, FALSE, 1) 
 
-    Loop Until Probfit > MinCoherentProb
+    Loop Until Probfit > MinCoherentProb --End of 12 December 2019 revisions
 
 We only come out the end of this Loop if the MinCoherentProb condition has been satisfied, so now we just need one last check that MinCoherentFract is still satisfied:
 
